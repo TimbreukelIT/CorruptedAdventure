@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure.temple;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
@@ -13,6 +14,7 @@ import nl.timtoys.corruptedadventure.ring.RingLayout;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntSupplier;
 
 /**
  * The natural place of each temple of the running world: a pure function of the seed, the ring layout and the temple
@@ -20,12 +22,16 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class WardenSites {
     private static final Map<WardenKind, SiteSpot> SPOTS = new ConcurrentHashMap<>();
+    private static final Map<Long, Integer> SURFACE = new ConcurrentHashMap<>();
 
     private WardenSites() {
     }
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener((ServerStoppedEvent event) -> SPOTS.clear());
+        gameBus.addListener((ServerStoppedEvent event) -> {
+            SPOTS.clear();
+            SURFACE.clear();
+        });
     }
 
     /** The column and front of the temple of {@code kind}. Thread-safe. */
@@ -35,6 +41,17 @@ public final class WardenSites {
             // Not computeIfAbsent: a locator may take a while.
             known = kind.temple().locate(new SpotContext(kind, seed, RingLayout.current()));
             SPOTS.put(kind, known);
+        }
+        return known;
+    }
+
+    /** The generator's surface of a grid column, asked once per world ({@link TempleCanvas#surface}). */
+    static int sampledSurface(int x, int z, IntSupplier generator) {
+        long key = ChunkPos.asLong(x, z);
+        Integer known = SURFACE.get(key);
+        if (known == null) {
+            known = generator.getAsInt();
+            SURFACE.put(key, known);
         }
         return known;
     }
@@ -50,7 +67,8 @@ public final class WardenSites {
                 continue;
             }
             BoundingBox box = new WardenSite(new BlockPos(spot.x(), 0, spot.z()), spot.facing()).world(kind.temple().treeClearance());
-            if (x >= box.minX() - margin && x <= box.maxX() + margin && z >= box.minZ() - margin && z <= box.maxZ() + margin) {
+            if (Math.hypot(Math.max(0, Math.max(box.minX() - x, x - box.maxX())),
+                    Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()))) <= margin) {
                 return true;
             }
         }

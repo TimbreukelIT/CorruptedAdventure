@@ -1,15 +1,16 @@
 package nl.timtoys.corruptedadventure.temple;
 
-import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -21,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * panes, walls and stairs their connections yourself.
  */
 public final class TempleCanvas {
+    private static final int SURFACE_STEP = 8;
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
     private final WorldGenLevel level;
@@ -30,7 +32,6 @@ public final class TempleCanvas {
     @Nullable
     private final BoundingBox clip;
     private final BoundingBox localClip;
-    private final Long2IntOpenHashMap surface = new Long2IntOpenHashMap();
 
     /**
      * @param clip world box that may be written (a chunk during worldgen, the whole temple from the command)
@@ -113,14 +114,62 @@ public final class TempleCanvas {
         }
     }
 
-    /** The natural surface of a local column as a local y (the first free one), before anything was built. */
+    /** As {@link #set} without turning the state: for blocks taken from the world itself. */
+    public void place(int x, int y, int z, BlockState state) {
+        BlockPos pos = at(x, y, z);
+        if (pos != null) {
+            level.setBlock(pos, state, FLAGS);
+        }
+    }
+
+    /** Whether a plant or the like can stand there now; false outside the clip. */
+    public boolean canSurvive(int x, int y, int z, BlockState state) {
+        BlockPos pos = at(x, y, z);
+        return pos != null && state.canSurvive(level, pos);
+    }
+
+    /**
+     * The ground of a local column as it lies in the world now (surface blocks included; trees, plants and fluids do
+     * not count), as the first free local y. Cheap, unlike {@link #surface}, but only for a column of this chunk:
+     * {@link Integer#MIN_VALUE} outside the clip. Ask before writing in the column.
+     */
+    public int ground(int x, int z) {
+        BlockPos column = site.world(x, 0, z);
+        if (clip == null || column.getX() < clip.minX() || column.getX() > clip.maxX()
+                || column.getZ() < clip.minZ() || column.getZ() > clip.maxZ()) {
+            return Integer.MIN_VALUE;
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(column.getX(),
+                level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ()) - 1, column.getZ());
+        while (pos.getY() > level.getMinBuildHeight() && !isGround(level.getBlockState(pos))) {
+            pos.move(Direction.DOWN);
+        }
+        return pos.getY() + 1 - site.origin().getY();
+    }
+
+    /** Solid terrain: not air, a plant, a fluid, a trunk or a crown. */
+    public static boolean isGround(BlockState state) {
+        return state.blocksMotion() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
+    }
+
+    /**
+     * About the natural surface of a local column as a local y (the first free one), before anything was built, also
+     * outside the chunk being drawn. The generator only answers slowly, so it is asked every {@value #SURFACE_STEP}
+     * blocks (remembered for the whole temple) and the rest is interpolated: a block or two off on rough ground. For a
+     * column of this chunk use {@link #ground}: exact and cheap.
+     */
     public int surface(int x, int z) {
         BlockPos world = site.world(x, 0, z);
-        long key = ChunkPos.asLong(world.getX(), world.getZ());
-        if (!surface.containsKey(key)) {
-            surface.put(key, heights.surface(world.getX(), world.getZ()) - site.origin().getY());
-        }
-        return surface.get(key);
+        int x0 = Math.floorDiv(world.getX(), SURFACE_STEP) * SURFACE_STEP;
+        int z0 = Math.floorDiv(world.getZ(), SURFACE_STEP) * SURFACE_STEP;
+        double height = Mth.lerp2((world.getX() - x0) / (double) SURFACE_STEP, (world.getZ() - z0) / (double) SURFACE_STEP,
+                sample(x0, z0), sample(x0 + SURFACE_STEP, z0), sample(x0, z0 + SURFACE_STEP),
+                sample(x0 + SURFACE_STEP, z0 + SURFACE_STEP));
+        return (int) Math.round(height) - site.origin().getY();
+    }
+
+    private int sample(int x, int z) {
+        return WardenSites.sampledSurface(x, z, () -> heights.surface(x, z));
     }
 
     /** A random of this position of this temple: the same in every call and every chunk. */
