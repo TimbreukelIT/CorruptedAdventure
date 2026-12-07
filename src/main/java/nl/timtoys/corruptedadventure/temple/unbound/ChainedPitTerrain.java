@@ -80,9 +80,69 @@ final class ChainedPitTerrain {
                 canvas.place(x, y, z, under);
             }
             hang(x, lip - thick - 1, z);
+        }
+        if (in <= 2.8) {
+            ledges(x, z, in, under, rock);
             return;
         }
         debris(x, z, r, surface, under, rock);
+    }
+
+    /** Shelves of rock left standing out of the wall at a few depths, overgrown, so no face runs straight down. */
+    private void ledges(int x, int z, double in, BlockState under, BlockState rock) {
+        for (int level = 0; level < 4; level++) {
+            double stands = ChainedPitLayout.noise(x + level * 37, z - level * 53, 5.0, 14);
+            if (stands < 0.42 + in * 0.14) {
+                continue;
+            }
+            int y = -4 - level * 11 - (int) (ChainedPitLayout.noise(x, z, 9.0, 15 + level) * 6.0);
+            int thick = 1 + (int) ((stands - 0.42 - in * 0.14) * 9.0);
+            canvas.place(x, y, z, ChainedPitLayout.hash(x, y, z) % 4 == 0 ? of(ModBlocks.CORRUPTED_GRASS_BLOCK) : under);
+            for (int n = 1; n < thick; n++) {
+                canvas.place(x, y - n, z, rock);
+            }
+            if (ChainedPitLayout.hash(x, 67 + level, z) % 3 == 0) {
+                hang(x, y - thick, z);
+            }
+        }
+    }
+
+    /**
+     * The wall's upper part breaks down in ragged steps: the nearer the edge, the lower the ground. Returns the new
+     * ground of the column; the cut faces keep the land's own layers.
+     */
+    private int terrace(int x, int z, double beyond, int ground) {
+        double at = beyond + (ChainedPitLayout.noise(x, z, 4.0, 19) - 0.5) * 5.0;
+        int drop = at < 1.5 ? 9 : at < 3.5 ? 6 : at < 5.5 ? 3 : at < 7.0 ? 1 : 0;
+        if (drop == 0) {
+            return ground;
+        }
+        drop += (int) (ChainedPitLayout.noise(x, z, 3.0, 20) * 3.0) - 1;
+        if (drop <= 0) {
+            return ground;
+        }
+        BlockState surface = canvas.get(x, ground - 1, z);
+        for (int y = Math.min(canvas.maxY(), ground + CLEAR_ABOVE); y >= ground - drop; y--) {
+            if (!canvas.get(x, y, z).isAir()) {
+                canvas.air(x, y, z);
+            }
+        }
+        int lower = ground - drop;
+        if (TempleCanvas.isGround(canvas.get(x, lower - 1, z))) {
+            canvas.place(x, lower - 1, z, corrupted(x, z, surface, 0.7));
+        }
+        return lower;
+    }
+
+    /** Bands of earth and rubble through the wall, tilted and broken, so the rock reads as layers. */
+    private void strata(int x, int z, int ground) {
+        int wobble = (int) (ChainedPitLayout.noise(x, z, 8.0, 21) * 5.0);
+        for (int y = Math.min(ground - 3, canvas.maxY()); y >= Math.max(canvas.minY(), -64); y--) {
+            int band = Math.floorMod(y + wobble, 13);
+            if ((band <= 1 || band == 6) && TempleCanvas.isGround(canvas.get(x, y, z))) {
+                canvas.place(x, y, z, band == 6 ? of(ModBlocks.COBBLED_TIDESTONE) : of(ModBlocks.CORRUPTED_DIRT));
+            }
+        }
     }
 
     /** Broken-off pieces: big and level with the land near the edge, smaller and sunk further out over the drop. */
@@ -150,12 +210,14 @@ final class ChainedPitTerrain {
                     : roll <= 4 ? of(ModBlocks.GLITCH_BLOCK) : of(ModBlocks.VOIDSTONE));
             return;
         }
+        ground = terrace(x, z, beyond, ground);
         double near = 1.0 - beyond / CORRUPTION_REACH;
         if (near > 0.0) {
             canvas.place(x, ground - 1, z, corrupted(x, z, canvas.get(x, ground - 1, z), near));
         }
         // Deep in the wall the rock itself has turned.
         if (beyond <= 2.5) {
+            strata(x, z, ground);
             for (int y = Math.min(ground - 12, -8); y >= Math.max(canvas.minY(), -64); y--) {
                 double deep = Math.min(0.6, (-8 - y) / 60.0);
                 if (ChainedPitLayout.noise(x + y * 3, z - y * 2, 4.0, 10) < deep && TempleCanvas.isGround(canvas.get(x, y, z))) {
