@@ -110,9 +110,9 @@ public final class ChainedPitTemple implements TempleDesign {
                     canvas.set(x, y, z, state);
                 }
             }
-            // The forecourt stands on the land, not above it.
-            if (building && z >= ChainedPitLayout.COURTYARD_FROM_Z) {
-                blend.foundation(x, z, ChainedPitLayout.RIM_Y - 4, FOUNDATION, state(ModBlocks.TIDESTONE.get()));
+            // The forecourt stands on piers down into the land, arches of open air between them.
+            if (building && z >= ChainedPitLayout.COURTYARD_FROM_Z && ChainedPitShape.forecourtPier(x, z)) {
+                blend.foundation(x, z, ChainedPitLayout.RIM_Y - 8, FOUNDATION, state(ModBlocks.TIDESTONE_BRICKS.get()));
             }
         });
         for (BlockPos pedestal : layout.pedestals()) {

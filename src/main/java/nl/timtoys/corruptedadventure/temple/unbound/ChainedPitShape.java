@@ -350,11 +350,21 @@ public final class ChainedPitShape {
         }
         double height = chainHeight(ax, from, to);
         double next = chainHeight(ax + 1, from, to);
-        // One unbroken line along the diagonal: up the column, then a link sideways to the next one.
-        if (az == ax) {
-            return y >= Math.floor(height) && y <= Math.floor(next) ? chain() : null;
+        // One unbroken line along the diagonal. Chain blocks do not meet corner to corner, so every turn is a heavy link
+        // of wall blocks, which join up, with chain in the rising stretches between.
+        int low = (int) Math.floor(height);
+        int high = (int) Math.floor(next);
+        if (az != ax) {
+            return ax < from && y == high ? link() : null;
         }
-        return ax < from && y == Math.floor(next) ? chain().setValue(ChainBlock.AXIS, Direction.Axis.Z) : null;
+        if (y < low || y > high) {
+            return null;
+        }
+        return y == low || y == high && ax < from ? link() : chain();
+    }
+
+    private static BlockState link() {
+        return Blocks.POLISHED_BLACKSTONE_WALL.defaultBlockState();
     }
 
     /** A sagging line: it drops steeply from the mast and runs flat into the platform. */
@@ -381,7 +391,12 @@ public final class ChainedPitShape {
             return here && y <= ChainedPitLayout.RIM_Y + 6 ? stone(x, y, z) : null;
         }
         if (y <= floor) {
-            return y == floor ? of(ModBlocks.POLISHED_TIDESTONE) : stone(x, y, z);
+            if (y == floor) {
+                return of(ModBlocks.POLISHED_TIDESTONE);
+            }
+            // Under the floor only two piers go all the way down; the rest hangs ragged between them.
+            boolean pier = ax >= 6 && ax <= 8 && z <= front + 1;
+            return pier || y >= floor - 3 - (int) (ChainedPitLayout.noise(x, z, 3.0, 22) * 11.0) ? stone(x, y, z) : null;
         }
         boolean passage = ax <= ChainedPitLayout.GATE_HALF_WIDTH && y < ChainedPitLayout.RIM_Y + ChainedPitLayout.GATE_HEIGHT;
         if (passage) {
@@ -427,10 +442,13 @@ public final class ChainedPitShape {
             return null;
         }
         int floor = ChainedPitLayout.RIM_Y - 1;
-        if (y < floor - 3) {
+        if (y < floor - 7) {
             return null;
         }
         if (y < floor) {
+            if (!forecourtPier(x, z) && y < floor - 1 - (int) (ChainedPitLayout.noise(x, z, 3.0, 23) * 6.0)) {
+                return null;
+            }
             return stone(x, y, z);
         }
         if (y == floor) {
@@ -453,6 +471,11 @@ public final class ChainedPitShape {
             return y == ChainedPitLayout.RIM_Y + 2 ? Blocks.SOUL_LANTERN.defaultBlockState() : of(ModBlocks.TIDESTONE_BRICK_WALL);
         }
         return Blocks.AIR.defaultBlockState();
+    }
+
+    /** The columns of the forecourt that go on down into the land. */
+    static boolean forecourtPier(int x, int z) {
+        return Math.floorMod(x, 6) <= 1 && Math.floorMod(z - ChainedPitLayout.COURTYARD_FROM_Z, 6) <= 1;
     }
 
     /** Weathered stone of the water ring, here and there already corrupted. */
