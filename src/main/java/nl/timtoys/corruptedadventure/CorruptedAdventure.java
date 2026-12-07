@@ -36,6 +36,7 @@ import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTempBlocks;
 import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenContent;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.registry.ModAshsworn;
 import nl.timtoys.corruptedadventure.temple.TempleProtection;
@@ -182,6 +183,8 @@ public final class CorruptedAdventure {
         WardenSites.register(NeoForge.EVENT_BUS);
         WardenArenas.register(NeoForge.EVENT_BUS);
         TempleProtection.register(NeoForge.EVENT_BUS);
+        // Phase 4 (W2): the Sun Warden and its temple (seal 2).
+        SunWardenContent.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {

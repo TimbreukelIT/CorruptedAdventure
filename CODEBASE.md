@@ -1964,3 +1964,21 @@ Plan `docs/plans/fase-4/W0.md` (haken voor W1–W4, "Voorlopig"); ontwerp `docs/
 - **`Properties.ofFullCopy` kopieert ook het `drops`-veld en de random ticks (88):** een wandbord als `ofFullCopy(OAK_WALL_SIGN)` zou de loot van het eiken-origineel erven, daarom `lootFrom(<staand bord>)` (test `corruptedWallSignsDropTheirStandingSign`); `ofFullCopy(GRASS_BLOCK)` neemt de random ticks mee, daarom bouwt `corrupted_grass_block` op `Properties.of()`.
 - **`WallSignBlock.getDescriptionId()` = die van het item (88):** wandbordjes krijgen geen eigen lang-key; een tweede key met dezelfde naam breekt `runData` (dubbele sleutel).
 - **Seed 0 betekent "gezet" in het ringweer van ring 5 (92):** `RingWeather.set` zet voor ring 5 seed 0 (het type geldt in beide banden), daarom maakt `RingWeatherCycle.seed` van een getrokken 0 een 1 voor alle ringen. Een live-reload van `outer*Weight` verandert het buitentype van het lopende weer meteen; een client volgt pas na zijn gesyncte config-kopie.
+
+## Zegelwachter 2→3: De Zonnewachter (W2)
+
+Basis (arena, ritueel, tempelhaak): `entity/warden/`, `temple/`, `registry/ModWardens` (W0). Plan: `docs/plans/fase-4/W2.md`.
+
+| Waar | Wat |
+|---|---|
+| `entity/warden/sun/SunWardenContent` | eigen registers (`sun_warden`, blok `dune_sand` zonder item/loot), attributen, `WardenKind.SUN.define` |
+| `entity/warden/sun/SunWarden` | de entity: fases, zegelhart (multipart, ×`heartMultiplier` als bloot), gesyncte runes/hart/stormstraal/arenamidden, client-particles (stormmuur), GeckoLib-controllers |
+| `entity/warden/sun/SunAttacks`, `SunWardenAttackGoal`, `SunAttack` | glaivezwaai, zandvuist, zandpieken (tijdelijke muurblokken), stormoproep |
+| `entity/warden/sun/SunArenaChanges`, `SunDunes` | zuilen storten in, schuivende duinen, dauwgolf per sokkel, krimpende storm |
+| `entity/warden/sun/SunWardenConfig` | `[sunWardenFight]` in de serverconfig (gedeelde cijfers: `[wardens.sun]`) |
+| `temple/sun/SunTempleShape` | pure vorm van amfitheater, rotsmassa en kloof; alle maten uit `FLOOR_RADIUS` (eigen frame: temple-lokaal 180° gedraaid; +z = de kloof) |
+| `temple/sun/SunTemple` | `TempleDesign`: blokken, sokkels, poorten (tralies + zand), 18 onder het land ingegraven, rok via `TempleBlend` |
+| `client/entity/warden/sun/SunWardenRenderer` | textuur per fase / slapend beeld, runes, halve zonneschijf in fase 3 |
+| `tools/textures/sun_warden_model.py`, `sun_warden_animations.py` | model, textures, glowmasks, animaties (`--preview <map>` = softwarerender) |
+| `assets/.../blockstates/dune_sand.json`, `models/block/dune_sand_*.json` | handgeschreven (vanilla zandtextuur) |
+| Tests | `temple/sun/SunTempleShapeTest` (looproute, arenawand), `gametest/SunWardenGameTests` |
