@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure.temple.ashsworn;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -91,6 +92,10 @@ public final class AshswornTemple implements TempleDesign {
                 && local.y >= -1.0 && local.y <= CLEAR_HEIGHT;
     }
 
+    private static boolean isGround(BlockState state) {
+        return state.blocksMotion() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
+    }
+
     @Override
     public void build(TempleCanvas canvas) {
         AshswornTempleShape shape = new AshswornTempleShape(new AshswornTempleShape.Sink() {
@@ -104,9 +109,15 @@ public final class AshswornTemple implements TempleDesign {
 
             @Override
             public void support(int u, int fromY, int w, BlockState state) {
-                int ground = Math.max(canvas.surface(u, -w) - 2, LOWEST);
-                for (int y = fromY - 1; y >= ground; y--) {
-                    canvas.set(u, y, -w, state);
+                // The terrain is there already: asking the generator for each column's height stalls the server.
+                int solid = 0;
+                for (int y = fromY - 1; y >= LOWEST && solid < 2; y--) {
+                    if (isGround(canvas.get(u, y, -w))) {
+                        solid++;
+                    } else {
+                        solid = 0;
+                        canvas.set(u, y, -w, state);
+                    }
                 }
             }
         }, canvas.seed());
