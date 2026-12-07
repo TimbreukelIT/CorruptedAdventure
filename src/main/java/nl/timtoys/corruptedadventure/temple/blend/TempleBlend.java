@@ -73,6 +73,18 @@ public final class TempleBlend {
     }
 
     /**
+     * Takes away all land above a temple column, from {@code fromY} to the sky, so no shelf of a hill hangs over the
+     * temple. Ask before writing higher in the column.
+     */
+    public void clearAbove(int x, int z, int fromY) {
+        for (int y = Math.min(canvas.maxY(), canvas.ground(x, z) + CLEAR_ABOVE); y >= fromY; y--) {
+            if (!canvas.get(x, y, z).isAir()) {
+                canvas.place(x, y, z, Blocks.AIR.defaultBlockState());
+            }
+        }
+    }
+
+    /**
      * The decay mask for outer walls: whether the block at {@code y} of a wall whose top is {@code top} has fallen.
      * Whole breaches and a ragged crown; {@code share} (0 to 1) is how much of the height may be gone.
      */

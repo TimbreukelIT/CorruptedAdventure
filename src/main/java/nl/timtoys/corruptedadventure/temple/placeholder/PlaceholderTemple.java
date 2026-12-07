@@ -81,7 +81,7 @@ public final class PlaceholderTemple implements TempleDesign {
             canvas.fill(x, -4, z, x, -2, z, stone);
             blend.foundation(x, z, -4, 24, stone);
             canvas.set(x, -1, z, floor);
-            canvas.fill(x, 0, z, x, 11, z, Blocks.AIR.defaultBlockState());
+            blend.clearAbove(x, z, 0);
             if (radius > RADIUS + 0.5 && radius <= WALL + 0.5 && !passage) {
                 for (int y = 0; y <= HEIGHT; y++) {
                     if (!blend.crumbled(x, y, z, HEIGHT, HEIGHT, 0.45)) {
