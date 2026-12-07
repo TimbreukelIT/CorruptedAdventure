@@ -70,7 +70,8 @@ public final class VeilGully {
         if (Math.abs(z) > WALL) {
             heap = Math.min(heap, (Math.abs(x) - 8) * 0.8);
         }
-        return Math.max(0, (int) Math.round(heap));
+        // Never so high that someone could walk over the wall into the court.
+        return Math.clamp(Math.round(heap), 0, ROOF - 3);
     }
 
     /** The block of a slide at height {@code y}, {@code top} its highest. */

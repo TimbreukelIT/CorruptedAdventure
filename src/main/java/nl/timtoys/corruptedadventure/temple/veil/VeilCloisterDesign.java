@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure.temple.veil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -104,10 +105,19 @@ public final class VeilCloisterDesign implements TempleDesign {
         if (ceiling > VeilGully.MAX_RISE) {
             return;
         }
-        int land = canvas.surface(x, z);
+        // The land as this chunk already has it: asking the generator per column stalls the server.
+        int top = canvas.maxY();
+        while (top >= canvas.minY() && canvas.get(x, top, z).isAir()) {
+            top--;
+        }
+        int land = top;
+        while (land >= canvas.minY() && !isGround(canvas.get(x, land, z))) {
+            land--;
+        }
+        land++;
         boolean bed = ceiling == 0;
         if (land > ceiling) {
-            canvas.fill(x, ceiling, z, x, Math.min(MAX_Y, land + 8), z, Blocks.AIR.defaultBlockState());
+            canvas.fill(x, ceiling, z, x, top, z, Blocks.AIR.defaultBlockState());
             canvas.set(x, ceiling - 1, z, VeilGully.surface(x, z, ceiling));
             if (bed) {
                 canvas.fill(x, -4, z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
@@ -128,6 +138,10 @@ public final class VeilCloisterDesign implements TempleDesign {
                 canvas.set(x, 0, z, Blocks.DEAD_BUSH.defaultBlockState());
             }
         }
+    }
+
+    private static boolean isGround(BlockState state) {
+        return state.blocksMotion() && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS);
     }
 
     /** The earth slid against the walls: only where the building itself left the column free. */
