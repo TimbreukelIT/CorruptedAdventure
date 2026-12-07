@@ -222,11 +222,15 @@ public final class AshswornTempleShape {
         if (d <= PODIUM_OUTER) {
             return PODIUM_HEIGHT;
         }
+        // The outer ring has fallen in whole stretches; in their heart it is gone, with the upper seats.
+        double fall = noise.collapse(u, w);
+        if (fall > 0.55 && d > STANDS_OUTER - (fall - 0.55) * 11.0 + 2.0 * (noise.smooth(u, w, 3.0, 87) - 0.5)) {
+            // Only a jagged stump of rubble is left.
+            return 1 + (int) (noise.smooth(u, w, 2.5, 88) * 6.0);
+        }
         if (d <= STANDS_OUTER) {
             return PODIUM_HEIGHT + 2 * (1 + (int) ((d - PODIUM_OUTER - 0.01) / 2.0));
         }
-        // The outer ring has fallen in whole stretches; what stands is still whole.
-        double fall = noise.collapse(u, w);
         if (fall <= 0.0) {
             return WALL_HEIGHT;
         }
@@ -247,7 +251,7 @@ public final class AshswornTempleShape {
             return crackedBrick(u, y, w, angle, d);
         }
         if (d > STANDS_OUTER) {
-            BlockState grown = overgrown(u, y, w, d);
+            BlockState grown = overgrown(u, y, w);
             if (grown != null) {
                 return grown;
             }
@@ -274,8 +278,8 @@ public final class AshswornTempleShape {
     }
 
     /** Moss climbing the outer ring from the gorge, drifts of dead lava from ring 3; null where the stone shows. */
-    private BlockState overgrown(int u, int y, int w, double d) {
-        boolean green = surroundings.green(u, w, d);
+    private BlockState overgrown(int u, int y, int w) {
+        boolean green = noise.green(u, w);
         double reach = (green ? 17.0 : 8.0) * noise.smooth(u, w, 6.0, 84) + 2.0;
         if (y > reach + 2.0 * noise.roll(u, y, w)) {
             return null;

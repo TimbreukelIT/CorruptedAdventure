@@ -3,7 +3,7 @@ package nl.timtoys.corruptedadventure.temple.ashsworn;
 /** The temple's own dice and the shape of its ruin: pure functions of the position and the world's salt. */
 final class AshswornNoise {
     /** Where the outer ring has given way (degrees in the plan) and half the width of each fall; clear of both gates. */
-    private static final double[][] BREACHES = {{18.0, 17.0}, {158.0, 13.0}, {222.0, 20.0}, {318.0, 11.0}};
+    private static final double[][] BREACHES = {{16.0, 28.0}, {155.0, 21.0}, {222.0, 29.0}, {320.0, 19.0}};
 
     private final long salt;
 
@@ -41,6 +41,11 @@ final class AshswornNoise {
 
     private static double fade(double t) {
         return t * t * (3.0 - 2.0 * t);
+    }
+
+    /** Moss and water have the side of the gorge, ash and fire the side of ring 3; they interleave in between. */
+    boolean green(int u, int w) {
+        return w / Math.max(Math.hypot(u, w), 1.0) + (smooth(u, w, 5.0, 75) - 0.5) * 0.9 > 0.1;
     }
 
     /** 0 where the outer ring still stands, up to 1 in the heart of a collapse; ragged at the edges. */

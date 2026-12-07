@@ -2,11 +2,12 @@ package nl.timtoys.corruptedadventure.temple.ashsworn;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.registry.ModBlocks;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.HeightContext;
 import nl.timtoys.corruptedadventure.temple.SiteSpot;
@@ -14,6 +15,9 @@ import nl.timtoys.corruptedadventure.temple.SpotContext;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import nl.timtoys.corruptedadventure.temple.blend.BlendStyle;
+import nl.timtoys.corruptedadventure.temple.blend.Footprint;
+import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 import nl.timtoys.corruptedadventure.worldgen.densityfunction.IslandField;
 
 import java.util.Arrays;
@@ -26,17 +30,24 @@ import static nl.timtoys.corruptedadventure.temple.ashsworn.AshswornArenaPlan.*;
  * z = −w, y = the plan's y − 1), on the rim of a horseshoe gorge ({@link AshswornGorge}).
  */
 public final class AshswornTemple implements TempleDesign {
-    private static final int HALF_X = (int) Math.ceil(WALL_OUTER) + AshswornSurroundings.SKIRT;
+    /** The temple itself: protected, and no tree grows into it. */
+    private static final int CORE_X = (int) Math.ceil(WALL_OUTER);
+    /** Width of the slope to the land: where level, and at most. */
+    private static final int SLOPE = 12;
+    private static final int SLOPE_MAX = 18;
+    /** The slope's rubble thins out to a third beyond it. */
+    private static final int HALF_X = CORE_X + SLOPE_MAX * 4 / 3 + 1;
     private static final int LOWEST = -48;
     private static final int PLINTH_DEPTH = 6;
-    /** The window round the floor in which the surroundings look for ground. */
-    private static final int GROUND_ABOVE = 24;
+    /** Ground further below the floor than this does not count for the surroundings. */
     private static final int GROUND_BELOW = 14;
     private static final int INNER = (int) RADIUS;
+    /** The generator reaches this high, to take away a hill that would hang over the temple. */
+    private static final int SKY = 64;
 
     private final TempleLayout layout = new TempleLayout(
-            new BoundingBox(-HALF_X, LOWEST, -Math.max(BASIN_END + 1, HALF_X), HALF_X, CANOPY_HEIGHT - 1,
-                    -COURT_END + AshswornSurroundings.ROAD),
+            new BoundingBox(-HALF_X, LOWEST, -HALF_X, HALF_X, SKY,
+                    Math.max(HALF_X, -COURT_END + AshswornSurroundings.ROAD)),
             new BoundingBox(-INNER, -1, -INNER, INNER, CLEAR_HEIGHT - 1, INNER),
             BlockPos.ZERO,
             pedestals().stream().map(p -> local(p.u(), 1, p.w())).toList(),
@@ -47,7 +58,7 @@ public final class AshswornTemple implements TempleDesign {
             List.of(new BoundingBox(-INNER, -2, -INNER, INNER, 10, INNER),
                     new BoundingBox(-WATER_GATE_HALF, -1, -GATE_FAR, WATER_GATE_HALF, WATER_GATE_HEIGHT - 1, -GATE_NEAR),
                     new BoundingBox(-(BASIN_HALF - 1), 0, -(BASIN_END - 1), BASIN_HALF - 1, BASIN_LEVEL - 1, -(GATE_FAR + 1))),
-            List.of(),
+            List.of(core()),
             new BlockPos(0, 0, -COURT_END - 4));
 
     /** A position of the plan (u, y, w) in the temple's local coordinates. */
@@ -97,12 +108,62 @@ public final class AshswornTemple implements TempleDesign {
                 && local.y >= -1.0 && local.y <= CLEAR_HEIGHT;
     }
 
-    private static boolean isGround(BlockState state) {
-        return state.blocksMotion() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
+    private static BoundingBox core() {
+        return new BoundingBox(-CORE_X, LOWEST, -(BASIN_END + 1), CORE_X, CANOPY_HEIGHT - 1, -COURT_END);
+    }
+
+    @Override
+    public BoundingBox treeClearance() {
+        return core();
+    }
+
+    /** The shared slope from the land up to the temple: burnt on the side of ring 3, overgrown towards the gorge. */
+    private static void blend(TempleCanvas canvas) {
+        AshswornNoise noise = new AshswornNoise(canvas.seed());
+        Footprint built = Footprint.circle(0, 0, WALL_OUTER)
+                .or(Footprint.box(-COURT_HALF, 0, COURT_HALF, -COURT_END))
+                .or(Footprint.box(-(BASIN_HALF + 1), -(BASIN_END + 1), BASIN_HALF + 1, 0))
+                .or(Footprint.circle(SPRING_U, -SPRING_W, 5.2))
+                .or(Footprint.circle(-SPRING_U, -SPRING_W, 5.2));
+        Footprint road = Footprint.box(-6, -COURT_END, 6, -COURT_END + AshswornSurroundings.ROAD);
+        // Rock heaves up against the walls, highest where they have fallen; level by the gate and the springs.
+        TempleBlend.Edge edge = (x, z) -> z > 0 && Math.abs(x) < -SPRING_U + 7 ? 0
+                : (int) Math.round(Math.max(0.0, noise.smooth(x, -z, 10.0, 72) * 11.0 - 3.0) + 4.0 * noise.collapse(x, -z));
+        for (boolean green : new boolean[]{false, true}) {
+            // Each side only takes its own columns: the other counts as built.
+            Footprint side = (x, z) -> noise.green(x, -z) == green ? built.distance(x, z) : 0.0;
+            new TempleBlend(canvas, side, edge, green ? overgrownStyle() : burntStyle()).open(road).apply();
+        }
+        TempleBlend over = new TempleBlend(canvas, built, edge, burntStyle());
+        canvas.columns((x, z) -> {
+            if (built.distance(x, z) <= 0.0) {
+                over.clearAbove(x, z, CANOPY_HEIGHT);
+            }
+        });
+    }
+
+    private static BlendStyle burntStyle() {
+        return BlendStyle.of(states(ModBlocks.COLD_LAVA.get(), Blocks.BASALT, Blocks.BLACKSTONE, ModBlocks.COLD_LAVA_BRICKS.get()),
+                        states(Blocks.BASALT, ModBlocks.COLD_LAVA.get(), Blocks.BLACKSTONE, ModBlocks.COLD_LAVA_BRICK_SLAB.get()))
+                .slope(SLOPE, SLOPE_MAX, 3).limits(12, 3)
+                .growth(states(Blocks.DEAD_BUSH, ModBlocks.ASH_LAYER.get()), Blocks.BASALT.defaultBlockState(), 0.08F);
+    }
+
+    private static BlendStyle overgrownStyle() {
+        return BlendStyle.of(states(ModBlocks.MOSSY_TIDESTONE.get(), Blocks.MOSS_BLOCK, ModBlocks.COLD_LAVA_BRICKS.get()),
+                        states(ModBlocks.MOSSY_TIDESTONE.get(), Blocks.MOSS_BLOCK, ModBlocks.MOSSY_TIDESTONE_SLAB.get()))
+                .slope(SLOPE, SLOPE_MAX, 3).limits(12, 3)
+                .growth(states(ModBlocks.VERDANT_FERN.get(), Blocks.MOSS_CARPET, Blocks.SHORT_GRASS), null, 0.22F);
+    }
+
+    private static List<BlockState> states(Block... blocks) {
+        return Arrays.stream(blocks).map(Block::defaultBlockState).toList();
     }
 
     @Override
     public void build(TempleCanvas canvas) {
+        // First the land, then the temple and its own touches on it.
+        blend(canvas);
         AshswornTempleShape shape = new AshswornTempleShape(new AshswornTempleShape.Sink() {
             @Override
             public void set(int u, int y, int w, BlockState state) {
@@ -114,13 +175,9 @@ public final class AshswornTemple implements TempleDesign {
 
             @Override
             public int ground(int u, int w) {
-                for (int y = GROUND_ABOVE; y >= -GROUND_BELOW; y--) {
-                    if (isGround(canvas.get(u, y, -w))) {
-                        // Local y of the free block, in the plan's frame.
-                        return y + 2;
-                    }
-                }
-                return NO_GROUND;
+                int ground = canvas.ground(u, -w);
+                // Far below is the gorge: nothing to stand on. The plan's y is the local y + 1.
+                return ground < -GROUND_BELOW ? NO_GROUND : ground + 1;
             }
 
             @Override
@@ -130,7 +187,7 @@ public final class AshswornTemple implements TempleDesign {
                 int lowest = Math.floorMod(u, 7) < 3 && Math.floorMod(w, 7) < 3 ? LOWEST : fromY - PLINTH_DEPTH;
                 int solid = 0;
                 for (int y = fromY - 1; y >= lowest && solid < 2; y--) {
-                    if (isGround(canvas.get(u, y, -w))) {
+                    if (TempleCanvas.isGround(canvas.get(u, y, -w))) {
                         solid++;
                     } else {
                         solid = 0;

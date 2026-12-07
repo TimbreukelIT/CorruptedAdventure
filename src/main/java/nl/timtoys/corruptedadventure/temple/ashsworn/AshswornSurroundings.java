@@ -10,14 +10,17 @@ import nl.timtoys.corruptedadventure.registry.ModBlocks;
 import static nl.timtoys.corruptedadventure.temple.ashsworn.AshswornArenaPlan.*;
 
 /**
- * What ties the Temple of the Broken Spring to its land: rock that rises out of the ground against the outer wall, the
- * buttresses that run down into it, basalt, ash and glowing tongues on the side of ring 3, moss and growth on the side
- * of the gorge, and the worn road that comes up out of the landscape. Only adds to the terrain; over the gorge, where
- * there is no ground to stand on, it adds nothing.
+ * The temple's own touches on the land that the shared blend has shaped round it: the buttresses that run down into
+ * the slope, glowing tongues and scorched stone on the side of ring 3, moss, leaves and vines on the side of the gorge,
+ * and the worn road that comes up out of the landscape. Over the gorge, where there is no ground, it adds nothing.
  */
 final class AshswornSurroundings {
-    /** How far beyond the outer wall the rock reaches. */
-    static final int SKIRT = 11;
+    /** How far beyond the outer wall these touches reach. */
+    static final int REACH = 11;
+    /** How far beyond the outer wall a buttress runs out. */
+    private static final double BUTTRESS_RUN = 7.0;
+    /** Where tongues of rock run out from the walls (degrees in the plan) and how far beyond them. */
+    private static final double[][] SPURS = {{6.0, 24.0}, {48.0, 14.0}, {147.0, 19.0}, {212.0, 23.0}, {338.0, 17.0}};
     /** Length of the road before the forecourt. */
     static final int ROAD = 26;
 
@@ -35,12 +38,15 @@ final class AshswornSurroundings {
             return;
         }
         double d = Math.hypot(u, w);
-        double out = Math.max(0.0, d - WALL_OUTER);
-        if (w < 0 && d > WALL_OUTER && Math.abs(u) > COURT_HALF && w < -(int) PODIUM_OUTER) {
-            // The rock also banks up against the sides of the forecourt.
-            out = Math.min(out, Math.abs(u) - COURT_HALF + 3.0);
+        if (d <= WALL_OUTER || w > 0 && Math.abs(u) <= BASIN_HALF + 1) {
+            return;
         }
-        if (d <= WALL_OUTER || out > SKIRT || w > 0 && Math.abs(u) <= BASIN_HALF + 1) {
+        int heap = Math.max(spur(u, w, d), debris(u, w, d));
+        if (heap > 0) {
+            outcrop(u, w, heap);
+            return;
+        }
+        if (d > WALL_OUTER + REACH) {
             return;
         }
         int ground = sink.ground(u, w);
@@ -48,60 +54,93 @@ final class AshswornSurroundings {
             return;
         }
         double fall = noise.collapse(u, w);
-        double slope = 1.0 - out / SKIRT;
-        // Broad hummocks, then columns of 2 x 2 as basalt breaks.
-        double base = 2.0 + 9.0 * noise.smooth(u, w, 9.0, 72) + 4.0 * fall;
-        int top = (int) Math.round(Math.pow(slope, 1.5) * base
-                + 2.5 * (noise.roll(Math.floorDiv(u, 2), 73, Math.floorDiv(w, 2)) - 0.5));
+        boolean green = noise.green(u, w);
         double pier = Math.abs(Math.IEEEremainder(Math.atan2(w, u) - Math.PI / 16.0, Math.PI / 8.0));
-        boolean buttress = pier > Math.PI / 16.0 - 1.4 / d && fall < 0.3;
-        if (buttress) {
-            top = Math.max(top, (int) Math.round(13.0 - 1.8 * (d - WALL_OUTER)));
-        }
-        boolean green = green(u, w, d);
-        if (top < ground) {
-            // Nothing stands out here: only the ground itself changes, thinning outwards.
-            if (noise.chance(u, 74, w, slope * 0.9)) {
-                sink.set(u, ground - 1, w, green ? moss(u, ground - 1, w) : scorched(u, ground - 1, w));
+        boolean buttress = pier > Math.PI / 16.0 - 1.4 / d && fall < 0.3 && d <= WALL_OUTER + BUTTRESS_RUN;
+        int top = ground;
+        if (buttress && (int) Math.round(13.0 - 1.8 * (d - WALL_OUTER)) >= ground) {
+            top = (int) Math.round(13.0 - 1.8 * (d - WALL_OUTER)) + 1;
+            int foot = Math.min(ground, 0) - 1;
+            for (int y = foot; y < top; y++) {
+                sink.set(u, y, w, dressed(u, y, w, green));
             }
-            return;
+            sink.support(u, foot - 1, w, of(Blocks.BLACKSTONE));
+        } else if (noise.chance(u, 74, w, 0.75 * (1.0 - (d - WALL_OUTER) / REACH))) {
+            sink.set(u, ground - 1, w, green ? moss(u, ground - 1, w) : scorched(u, w, d));
         }
-        int foot = Math.min(ground, 0) - 1;
-        for (int y = foot; y <= top; y++) {
-            sink.set(u, y, w, buttress && y > top - 6 ? dressed(u, y, w, green) : rock(u, y, w, green, y == top));
-        }
-        sink.support(u, foot - 1, w, of(Blocks.BLACKSTONE));
-        onTop(u, top + 1, w, green);
         // Vines hang down the wall's face, below the arches.
         if (green && d <= WALL_OUTER + 1.0 && fall <= 0.0 && noise.chance(u, 85, w, 0.45)) {
             int from = 6 + (int) (noise.roll(u, 86, w) * 7.0);
-            for (int y = from; y > top + 1; y--) {
+            for (int y = from; y >= top; y--) {
                 sink.set(u, y, w, vine(u, w));
             }
+        } else if (green && noise.chance(u, 79, w, 0.1)) {
+            sink.set(u, top, w, leaves());
         }
     }
 
-    /** Moss and water have the side of the gorge, ash and fire the side of ring 3; they interleave in between. */
-    boolean green(int u, int w, double d) {
-        return w / Math.max(d, 1.0) + (noise.smooth(u, w, 5.0, 75) - 0.5) * 0.9 > 0.1;
+    /** Height above the ground of the rock spur through this column, 0 outside them. */
+    private int spur(int u, int w, double d) {
+        int best = 0;
+        for (double[] spur : SPURS) {
+            double angle = Math.toRadians(spur[0]);
+            double along = u * Math.cos(angle) + w * Math.sin(angle) - WALL_OUTER;
+            if (along < -4.0 || along > spur[1]) {
+                continue;
+            }
+            double across = Math.abs(w * Math.cos(angle) - u * Math.sin(angle) + 3.0 * Math.sin(along * 0.28 + spur[0]));
+            double left = 1.0 - Math.max(0.0, along) / spur[1];
+            double half = 1.0 + 4.5 * left + 2.0 * (noise.smooth(u, w, 4.0, 89) - 0.5);
+            if (across < half) {
+                double ridge = (1.0 + 10.0 * left * left) * (1.0 - 0.5 * across / half);
+                best = Math.max(best, (int) Math.round(ridge
+                        + 3.0 * (noise.roll(Math.floorDiv(u, 2), 90, Math.floorDiv(w, 2)) - 0.5)));
+            }
+        }
+        return best;
     }
 
-    private BlockState rock(int u, int y, int w, boolean green, boolean surface) {
-        if (green) {
-            return surface || noise.smooth(u + y, w - y, 3.0, 76) > 0.55 ? moss(u, y, w)
-                    : of(noise.chance(u, y, w, 0.5) ? Blocks.TUFF : Blocks.BASALT);
+    /** Fans of fallen stone below the breaches, thinning outwards. */
+    private int debris(int u, int w, double d) {
+        double fall = noise.collapse(u, w);
+        double out = (d - WALL_OUTER) / 20.0;
+        if (fall <= 0.0 || out >= 1.0 || !noise.chance(u, 91, w, fall * (1.0 - out) * 0.8)) {
+            return 0;
         }
-        // Tongues of fire that creep up towards the wall.
-        double d = Math.hypot(u, w);
+        return 1 + (int) (noise.smooth(u, w, 3.0, 92) * 5.0 * (1.0 - out));
+    }
+
+    /** Rock (or fallen masonry) standing {@code height} above the ground of a column. */
+    private void outcrop(int u, int w, int height) {
+        int ground = sink.ground(u, w);
+        if (ground == AshswornTempleShape.Sink.NO_GROUND) {
+            return;
+        }
+        boolean green = noise.green(u, w);
+        int top = ground + height;
+        for (int y = ground - 1; y < top; y++) {
+            BlockState state;
+            if (green) {
+                state = y == top - 1 || noise.smooth(u + y, w - y, 3.0, 93) > 0.55 ? moss(u, y, w)
+                        : of(noise.chance(u, y, w, 0.5) ? Blocks.TUFF : Blocks.BASALT);
+            } else {
+                state = y == top - 1 ? scorched(u, w, Math.hypot(u, w))
+                        : of(noise.chance(u, y, w, 0.65) ? Blocks.BASALT : Blocks.BLACKSTONE);
+            }
+            sink.set(u, y, w, state);
+        }
+        if (noise.chance(u, 94, w, 0.25)) {
+            sink.set(u, top, w, green ? leaves() : ModBlocks.ASH_LAYER.get().defaultBlockState());
+        }
+    }
+
+    /** Burnt stone, with tongues of fire that creep up towards the wall. */
+    private BlockState scorched(int u, int w, double d) {
         double along = Math.atan2(w, u) * WALL_OUTER + 2.5 * Math.sin(d * 0.55) + Math.sin(d * 1.4);
-        if (surface && Math.abs(Math.IEEEremainder(along, 15.0)) < 0.9) {
+        if (Math.abs(Math.IEEEremainder(along, 15.0)) < 0.9) {
             return of(Blocks.MAGMA_BLOCK);
         }
-        return scorched(u, y, w);
-    }
-
-    private BlockState scorched(int u, int y, int w) {
-        double roll = noise.roll(u, y, w);
+        double roll = noise.roll(u, 76, w);
         return roll < 0.45 ? of(Blocks.BASALT) : roll < 0.7 ? of(Blocks.BLACKSTONE)
                 : roll < 0.85 ? of(Blocks.SMOOTH_BASALT) : ModBlocks.COLD_LAVA.get().defaultBlockState();
     }
@@ -116,21 +155,6 @@ final class AshswornSurroundings {
         }
         return noise.chance(u, y, w, 0.7) ? ModBlocks.COLD_LAVA_BRICKS.get().defaultBlockState()
                 : of(Blocks.POLISHED_BASALT);
-    }
-
-    private void onTop(int u, int y, int w, boolean green) {
-        double roll = noise.roll(u, 79, w);
-        if (!green) {
-            if (roll < 0.35) {
-                sink.set(u, y, w, ModBlocks.ASH_LAYER.get().defaultBlockState());
-            }
-        } else if (roll < 0.22) {
-            sink.set(u, y, w, ModBlocks.VERDANT_FERN.get().defaultBlockState());
-        } else if (roll < 0.34) {
-            sink.set(u, y, w, leaves());
-        } else if (roll < 0.55) {
-            sink.set(u, y, w, of(Blocks.MOSS_CARPET));
-        }
     }
 
     static BlockState leaves() {
