@@ -186,6 +186,28 @@ def strike():
     }))
 
 
+def slam():
+    """Phase 3: the sword two-handed over its head, down at 1.2 s, and it stays bent over it, core low, until 3.4 s."""
+    def held(a, b, value):
+        return [(a, value), (b, value)]
+
+    down = 55
+    return anim(4.0, merge(mantle_burst([(0, 0), (1.1, 6), (1.35, 34), (2.0, 8), (3.4, 8), (4.0, 0)]), {
+        "arm_left": ch(rotation=[(0, (0, 0, 0)), (0.6, (-140, 0, -8)), (1.05, (-172, 0, -6))]
+                       + held(1.2, 3.4, (-88, 0, 8)) + [(4.0, (0, 0, 0))]),
+        "arm_right": ch(rotation=[(0, (0, 0, 0)), (0.6, (-130, 0, -20)), (1.05, (-160, 0, -26))]
+                        + held(1.2, 3.4, (-80, 0, -22)) + [(4.0, (0, 0, 0))]),
+        "sword": ch(rotation=[(0, (0, 0, 0)), (1.05, (-24, 0, 0))] + held(1.2, 3.4, (10, 0, 0)) + [(4.0, (0, 0, 0))]),
+        "torso": ch(rotation=[(0, (0, 0, 0)), (1.05, (-18, 0, 0))] + held(1.2, 3.4, (down, 0, 0)) + [(4.0, (0, 0, 0))]),
+        "head": ch(rotation=[(0, (0, 0, 0)), (1.05, (-12, 0, 0))] + held(1.2, 3.4, (-24, 0, 0)) + [(4.0, (0, 0, 0))]),
+        "body": ch(position=[(0, (0, 0, 0)), (1.05, (0, 3, 0))] + held(1.25, 3.4, (0, -30, 0)) + [(4.0, (0, 0, 0))]),
+        "leg_right": ch(rotation=[(0, (0, 0, 0))] + held(1.25, 3.4, (-70, 0, 0)) + [(4.0, (0, 0, 0))],
+                        position=[(0, (0, 0, 0))] + held(1.25, 3.4, (0, -22, 0)) + [(4.0, (0, 0, 0))]),
+        "leg_left": ch(rotation=[(0, (0, 0, 0))] + held(1.25, 3.4, (58, 0, 0)) + [(4.0, (0, 0, 0))],
+                       position=[(0, (0, 0, 0))] + held(1.25, 3.4, (0, -28, 0)) + [(4.0, (0, 0, 0))]),
+    }))
+
+
 def phase_shift():
     """The change of phase: it rears back, the veil is torn open, the halo whirls."""
     return anim(3.0, merge(mantle_burst([(0, 0), (0.8, 10), (1.2, 55), (1.6, 40), (2.0, 52), (3.0, 0)]), {
@@ -231,7 +253,7 @@ def slump():
 def main():
     animations = {"statue": statue(), "idle": idle(), "walk": walk(), "sweep": sweep(), "thrust": thrust(),
                   "flash": flash(), "dissolve": dissolve(), "strike": strike(), "phase_shift": phase_shift(),
-                  "awaken": awaken(), "slump": slump()}
+                  "awaken": awaken(), "slump": slump(), "slam": slam()}
     out = {"format_version": "1.8.0",
            "animations": {f"animation.the_veil_warden.{name}": value for name, value in animations.items()}}
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
