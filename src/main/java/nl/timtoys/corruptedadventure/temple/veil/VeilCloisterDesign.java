@@ -1,0 +1,147 @@
+package nl.timtoys.corruptedadventure.temple.veil;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import nl.timtoys.corruptedadventure.registry.ModBlocks;
+import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.temple.HeightContext;
+import nl.timtoys.corruptedadventure.temple.SiteSpot;
+import nl.timtoys.corruptedadventure.temple.SpotContext;
+import nl.timtoys.corruptedadventure.temple.TempleCanvas;
+import nl.timtoys.corruptedadventure.temple.TempleDesign;
+import nl.timtoys.corruptedadventure.temple.TempleLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout.*;
+
+/**
+ * The Veil Cloister: the temple of The Veil Warden with its own dry gully ({@link VeilGully}), the building
+ * ({@link VeilCloisterBlocks}) half sunk in it. The gully runs along the border, so one bank looks to ring 1 and the
+ * other to ring 2, as on the plate.
+ */
+public final class VeilCloisterDesign implements TempleDesign {
+    /** How far the courtyard lies under the land around it. */
+    private static final int SUNK = 9;
+    private static final int LOWEST_ORIGIN = 40;
+    private static final int PROTECT_X = WALL + 4;
+    private static final int PROTECT_Z = WALL + 10;
+
+    private final TempleLayout layout = createLayout();
+
+    private static TempleLayout createLayout() {
+        BlockState bars = Blocks.IRON_BARS.defaultBlockState()
+                .setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
+        List<TempleLayout.Gate> gates = List.of(
+                new TempleLayout.Gate(new BoundingBox(-GATE_HALF, 0, WALL, GATE_HALF, GATE_HEIGHT - 1, WALL), bars),
+                new TempleLayout.Gate(new BoundingBox(-GATE_HALF, 0, -WALL, GATE_HALF, GATE_HEIGHT - 1, -WALL), bars));
+        List<BoundingBox> restore = new ArrayList<>();
+        restore.add(new BoundingBox(-COLLAPSE_HALF_X, BED, -COLLAPSE_HALF_Z, COLLAPSE_HALF_X, -1, COLLAPSE_HALF_Z));
+        for (int[] pillar : BREAKING_PILLARS) {
+            restore.add(new BoundingBox(pillar[0], 0, pillar[1], pillar[0], PILLAR_TOP, pillar[1]));
+        }
+        return new TempleLayout(
+                new BoundingBox(-REACH_X, MIN_Y - 3, -REACH_Z, REACH_X, MAX_Y, REACH_Z),
+                new BoundingBox(-(WALL - 1), BED, -(WALL - 1), WALL - 1, ROOF + 4, WALL - 1),
+                new BlockPos(0, 1, 0),
+                List.of(new BlockPos(PEDESTAL, 0, PEDESTAL), new BlockPos(-PEDESTAL, 0, PEDESTAL),
+                        new BlockPos(-PEDESTAL, 0, -PEDESTAL), new BlockPos(PEDESTAL, 0, -PEDESTAL)),
+                gates,
+                restore,
+                List.of(new BoundingBox(-PROTECT_X, MIN_Y - 3, -PROTECT_Z, PROTECT_X, MAX_Y, PROTECT_Z)),
+                new BlockPos(0, 0, PROTECT_Z - 2));
+    }
+
+    @Override
+    public TempleLayout layout() {
+        return layout;
+    }
+
+    @Override
+    public SiteSpot locate(SpotContext context) {
+        int[] at = context.onBoundary(context.random().nextDouble() * Math.PI * 2.0, 0.0);
+        // The front looks along the border, not at the world's centre: the gully follows the boundary.
+        Direction facing = context.inward(at[0], at[1]).getClockWise();
+        return new SiteSpot(at[0], at[1], facing);
+    }
+
+    @Override
+    public int originY(HeightContext context) {
+        SiteSpot spot = context.spot();
+        Direction across = spot.facing().getClockWise();
+        int total = 2 * context.surface(spot.x(), spot.z());
+        for (int side : new int[]{-REACH_X, REACH_X}) {
+            total += context.surface(spot.x() + across.getStepX() * side, spot.z() + across.getStepZ() * side);
+        }
+        return Math.max(LOWEST_ORIGIN, total / 4 - SUNK);
+    }
+
+    @Override
+    public void build(TempleCanvas canvas) {
+        canvas.columns((x, z) -> {
+            gully(canvas, x, z);
+            for (int y = Math.max(MIN_Y, canvas.minY()); y <= Math.min(MAX_Y, canvas.maxY()); y++) {
+                BlockState state = VeilCloisterBlocks.stateAt(x, y, z);
+                if (state != null) {
+                    canvas.set(x, y, z, state);
+                }
+            }
+            slide(canvas, x, z);
+        });
+        for (BlockPos pedestal : layout.pedestals()) {
+            canvas.set(pedestal.getX(), pedestal.getY(), pedestal.getZ(), ModWardens.SEAL_PEDESTAL.get().defaultBlockState());
+        }
+    }
+
+    /** Carves the gully in one column, or lifts a hollow of the land up to the bed. */
+    private static void gully(TempleCanvas canvas, int x, int z) {
+        int ceiling = VeilGully.ceiling(x, z);
+        if (ceiling > VeilGully.MAX_RISE) {
+            return;
+        }
+        int land = canvas.surface(x, z);
+        boolean bed = ceiling == 0;
+        if (land > ceiling) {
+            canvas.fill(x, ceiling, z, x, Math.min(MAX_Y, land + 8), z, Blocks.AIR.defaultBlockState());
+            canvas.set(x, ceiling - 1, z, VeilGully.surface(x, z, ceiling));
+            if (bed) {
+                canvas.fill(x, -4, z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
+            }
+        } else if (bed) {
+            canvas.fill(x, Math.max(MIN_Y - 3, land - 1), z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
+            canvas.set(x, -1, z, VeilGully.surface(x, z, 0));
+            canvas.fill(x, 0, z, x, 6, z, Blocks.AIR.defaultBlockState());
+        }
+        // Dead snags and brush in the bed, beside the building and along the way down.
+        if (bed && (Math.abs(x) > PROTECT_X || Math.abs(z) > PROTECT_Z) && VeilGully.slide(x, z) == 0) {
+            int noise = VeilCloisterBlocks.noise(x, 7, z);
+            if (noise == 0) {
+                int height = 2 + VeilCloisterBlocks.noise(x, 11, z) % 4;
+                canvas.fill(x, 0, z, x, height - 1, z, ModBlocks.DEAD_LOG.get().defaultBlockState());
+            } else if (noise < 5) {
+                canvas.set(x, -1, z, Blocks.COARSE_DIRT.defaultBlockState());
+                canvas.set(x, 0, z, Blocks.DEAD_BUSH.defaultBlockState());
+            }
+        }
+    }
+
+    /** The earth slid against the walls: only where the building itself left the column free. */
+    private static void slide(TempleCanvas canvas, int x, int z) {
+        int top = VeilGully.slide(x, z);
+        for (int y = 0; y < top; y++) {
+            BlockState built = VeilCloisterBlocks.stateAt(x, y, z);
+            if (built == null) {
+                canvas.set(x, y, z, VeilGully.rubble(x, y, z, top));
+            }
+        }
+        if (top > 0 && VeilCloisterBlocks.stateAt(x, top, z) == null && VeilCloisterBlocks.noise(x, 17, z) < 8) {
+            canvas.set(x, top - 1, z, Blocks.COARSE_DIRT.defaultBlockState());
+            canvas.set(x, top, z, Blocks.DEAD_BUSH.defaultBlockState());
+        }
+    }
+}
