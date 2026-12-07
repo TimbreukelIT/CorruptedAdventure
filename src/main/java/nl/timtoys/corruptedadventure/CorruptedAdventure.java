@@ -35,6 +35,10 @@ import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTempBlocks;
 import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
+import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.temple.TempleProtection;
+import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.entity.risen.RisenAshRain;
 import nl.timtoys.corruptedadventure.fluid.ToxicPoolInteractions;
 import nl.timtoys.corruptedadventure.item.EffectArrowItem;
@@ -170,6 +174,12 @@ public final class CorruptedAdventure {
         UnfinishedTempBlocks.register(NeoForge.EVENT_BUS);
         // Phase 4 step 2 (A5): the rain hangs still where The Unfinished roamed.
         UnfinishedTraces.register(NeoForge.EVENT_BUS);
+        // Phase 4 seal wardens (shared base): the temples, their arenas and their protection. Each warden stream signs up
+        // here: WardenKind.X.define(new WardenDefinition(...));
+        ModWardens.register(modEventBus);
+        WardenSites.register(NeoForge.EVENT_BUS);
+        WardenArenas.register(NeoForge.EVENT_BUS);
+        TempleProtection.register(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {
