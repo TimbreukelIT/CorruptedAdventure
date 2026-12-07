@@ -61,6 +61,7 @@ import nl.timtoys.corruptedadventure.network.LensScanPayload;
 import nl.timtoys.corruptedadventure.network.RingLayoutPayload;
 import nl.timtoys.corruptedadventure.network.RingWeatherPayload;
 import nl.timtoys.corruptedadventure.network.UnfinishedStandstillPayload;
+import nl.timtoys.corruptedadventure.client.entity.warden.unbound.UnboundWardenClient;
 import nl.timtoys.corruptedadventure.client.warden.ClientWardens;
 import nl.timtoys.corruptedadventure.client.entity.warden.ashsworn.AshswornFog;
 import nl.timtoys.corruptedadventure.client.entity.warden.ashsworn.AshswornRenderer;
@@ -120,6 +121,8 @@ public final class CorruptedAdventureClient {
         AshswornFog.register(NeoForge.EVENT_BUS);
         // Phase 4 (W2): the Sun Warden.
         modEventBus.addListener(SunWardenRenderer::onRegisterRenderers);
+        // W4: The Unbound Warden.
+        UnboundWardenClient.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(ClientRingLayout::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(RingDebugOverlay::onDebugText);
         NeoForge.EVENT_BUS.addListener(SingingSandAmbience::onClientTick);

@@ -39,6 +39,7 @@ import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenContent;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.registry.ModAshsworn;
+import nl.timtoys.corruptedadventure.registry.ModUnboundWarden;
 import nl.timtoys.corruptedadventure.temple.TempleProtection;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.entity.risen.RisenAshRain;
@@ -185,6 +186,8 @@ public final class CorruptedAdventure {
         TempleProtection.register(NeoForge.EVENT_BUS);
         // Phase 4 (W2): the Sun Warden and its temple (seal 2).
         SunWardenContent.register(modEventBus);
+        // W4: The Unbound Warden and The Chained Pit (boundary 4-5).
+        ModUnboundWarden.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {
