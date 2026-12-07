@@ -1162,3 +1162,5 @@ Eén regel per beslissing: datum · categorie · beslissing · reden. Nieuwste o
 | 2026-11-03 | mobs | Vier zegelwachter-schetsen goedgekeurd: De Sluierwachter (1→2), De Zonnewachter (2→3), De Asgezworene (3→4), De Ontbonden Wachter (4→5) | Gebruiker na de platen |
 | 2026-11-03 | atmosphere | Grensmuur 4→5 blijft groene gifdamp die overgaat in glitchruis (zoals fase 1); "mistige afgrond" was een fout in de opzet | Gebruiker (aanbevolen) |
 | 2026-11-03 | structures | Arena's veranderen met echte blokken en worden na het gevecht door de server hersteld; elke tempel brengt zijn eigen terrein mee (geul, kloof, put) | Gebruiker (aanbevolen): zwaar gevoel, herbevechten gelijk, altijd bereikbaar |
+| 2026-12-07 | mobs | Zegelwachters en tempels worden nu gebouwd; de uitgebreide Nightmare-teststop schuift op tot daarna | Gebruiker: de Nightmares zijn zover prima; eerst de fase afbouwen |
+| 2026-12-07 | structures | De hele zegelwachter-tempel is beschermd: in survival niets breken of plaatsen (ook niet via explosies, vloeistoffen, zuigers of mob-griefing) | Gebruiker (aanbevolen): niet om de poorten heen graven, gevecht altijd gelijk |

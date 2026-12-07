@@ -33,6 +33,10 @@
 13. **Arena-veranderingen met echte blokken**; de server zet de arena na het gevecht (winst, of iedereen weg/dood) terug vanuit een opgeslagen staat, zodat herbevechten altijd gelijk is.
 14. **Elke tempel brengt zijn eigen terrein mee** (geul, kloof, put) op een seed-plek op zijn grens; De Asgezworene zoekt de dichtstbijzijnde hoefijzerkloof van `verdant_falls` (om de ~700 blokken).
 
+## Beslissingen bij de start van de bouw (2026-12-07)
+15. **De hele tempel is beschermd:** in survival niets breken of plaatsen binnen de tempel (ook niet via explosies, vloeistoffen, zuigers of mob-griefing). Niemand graaft om de gesloten poorten heen; creative mag alles.
+16. **Previews:** modellen en tempels worden getoond zodra ze klaar zijn, de bouw loopt intussen door.
+
 ## Voorlopig (bevestigen bij de teststop, zoals in fase 2/4)
 - Vallen in de put van De Ontbonden Wachter = uitworp naar het voorhof (geen dood, geen itemverlies, credit blijft); de put loopt tot de void.
 - Lage zwaartekracht in fase 2 (4→5) via het `gravity`-attribuut, server-side.
