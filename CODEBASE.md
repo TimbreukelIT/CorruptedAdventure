@@ -1965,8 +1965,8 @@ Basis (arena, ritueel, tempelhaak): `entity/warden/`, `temple/`, `registry/ModWa
 | `entity/warden/sun/SunAttacks`, `SunWardenAttackGoal`, `SunAttack` | glaivezwaai, zandvuist, zandpieken (tijdelijke muurblokken), stormoproep |
 | `entity/warden/sun/SunArenaChanges`, `SunDunes` | zuilen storten in, schuivende duinen, dauwgolf per sokkel, krimpende storm |
 | `entity/warden/sun/SunWardenConfig` | `[sunWardenFight]` in de serverconfig (gedeelde cijfers: `[wardens.sun]`) |
-| `temple/sun/SunTempleShape` | pure vorm van tempel + kloof (eigen frame: temple-lokaal 180° gedraaid; +z = uit de gevel) |
-| `temple/sun/SunTemple` | `TempleDesign`: blokken, sokkels, poorten (tralies + zand), vloer op Y 70 |
+| `temple/sun/SunTempleShape` | pure vorm van amfitheater, rotsmassa en kloof; alle maten uit `FLOOR_RADIUS` (eigen frame: temple-lokaal 180° gedraaid; +z = de kloof) |
+| `temple/sun/SunTemple` | `TempleDesign`: blokken, sokkels, poorten (tralies + zand), 18 onder het land ingegraven, rok via `TempleBlend` |
 | `client/entity/warden/sun/SunWardenRenderer` | textuur per fase / slapend beeld, runes, halve zonneschijf in fase 3 |
 | `tools/textures/sun_warden_model.py`, `sun_warden_animations.py` | model, textures, glowmasks, animaties (`--preview <map>` = softwarerender) |
 | `assets/.../blockstates/dune_sand.json`, `models/block/dune_sand_*.json` | handgeschreven (vanilla zandtextuur) |
