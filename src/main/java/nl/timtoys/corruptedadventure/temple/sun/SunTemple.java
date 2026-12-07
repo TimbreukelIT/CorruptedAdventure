@@ -22,20 +22,22 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * The Sun Warden's temple in the world: {@link SunTempleShape} in blocks, with its own canyon. The shape's frame is the
+ * The Sun Warden's temple in the world: {@link SunTempleShape} in blocks, sunk into the land. The shape's frame is the
  * temple's turned half round (shape (x, z) = local (-x, -z)): the temple's front (+Z, towards the world's centre) is the
  * side of the hall the players arrive by, so the carved facade looks outward, to the volcanoes.
  */
 public final class SunTemple implements TempleDesign {
-    /** The canyon bed (plate: arena on the canyon floor at Y ~70, the plateau at ~125). */
-    public static final int FLOOR_Y = 70;
+    /** The arena is dug this far below the land at its middle, between the two heights. */
+    private static final int DEPTH = 18;
+    private static final int LOWEST_FLOOR = 64;
+    private static final int HIGHEST_FLOOR = 92;
     /** Deeper than this below the floor the old terrain is never filled in. */
     private static final int FOOTING = -40;
     private static final int ARENA_TOP = 30;
-    /** The shared blend's slope: this wide at least, at most, with ledges of this height. */
-    private static final int SKIRT = 20;
-    private static final int SKIRT_MAX = 36;
-    private static final int LEDGE = 5;
+    private static final int ARENA_HALF = (int) Math.ceil(SunTempleShape.ARENA_RADIUS);
+    /** The shared blend's slope: this wide at least, at most; smooth, the massif has its own ledges. */
+    private static final int SKIRT = 18;
+    private static final int SKIRT_MAX = 31;
     /** The slope, plus the third beyond it where rubble still falls. */
     private static final int REACH = SKIRT_MAX * 4 / 3;
 
@@ -51,27 +53,29 @@ public final class SunTemple implements TempleDesign {
         BlockState sand = Blocks.SAND.defaultBlockState();
         int half = SunTempleShape.GATE_HALF;
         int top = SunTempleShape.GATE_HEIGHT - 1;
+        int gate = SunTempleShape.GATE_Z;
         List<TempleLayout.Gate> gates = List.of(
-                new TempleLayout.Gate(new BoundingBox(-half, 0, 20, half, top, 20), bars),
-                new TempleLayout.Gate(new BoundingBox(-half, 0, 21, half, top, 21), sand),
-                new TempleLayout.Gate(new BoundingBox(-half, 0, -20, half, top, -20), bars),
-                new TempleLayout.Gate(new BoundingBox(-half, 0, -21, half, top, -21), sand));
+                new TempleLayout.Gate(new BoundingBox(-half, 0, gate, half, top, gate), bars),
+                new TempleLayout.Gate(new BoundingBox(-half, 0, gate + 1, half, top, gate + 1), sand),
+                new TempleLayout.Gate(new BoundingBox(-half, 0, -gate, half, top, -gate), bars),
+                new TempleLayout.Gate(new BoundingBox(-half, 0, -gate - 1, half, top, -gate - 1), sand));
+        int outer = SunTempleShape.EXTENT + REACH;
         return new TempleLayout(
-                new BoundingBox(-SunTempleShape.MAX_X - REACH, FOOTING, -SunTempleShape.MAX_Z - REACH,
-                        -SunTempleShape.MIN_X + REACH, SunTempleShape.CLEAR_TOP, -SunTempleShape.MIN_Z + REACH),
-                new BoundingBox(-19, -1, -19, 19, ARENA_TOP, 19),
+                new BoundingBox(-outer, FOOTING, -outer, outer, SunTempleShape.CLEAR_TOP, outer),
+                new BoundingBox(-ARENA_HALF, -1, -ARENA_HALF, ARENA_HALF, ARENA_TOP, ARENA_HALF),
                 BlockPos.ZERO,
                 pedestals,
                 gates,
-                List.of(new BoundingBox(-19, -1, -19, 19, 12, 19)),
+                List.of(new BoundingBox(-ARENA_HALF, -1, -ARENA_HALF, ARENA_HALF, 15, ARENA_HALF)),
                 // The temple itself; the slopes round it are ordinary land.
                 List.of(core()),
-                new BlockPos(0, 0, -36));
+                // Back down the canyon, behind gate Z.
+                new BlockPos(0, 0, -gate - 5));
     }
 
     private static BoundingBox core() {
-        return new BoundingBox(-SunTempleShape.MAX_X, FOOTING, -SunTempleShape.MAX_Z,
-                -SunTempleShape.MIN_X, SunTempleShape.CLEAR_TOP, -SunTempleShape.MIN_Z);
+        int extent = SunTempleShape.EXTENT;
+        return new BoundingBox(-extent, FOOTING, -extent, extent, SunTempleShape.CLEAR_TOP, extent);
     }
 
     @Override
@@ -86,7 +90,8 @@ public final class SunTemple implements TempleDesign {
 
     @Override
     public int originY(HeightContext context) {
-        return FLOOR_Y;
+        int land = context.surface(context.spot().x(), context.spot().z());
+        return Math.max(LOWEST_FLOOR, Math.min(HIGHEST_FLOOR, land - DEPTH));
     }
 
     @Override
@@ -104,22 +109,21 @@ public final class SunTemple implements TempleDesign {
         }
     }
 
-    /** The mesa round the temple runs down into the old land; out of the canyon's mouth the way stays low. */
+    /** The massif's ragged rim runs down into the old land; out of the canyon's mouth the way stays low. */
     private static TempleBlend blend(TempleCanvas canvas) {
-        Footprint footprint = Footprint.box(-SunTempleShape.MAX_X, -SunTempleShape.MAX_Z,
-                -SunTempleShape.MIN_X, -SunTempleShape.MIN_Z);
-        TempleBlend.Edge edge = (x, z) -> SunTempleShape.inCanyon(-x, -z) ? 0 : SunTempleShape.PLATEAU;
+        Footprint footprint = (x, z) -> SunTempleShape.outside(-x, -z);
+        TempleBlend.Edge edge = (x, z) -> SunTempleShape.inCanyon(-x, 0, -z) ? 0 : SunTempleShape.rimHeight(-x, -z);
         BlendStyle style = BlendStyle.of(
                         List.of(ModBlocks.RED_CANYON_STONE.get().defaultBlockState(),
                                 ModBlocks.ORANGE_CANYON_STONE.get().defaultBlockState()),
                         List.of(ModBlocks.SCORCHED_SANDSTONE.get().defaultBlockState(),
                                 ModBlocks.SCORCHED_SANDSTONE_SLAB.get().defaultBlockState()))
-                .slope(SKIRT, SKIRT_MAX, LEDGE)
-                .limits(SunTempleShape.PLATEAU + 12, 2)
+                .slope(SKIRT, SKIRT_MAX, 1)
+                .limits(SunTempleShape.PLATEAU, 2)
                 .growth(List.of(Blocks.DEAD_BUSH.defaultBlockState()), null, 0.06F)
-                .rubbleDensity(0.2F);
+                .rubbleDensity(0.3F);
         return new TempleBlend(canvas, footprint, edge, style)
-                .open((x, z) -> SunTempleShape.inCanyon(-x, -z) ? 0.0 : 1.0);
+                .open((x, z) -> SunTempleShape.inCanyon(-x, 0, -z) ? 0.0 : 1.0);
     }
 
     private static void column(TempleCanvas canvas, int x, int z) {
@@ -168,6 +172,8 @@ public final class SunTemple implements TempleDesign {
             case DEW -> ModBlocks.DEW_CRYSTAL_BLOCK.get().defaultBlockState();
             case PILLAR -> ModBlocks.SCORCHED_SANDSTONE.get().defaultBlockState();
             case LAMP -> Blocks.OCHRE_FROGLIGHT.defaultBlockState();
+            case SLAB -> ModBlocks.SCORCHED_SANDSTONE_SLAB.get().defaultBlockState();
+            case VEIN -> Blocks.CALCITE.defaultBlockState();
             // The shape's compass is the temple's turned half round.
             case STAIR_EAST -> stairs(Direction.WEST);
             case STAIR_WEST -> stairs(Direction.EAST);

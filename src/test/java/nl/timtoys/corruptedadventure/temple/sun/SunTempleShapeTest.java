@@ -44,22 +44,25 @@ class SunTempleShapeTest {
     }
 
     @Test
-    void theWayInLeadsFromThePlateauToTheArenaAndOutThroughTheCanyon() {
-        Set<String> reached = walk(-33, SunTempleShape.PLATEAU, -13);
-        assertTrue(reached.contains("-24," + SunTempleShape.TERRACE + ",-31"), "the terrace gallery");
-        assertTrue(reached.contains("0,0,-30"), "the temple hall");
+    void theWayInLeadsFromTheTopToTheArenaAndOutThroughTheCanyon() {
+        Set<String> reached = walk(-43, SunTempleShape.PLATEAU, -8);
+        assertTrue(reached.contains("-25," + SunTempleShape.TERRACE + ",-40"), "the terrace gallery");
+        assertTrue(reached.contains("0,0,-45"), "the temple hall");
         assertTrue(reached.contains("0,0,-8"), "the arena");
-        assertTrue(reached.contains("0,0,40"), "the canyon behind gate Z");
+        assertTrue(reached.contains("0,0," + (SunTempleShape.GATE_Z + 2)), "gate Z");
+        assertTrue(reached.stream().anyMatch(spot -> spot.endsWith(",0,50")), "the winding canyon");
     }
 
     @Test
     void theArenaOnlyOpensThroughItsTwoGates() {
-        for (int x = -28; x <= 28; x++) {
-            for (int z = -28; z <= 28; z++) {
+        for (int x = -40; x <= 40; x++) {
+            for (int z = -26; z <= 40; z++) {
                 double r = SunTempleShape.radius(x, z);
-                if (r > 19.4 && r <= 20.5 && Math.abs(x) > SunTempleShape.GATE_HALF) {
-                    // The wall round the pit is higher than anyone jumps from the top tribune step.
-                    for (int y = 2; y <= 5; y++) {
+                if (r > SunTempleShape.ARENA_RADIUS + 2.0 && r <= SunTempleShape.ARENA_RADIUS + 3.0
+                        && Math.abs(x) > SunTempleShape.GATE_HALF
+                        && !(z < 0 && Math.abs(x) <= 20)) {
+                    // Beside the facade's open forecourt, behind the niches, the wall is higher than anyone jumps from the top tribune step.
+                    for (int y = 5; y <= 9; y++) {
                         assertTrue(!open(x, y, z), "hole in the arena wall at " + x + "," + y + "," + z);
                     }
                 }
@@ -68,15 +71,24 @@ class SunTempleShapeTest {
     }
 
     @Test
-    void theArenaHasEightPillarsAndItsSocketsStandFree() {
+    void theFloorIsFortySevenAcrossWithEightPillarsAndFreeSockets() {
+        assertTrue(SunTempleShape.isFloor(23, 0) && !SunTempleShape.isFloor(24, 0));
         assertEquals(8, SunTempleShape.pillars().length);
         for (int[] pillar : SunTempleShape.pillars()) {
             assertTrue(SunTempleShape.isFloor(pillar[0], pillar[1]));
-            assertEquals(11.0, SunTempleShape.radius(pillar[0], pillar[1]), 1.5);
+            assertTrue(!open(pillar[0], 1, pillar[1]), "pillar missing");
         }
         for (int[] socket : SunTempleShape.sockets()) {
             assertTrue(open(socket[0], 0, socket[1]) && !open(socket[0], -1, socket[1]));
-            assertEquals(6.0, SunTempleShape.radius(socket[0], socket[1]), 0.5);
+        }
+    }
+
+    @Test
+    void theTempleStaysWithinItsOwnGround() {
+        int outer = SunTempleShape.EXTENT + 1;
+        for (int i = -outer; i <= outer; i++) {
+            assertTrue(!SunTempleShape.inFootprint(outer, i) && !SunTempleShape.inFootprint(-outer, i));
+            assertTrue(!SunTempleShape.inFootprint(i, outer) && !SunTempleShape.inFootprint(i, -outer));
         }
     }
 }
