@@ -6,6 +6,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.temple.SpotContext;
 
 /**
@@ -13,7 +14,7 @@ import nl.timtoys.corruptedadventure.temple.SpotContext;
  * would spoil. Only the generator's own noise is asked, from a seeded start, so a world always gets the same column.
  */
 final class VeilSiteFinder {
-    private static final int CANDIDATES = 64;
+    private static final int CANDIDATES = 96;
     /** Sample points per side and their spacing: about the whole gully with its banks. */
     private static final int SAMPLES = 2;
     private static final int SPACING = 34;
@@ -36,14 +37,19 @@ final class VeilSiteFinder {
             return best;
         }
         int bestScore = Integer.MAX_VALUE;
-        for (int i = 0; i < CANDIDATES && bestScore > GOOD_ENOUGH; i++) {
-            int[] at = context.onBoundary(start + i * Math.PI * 2.0 / CANDIDATES, 0.0);
-            int score = score(level, at[0], at[1], bestScore);
-            if (score < bestScore) {
-                bestScore = score;
-                best = at;
+        // On the boundary first, then a little to either side of it, still inside the transition zone.
+        double[] offsets = {0.0, -context.halfZone() / 2.0, context.halfZone() / 2.0};
+        for (int o = 0; o < offsets.length && bestScore > GOOD_ENOUGH; o++) {
+            for (int i = 0; i < CANDIDATES && bestScore > GOOD_ENOUGH; i++) {
+                int[] at = context.onBoundary(start + i * Math.PI * 2.0 / CANDIDATES, offsets[o]);
+                int score = score(level, at[0], at[1], bestScore);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = at;
+                }
             }
         }
+        CorruptedAdventure.LOGGER.info("Veil Cloister site {} {}, unevenness {}", best[0], best[1], bestScore);
         return best;
     }
 
@@ -59,9 +65,11 @@ final class VeilSiteFinder {
                 int atZ = z + j * SPACING;
                 int surface = generator.getBaseHeight(atX, atZ, Heightmap.Types.WORLD_SURFACE_WG, level,
                         level.getChunkSource().randomState());
+                int floor = generator.getBaseHeight(atX, atZ, Heightmap.Types.OCEAN_FLOOR_WG, level,
+                        level.getChunkSource().randomState());
                 lowest = Math.min(lowest, surface);
                 highest = Math.max(highest, surface);
-                if (surface <= generator.getSeaLevel() + 1) {
+                if (floor < surface || surface <= generator.getSeaLevel() + 1) {
                     penalty += WET;
                 }
                 int score = penalty + highest - lowest + 3 * Math.max(0, generator.getSeaLevel() + CLEAR_OF_SEA - lowest);

@@ -19,6 +19,7 @@ import nl.timtoys.corruptedadventure.temple.blend.Footprint;
 import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout.*;
@@ -82,13 +83,14 @@ public final class VeilCloisterDesign implements TempleDesign {
 
     @Override
     public int originY(HeightContext context) {
+        // The middle height of the banks, so one hill or hollow beside them does not lift or drown the whole cloister.
         SiteSpot spot = context.spot();
-        Direction across = spot.facing().getClockWise();
-        int total = 2 * context.surface(spot.x(), spot.z());
-        for (int side : new int[]{-BANK, BANK}) {
-            total += context.surface(spot.x() + across.getStepX() * side, spot.z() + across.getStepZ() * side);
+        int[] heights = new int[9];
+        for (int i = 0; i < heights.length; i++) {
+            heights[i] = context.surface(spot.x() + (i % 3 - 1) * BANK, spot.z() + (i / 3 - 1) * BANK);
         }
-        return Math.max(LOWEST_ORIGIN, total / 4 - SUNK);
+        Arrays.sort(heights);
+        return Math.max(LOWEST_ORIGIN, heights[heights.length / 2] - SUNK);
     }
 
     @Override

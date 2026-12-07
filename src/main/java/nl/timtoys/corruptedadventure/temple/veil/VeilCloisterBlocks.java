@@ -340,13 +340,15 @@ public final class VeilCloisterBlocks {
         if (Math.abs(along) <= PILLARS && Math.floorMod(along, 8) == 4 && (y == 2 || y == 3 || y == 8 || y == 9 || y == 10)) {
             return bars(ax == WALL);
         }
-        int top = ROOF + 5;
+        // The crown of the wall has fallen in broad bites, never so low that it lets anyone in.
+        double bite = VeilGully.smooth(along, ax == WALL ? x : z * 3, 9) * 1.7 - 0.7;
+        int top = ROOF + 5 - (int) Math.round(Math.max(0.0, bite) * 5.0 + noise(along, 29, ax - az) % 2);
         if (y <= top) {
             return y == TRIBUNE + 1 || y == ROOF + 2 ? Blocks.SMOOTH_SANDSTONE.defaultBlockState() : masonry(x, y, z);
         }
-        if (y == top + 1) {
+        if (y == top + 1 && top >= ROOF + 4) {
             // A low parapet, broken away in long stretches.
-            return noise(along >> 2, 13, x * 31 + z * 7 >> 5) > 30 ? Blocks.END_STONE_BRICK_SLAB.defaultBlockState()
+            return noise(along >> 2, 13, x * 31 + z * 7 >> 5) > 30 ? Blocks.STONE_BRICK_SLAB.defaultBlockState()
                     : Blocks.AIR.defaultBlockState();
         }
         return Blocks.AIR.defaultBlockState();
@@ -469,11 +471,11 @@ public final class VeilCloisterBlocks {
     }
 
     private static BlockState stair(Direction facing, boolean top) {
-        return Blocks.END_STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, facing)
+        return Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, facing)
                 .setValue(StairBlock.HALF, top ? Half.TOP : Half.BOTTOM);
     }
 
-    /** The pale cloister stone, weathered. */
+    /** The pale cloister stone, greyed and weathered, streaked in broad patches. */
     private static BlockState masonry(int x, int y, int z) {
         int noise = noise(x, y, z);
         // The lower courses were quarried from the gully itself and took on its colour.
@@ -481,16 +483,21 @@ public final class VeilCloisterBlocks {
             return noise < 40 ? Blocks.STONE.defaultBlockState() : noise < 65 ? Blocks.ANDESITE.defaultBlockState()
                     : noise < 85 ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.PACKED_MUD.defaultBlockState();
         }
-        if (noise < 14) {
-            return Blocks.CALCITE.defaultBlockState();
+        // Damp has darkened whole patches; elsewhere the old lime wash still shows.
+        double damp = VeilGully.smooth(x + z, y * 2, 7);
+        if (damp > 0.62) {
+            return noise < 45 ? Blocks.CRACKED_STONE_BRICKS.defaultBlockState()
+                    : noise < 75 ? Blocks.STONE_BRICKS.defaultBlockState() : Blocks.ANDESITE.defaultBlockState();
         }
-        if (noise < 22) {
-            return Blocks.DIORITE.defaultBlockState();
+        if (damp < 0.34) {
+            return noise < 55 ? Blocks.CALCITE.defaultBlockState()
+                    : noise < 80 ? Blocks.DIORITE.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
         }
-        if (noise < 27) {
-            return Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
+        if (noise < 55) {
+            return Blocks.STONE_BRICKS.defaultBlockState();
         }
-        return Blocks.END_STONE_BRICKS.defaultBlockState();
+        return noise < 80 ? Blocks.POLISHED_ANDESITE.defaultBlockState()
+                : noise < 90 ? Blocks.CALCITE.defaultBlockState() : Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
     }
 
     private static BlockState bed(int x, int z) {
