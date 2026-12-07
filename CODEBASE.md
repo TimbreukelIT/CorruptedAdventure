@@ -828,6 +828,17 @@ docs/
 
 ---
 
+## Zegelwachter 3→4: De Asgezworene (`ashsworn`, stroom W3)
+
+| Waar | Wat |
+|---|---|
+| `entity/warden/ashsworn/` | `AshswornWarden` (3 fases, zegelhart = zwakke plek, GeckoLib), `AshswornFightGoal` + `AshswornAttack`/`AshswornStrikes` (zwaai, grondslag, asgreep, elk met aankondiging), `AshswornArenaChanges` (aswolk-schade en bellen, lavakanalen, waterinbraak, stoom; echte blokken, de basis herstelt ze) |
+| `client/entity/warden/ashsworn/` | `AshswornRenderer` (askorst slapend, scheuren per fase), `AshswornFog` (leest `ClientWardenArenas`) |
+| `temple/ashsworn/` | `AshswornArenaPlan` (alle maten uit `RADIUS`, Ø 55), `AshswornTempleShape` (bouw per kolom), `AshswornTemple` (`TempleDesign`), `AshswornGorge` (plek: dichtstbijzijnde hoefijzerkloof, voorkant naar ring 3) |
+| `registry/ModAshsworn` | entity `ashsworn`, blok `wet_basalt` (tijdelijke gladde vloer, geen item), meldt zich bij `WardenKind.ASH` |
+| `config/AshswornConfig` | `[warden_ashsworn]` |
+| `tools/textures/ashsworn_model.py`, `ashsworn_animations.py` | genereren geo, textures en animaties (`--preview DIR`) |
+
 ## Belangrijke classes
 
 | Class | Pakket | Verantwoordelijkheid | Gebruikt door |

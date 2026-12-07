@@ -17,6 +17,7 @@ import nl.timtoys.corruptedadventure.datagen.lang.ArrowText;
 import nl.timtoys.corruptedadventure.datagen.lang.LensText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareDirectorText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareText;
+import nl.timtoys.corruptedadventure.datagen.lang.AshswornText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
@@ -303,6 +304,7 @@ final class DutchLanguageProvider extends LanguageProvider implements LangOutput
         WeaknessText.addDutch(this);
         // Phase 4 (stream R3): The Risen.
         RisenText.addDutch(this);
+        AshswornText.addDutch(this);
 
         // Death messages of the conditions (damage types: ConditionDamageTypes).
         add("death.attack.corruptedadventure.dehydration", "%1$s is uitgedroogd");
