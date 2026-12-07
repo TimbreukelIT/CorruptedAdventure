@@ -10,6 +10,7 @@ public final class WardensConfig {
     public final ModConfigSpec.IntValue absentSeconds;
     public final ModConfigSpec.IntValue victorySeconds;
     public final ModConfigSpec.BooleanValue protectTemples;
+    public final ModConfigSpec.IntValue restoreBlocksPerTick;
     public final WardenConfig veil;
     public final WardenConfig sun;
     public final WardenConfig ash;
@@ -24,6 +25,8 @@ public final class WardensConfig {
                 .defineInRange("victorySeconds", 8, 1, 3600);
         protectTemples = builder.comment("Nobody breaks or builds in a temple outside creative mode.")
                 .define("protectTemples", true);
+        restoreBlocksPerTick = builder.comment("Blocks an arena puts back per tick after a fight (the big arenas change thousands).")
+                .defineInRange("restoreBlocksPerTick", 2000, 10, 1_000_000);
         veil = new WardenConfig(builder, "veil",
                 new WardenConfig.Defaults(400.0, 6.0, 0.23, 12.0, 100, List.of(0.6, 0.3)));
         sun = new WardenConfig(builder, "sun",

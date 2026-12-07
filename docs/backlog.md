@@ -658,3 +658,5 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] `fleeAnimals` staat drie keer bijna gelijk in de komst van De Holle, De Herrijzende en De Gelaagde; één gedeelde helper in `entity/nightmare/`. (bron: INT2-review A2)
 - [mobs] `LayeredClawMarks.count` scant alle entities van het level per zwerfstap (net als `RisenTrace`); per type tellen of zelf bijhouden. (bron: INT2-review A2)
 - [mobs] De Gelaagde: de wallTurn-overgang en de yaw-naar-doelwit-berekening staan dubbel (`TheLayered`, `LayeredArrival`, de goals); samenvoegen. (bron: INT2-review A2)
+- [textures] De zegelsokkel heeft een placeholder-model met vanilla-textures; een eigen look per tempel (subclass `SealPedestalBlock`) of een gedeelde texture. (bron: W0)
+- [structures] Tempelbescherming dekt geen van buiten vallend zand/grind. (bron: W0)

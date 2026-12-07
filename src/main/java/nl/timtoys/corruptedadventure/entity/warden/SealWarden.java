@@ -98,7 +98,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
                 .add(Attributes.ARMOR, 6.0)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0)
                 .add(Attributes.STEP_HEIGHT, 1.5)
-                .add(Attributes.FOLLOW_RANGE, 64.0);
+                .add(Attributes.FOLLOW_RANGE, 80.0);
     }
 
     @Override

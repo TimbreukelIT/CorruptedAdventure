@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.entity.warden.SealPedestalBlock;
 import nl.timtoys.corruptedadventure.entity.warden.SealProgress;
 import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
@@ -116,6 +117,11 @@ public final class SealWardenGameTests {
                 .thenExecuteAfter(warden.wakeTicks() + 5, () -> {
                     helper.assertFalse(setup.arena.isInArena(late.position()), "a latecomer is put outside");
                     warden.setHealth(warden.getMaxHealth() * 0.8F);
+                    // Dying counts in another dimension too.
+                    ServerLevel nether = setup.level.getServer().getLevel(Level.NETHER);
+                    player.teleportTo(nether, 0.5, 100.0, 0.5, 0.0F, 0.0F);
+                    // Without a client the change is never confirmed, and until then a player cannot be hurt.
+                    player.hasChangedDimension();
                     player.kill();
                     helper.assertValueEqual(setup.arena.fate(player.getUUID()), WardenArena.Fate.DEAD, "fate");
                 })
@@ -129,6 +135,30 @@ public final class SealWardenGameTests {
                     helper.assertValueEqual(warden.getHealth(), warden.getMaxHealth(), "healed");
                     helper.assertFalse(SealProgress.isBroken(player, WardenKind.VEIL), "no credit");
                     GameTestPlayers.remove(helper, late);
+                    setup.done(player);
+                })
+                .thenSucceed();
+    }
+
+    @GameTest(template = "gametest/empty", batch = "warden_restore", timeoutTicks = 200)
+    public static void aBigRestoreSpreadsOverTicksAndHoldsOffTheRitual(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "restore", WardenKind.UNBOUND);
+        ServerPlayer player = setup.player(1.5, 1.5);
+        helper.assertTrue(setup.arena.wake(setup.level, false), "wakes");
+        setup.arena.warden(setup.level).setNoAi(true);
+        BlockPos.betweenClosed(setup.arena.site().world(-4, -1, -4), setup.arena.site().world(4, -1, 4))
+                .forEach(pos -> setup.level.setBlockAndUpdate(pos, Blocks.NETHERRACK.defaultBlockState()));
+        int budget = ServerConfig.WARDENS.restoreBlocksPerTick.get();
+        ServerConfig.WARDENS.restoreBlocksPerTick.set(20);
+        setup.arena.reset(setup.level);
+        helper.assertTrue(setup.arena.isRestoring(), "81 blocks do not fit in one tick of 20");
+        helper.assertFalse(setup.arena.wake(setup.level, false), "no ritual while restoring");
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(setup.arena.isRestoring(), "done"))
+                .thenExecute(() -> {
+                    ServerConfig.WARDENS.restoreBlocksPerTick.set(budget);
+                    BlockPos.betweenClosed(setup.arena.site().world(-4, -1, -4), setup.arena.site().world(4, -1, 4))
+                            .forEach(pos -> helper.assertTrue(setup.level.getBlockState(pos).is(Blocks.SMOOTH_STONE), "floor back"));
                     setup.done(player);
                 })
                 .thenSucceed();
