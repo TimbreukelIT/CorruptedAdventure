@@ -170,6 +170,8 @@ public final class SunTempleShape {
         double blob = radius(x, z) - rim(Math.atan2(z, x));
         // The hall, its stair and the gallery are always the temple's own.
         double hall = Math.hypot(Math.max(0, Math.max(-31 - x, x - 13)), Math.max(0, Math.max(-60 - z, z - FACADE_Z)));
+        // Ragged outward, so no straight edge of that box shows in the land.
+        hall -= noise(x, z, 6.0, 26) * 7.0;
         return Math.max(Math.abs(x), Math.abs(z)) > EXTENT ? Math.max(1.0, blob) : Math.min(blob, hall);
     }
 
@@ -572,10 +574,17 @@ public final class SunTempleShape {
             int row = TERRACE + 18 - y;
             // A pointed arch over the niche.
             if (row >= -1 && Math.abs(u) <= 7 && !(row < 4 && Math.abs(u) > row + 3)) {
-                boolean body = relief(u + 5, row - 3) && out >= (Math.abs(u) <= 2 ? 1.5 : 3.0);
-                boolean plinth = row > 17 && Math.abs(u) <= 5 && out >= 1.5;
-                return body ? (row < 6 ? Cell.CUT : Cell.SMOOTH) : plinth ? Cell.CHISELED
-                        : out > 5.0 ? Cell.BRICKS : Cell.AIR;
+                // The carved sentinel, a size larger than its pattern, standing well out of its niche.
+                boolean body = relief((int) Math.round(u / 1.3) + 5, Math.floorDiv(row * 15, 18))
+                        && out >= (Math.abs(u) <= 3 ? 0.5 : 2.0);
+                boolean plinth = row > 17 && Math.abs(u) <= 6 && out >= 0.0;
+                // A solid head with burning eyes, and the sun's disc on the wall behind it: that makes the figure read.
+                if (row >= 0 && row <= 4 && Math.abs(u) <= 2 && out >= 0.5) {
+                    return row == 2 && Math.abs(u) == 1 && out < 1.5 ? Cell.LAMP : Cell.CHISELED;
+                }
+                boolean halo = out > 5.0 && Math.abs(Math.hypot(u, row - 2) - 5.0) < 0.8;
+                return body ? (Math.abs(u) > 3 ? Cell.CHISELED : Cell.SMOOTH) : plinth ? Cell.CUT
+                        : halo ? Cell.SUN : out > 5.0 ? Cell.BRICKS : Cell.AIR;
             }
         }
         return null;
@@ -633,7 +642,7 @@ public final class SunTempleShape {
             return Cell.STRATA;
         }
         // The colonnade along the inner edge: posts of unequal height, the lintel only where it survived.
-        if (r <= ARENA_RADIUS + 2.0) {
+        if (r <= ARENA_RADIUS + 2.0 && !beforeColossus(x, z)) {
             long post = Math.round(arc / 8.0);
             if (Math.abs(arc - post * 8.0) <= 1.0) {
                 if (y < TERRACE + postHeight(post)) {
@@ -648,6 +657,17 @@ public final class SunTempleShape {
             }
         }
         return Cell.AIR;
+    }
+
+    private static boolean beforeColossus(int x, int z) {
+        for (double bearing : COLOSSI) {
+            double cos = Math.cos(Math.toRadians(bearing));
+            double sin = Math.sin(Math.toRadians(bearing));
+            if (x * cos + z * sin > 0 && Math.abs(z * cos - x * sin) <= 8) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int postHeight(long post) {
@@ -665,7 +685,7 @@ public final class SunTempleShape {
         double back = r - TERRACE_RADIUS;
         boolean buttress = buttress(x, z);
         if (buttress && back < 9) {
-            height = Math.max(height, PLATEAU - 1);
+            height = Math.max(height, PLATEAU - 5 + noise(x, z, 7.0, 28) * 8);
         } else if (back < 8 && z > FACADE_Z) {
             height = Math.min(height, TERRACE + 7 + back * 2.5 + noise(x, z, 5.0, 24) * 5);
         }
@@ -678,7 +698,7 @@ public final class SunTempleShape {
         for (double bearing : COLOSSI) {
             double cos = Math.cos(Math.toRadians(bearing));
             double sin = Math.sin(Math.toRadians(bearing));
-            if (x * cos + z * sin > 0 && Math.abs(z * cos - x * sin) <= 10) {
+            if (x * cos + z * sin > 0 && Math.abs(z * cos - x * sin) <= 6 + noise(x, z, 5.0, 27) * 7) {
                 return true;
             }
         }
