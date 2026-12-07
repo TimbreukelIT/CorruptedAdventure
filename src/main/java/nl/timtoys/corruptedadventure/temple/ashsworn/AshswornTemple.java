@@ -28,6 +28,7 @@ import static nl.timtoys.corruptedadventure.temple.ashsworn.AshswornArenaPlan.*;
 public final class AshswornTemple implements TempleDesign {
     private static final int HALF_X = Math.max((int) WALL_OUTER + 1, -SPRING_U + 6);
     private static final int LOWEST = -48;
+    private static final int PLINTH_DEPTH = 6;
     private static final int INNER = (int) RADIUS;
 
     private final TempleLayout layout = new TempleLayout(
@@ -110,8 +111,10 @@ public final class AshswornTemple implements TempleDesign {
             @Override
             public void support(int u, int fromY, int w, BlockState state) {
                 // The terrain is there already: asking the generator for each column's height stalls the server.
+                // Over the gorge a solid skirt becomes a black wall: below the plinth only buttresses go on down.
+                int lowest = Math.floorMod(u, 7) < 3 && Math.floorMod(w, 7) < 3 ? LOWEST : fromY - PLINTH_DEPTH;
                 int solid = 0;
-                for (int y = fromY - 1; y >= LOWEST && solid < 2; y--) {
+                for (int y = fromY - 1; y >= lowest && solid < 2; y--) {
                     if (isGround(canvas.get(u, y, -w))) {
                         solid++;
                     } else {
