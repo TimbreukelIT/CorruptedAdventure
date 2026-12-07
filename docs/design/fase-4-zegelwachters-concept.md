@@ -36,6 +36,7 @@
 ## Beslissingen bij de start van de bouw (2026-12-07)
 15. **De hele tempel is beschermd:** in survival niets breken of plaatsen binnen de tempel (ook niet via explosies, vloeistoffen, zuigers of mob-griefing). Niemand graaft om de gesloten poorten heen; creative mag alles.
 16. **Previews:** modellen en tempels worden getoond zodra ze klaar zijn, de bouw loopt intussen door.
+17. **Arena's groot en rijk:** de vechtvloer groeit met de grens: ongeveer **39 / 47 / 55 / 63** blokken doorsnee (1→2 … 4→5); dit vervangt de maten op de platen. Echt arenagevoel met hoogte (galerijen/tribunes, zuilen, bogen), een vloer met zegelmotief, veel detail, en materialen en sfeer van de eigen ring.
 
 ## Voorlopig (bevestigen bij de teststop, zoals in fase 2/4)
 - Vallen in de put van De Ontbonden Wachter = uitworp naar het voorhof (geen dood, geen itemverlies, credit blijft); de put loopt tot de void.
