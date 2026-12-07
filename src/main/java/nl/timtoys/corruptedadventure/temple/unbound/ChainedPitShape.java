@@ -336,10 +336,13 @@ public final class ChainedPitShape {
         int az = Math.abs(z);
         int from = MAST_OFFSET - 2;
         int to = (int) (ChainedPitLayout.CENTRE_RADIUS / Math.sqrt(2.0)) + 1;
-        if (y < ChainedPitLayout.PLATFORM_BOTTOM || y > MAST_TOP - 1 || ax < to || ax > from || az != ax) {
+        if (y < ChainedPitLayout.PLATFORM_BOTTOM || y > MAST_TOP - 1 || ax < to || ax > from || az != ax && az != ax + 1) {
             return null;
         }
         if (x < 0 && z < 0) {
+            if (az != ax) {
+                return null;
+            }
             // Snapped: a short end from the stump, another dragging off the platform.
             boolean stump = ax >= from - 1 && y <= BROKEN_MAST_TOP - 2 && y >= -6;
             boolean dragging = ax == to && y <= -2;
@@ -347,10 +350,11 @@ public final class ChainedPitShape {
         }
         double height = chainHeight(ax, from, to);
         double next = chainHeight(ax + 1, from, to);
-        if (y < Math.floor(height) || y > Math.max(Math.floor(height), Math.floor(next) - 1)) {
-            return null;
+        // One unbroken line along the diagonal: up the column, then a link sideways to the next one.
+        if (az == ax) {
+            return y >= Math.floor(height) && y <= Math.floor(next) ? chain() : null;
         }
-        return chain();
+        return ax < from && y == Math.floor(next) ? chain().setValue(ChainBlock.AXIS, Direction.Axis.Z) : null;
     }
 
     /** A sagging line: it drops steeply from the mast and runs flat into the platform. */
