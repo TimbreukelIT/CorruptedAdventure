@@ -12,6 +12,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import nl.timtoys.corruptedadventure.config.AshswornConfig;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.client.warden.ClientWardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -26,14 +27,12 @@ import nl.timtoys.corruptedadventure.temple.ashsworn.AshswornArenaPlan;
  * Only ever brings the fog closer.
  */
 public final class AshswornFog {
-    private static final float SIGHT_IN_BUBBLE = 28.0F;
-    private static final float SIGHT_PHASE_2 = 30.0F;
-    private static final float SIGHT_PHASE_3 = 24.0F;
     /** Per tick the shown strength and sight move this share towards their goal. */
     private static final float EASE = 0.08F;
 
     private static float strength;
-    private static float sight = SIGHT_IN_BUBBLE;
+    private static float sight = 64.0F;
+    private static float clear;
     private static float red;
     private static float green;
     private static float blue;
@@ -59,21 +58,25 @@ public final class AshswornFog {
         }
         Vec3 camera = minecraft.gameRenderer.getMainCamera().getPosition();
         ClientWardenArenas.State arena = ClientWardenArenas.of(WardenKind.ASH);
-        if (arena == null || arena.status() != WardenArena.Status.FIGHT || !inArena(arena.site(), camera)) {
+        if (arena == null || arena.status() != WardenArena.Status.FIGHT || !inArena(arena.site(), camera)
+                || !ServerConfig.SPEC.isLoaded()) {
             strength += (0.0F - strength) * EASE;
             return;
         }
-        boolean bubble = arena.phase() == 1 && ServerConfig.SPEC.isLoaded()
-                && AshswornArenaChanges.inCleanAir(arena.site(), camera, ServerConfig.ASHSWORN.bubbleRadius.get());
-        float wanted = switch (arena.phase()) {
-            case 1 -> bubble || !ServerConfig.SPEC.isLoaded() ? SIGHT_IN_BUBBLE : ServerConfig.ASHSWORN.ashSight.get().floatValue();
-            case 2 -> SIGHT_PHASE_2;
-            default -> SIGHT_PHASE_3;
-        };
+        AshswornConfig config = ServerConfig.ASHSWORN;
+        boolean bubble = arena.phase() == 1
+                && AshswornArenaChanges.inCleanAir(arena.site(), camera, config.bubbleRadius.get());
+        float wanted = (switch (arena.phase()) {
+            case 1 -> bubble ? config.bubbleSight : config.ashSight;
+            case 2 -> config.hazeSight;
+            default -> config.steamSight;
+        }).get().floatValue();
+        clear = config.ashClear.get().floatValue();
         boolean steam = arena.phase() >= 3;
-        red = steam ? 0.55F : 0.07F;
-        green = steam ? 0.57F : 0.05F;
-        blue = steam ? 0.60F : 0.045F;
+        // Dim ember brown rather than black, so his dark bronze stands out against it.
+        red = steam ? 0.55F : 0.27F;
+        green = steam ? 0.57F : 0.17F;
+        blue = steam ? 0.60F : 0.13F;
         // Eased in, so the cloud rises with the awakening.
         strength += (1.0F - strength) * EASE * 0.4F;
         sight += (wanted - sight) * EASE * 2.0F;
@@ -96,7 +99,7 @@ public final class AshswornFog {
         }
         float far = Mth.lerp(strength, event.getFarPlaneDistance(), Math.min(sight, event.getFarPlaneDistance()));
         event.setFarPlaneDistance(far);
-        event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), far * 0.25F));
+        event.setNearPlaneDistance(Math.min(event.getNearPlaneDistance(), Math.min(clear, far * 0.5F)));
         event.setCanceled(true);
     }
 

@@ -56,8 +56,8 @@ public final class AshswornArenaChanges {
             for (ServerPlayer player : fighters) {
                 if (!inCleanAir(site, player.position(), radius) && !player.isCreative()
                         && player.hurt(level.damageSources().inFire(), config.ashDamage.get().floatValue())) {
-                    level.sendParticles(ParticleTypes.LAVA, player.getX(), player.getY() + 1.0, player.getZ(), 4,
-                            0.3, 0.5, 0.3, 0.0);
+                    level.sendParticles(ParticleTypes.SMALL_FLAME, player.getX(), player.getY() + 0.2, player.getZ(), 4,
+                            0.3, 0.1, 0.3, 0.01);
                 }
             }
         }

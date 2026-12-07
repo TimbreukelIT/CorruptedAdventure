@@ -214,9 +214,10 @@ public class AshswornWarden extends SealWarden {
         super.tick();
         if (level().isClientSide() && state() == WardenState.ACTIVE && isAlive()) {
             // Embers drift off the mantle of ash.
-            for (int i = 0; i < 3; i++) {
-                level().addParticle(i == 0 ? ParticleTypes.LAVA : ParticleTypes.LARGE_SMOKE,
-                        getRandomX(1.2), getY() + random.nextDouble() * 9.0, getRandomZ(1.2), 0.0, 0.03, 0.0);
+            // Sparingly: his shape and glow must stay readable.
+            if (tickCount % 4 == 0) {
+                level().addParticle(tickCount % 12 == 0 ? ParticleTypes.LAVA : ParticleTypes.SMOKE,
+                        getRandomX(1.2), getY() + random.nextDouble() * 6.0, getRandomZ(1.2), 0.0, 0.03, 0.0);
             }
         }
     }

@@ -21,6 +21,10 @@ public final class AshswornConfig {
     public final ModConfigSpec.DoubleValue ashDamage;
     public final ModConfigSpec.IntValue ashDamageTicks;
     public final ModConfigSpec.DoubleValue ashSight;
+    public final ModConfigSpec.DoubleValue ashClear;
+    public final ModConfigSpec.DoubleValue bubbleSight;
+    public final ModConfigSpec.DoubleValue hazeSight;
+    public final ModConfigSpec.DoubleValue steamSight;
     public final ModConfigSpec.IntValue lavaRingWidth;
     public final ModConfigSpec.IntValue lavaCrossWidth;
     public final ModConfigSpec.DoubleValue bridgeReach;
@@ -49,7 +53,14 @@ public final class AshswornConfig {
         ashDamage = builder.comment("Phase 1: damage of the sparks in the ash cloud, outside the clean air.")
                 .defineInRange("ashDamage", 1.0, 0.0, 100.0);
         ashDamageTicks = builder.defineInRange("ashDamageTicks", 60, 10, 1200);
-        ashSight = builder.comment("Phase 1: blocks of sight in the ash cloud.").defineInRange("ashSight", 8.0, 2.0, 64.0);
+        ashSight = builder.comment("Phase 1: blocks at which the ash cloud hides everything; he must stay a shape at ~20.")
+                .defineInRange("ashSight", 42.0, 8.0, 256.0);
+        ashClear = builder.comment("Blocks round the camera without any ash or steam; lower is thicker.")
+                .defineInRange("ashClear", 10.0, 0.0, 64.0);
+        bubbleSight = builder.comment("Phase 1: sight in the clean air round a pedestal.")
+                .defineInRange("bubbleSight", 80.0, 8.0, 256.0);
+        hazeSight = builder.comment("Phase 2: sight in the thinning ash.").defineInRange("hazeSight", 64.0, 8.0, 256.0);
+        steamSight = builder.comment("Phase 3: sight in the steam.").defineInRange("steamSight", 52.0, 8.0, 256.0);
         lavaRingWidth = builder.comment("Phase 2: width of the ring of lava.").defineInRange("lavaRingWidth", 2, 1, 4);
         lavaCrossWidth = builder.comment("Phase 2: width of the cross of lava.").defineInRange("lavaCrossWidth", 1, 1, 4);
         bridgeReach = builder.comment("Phase 2: lava this near a pedestal stays cold, a bridge.")

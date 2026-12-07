@@ -55,9 +55,9 @@ final class AshswornStrikes {
             case GRAB -> {
                 Vec3 from = warden.position();
                 Vec3 line = aim.subtract(from);
-                for (double d = 2.0; d < line.horizontalDistance(); d += 0.8) {
+                for (double d = 2.0; d < line.horizontalDistance(); d += 1.0) {
                     Vec3 p = from.add(line.scale(d / line.horizontalDistance()));
-                    level.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, y + 0.2, p.z, 2, 0.25, 0.1, 0.25, 0.0);
+                    level.sendParticles(ParticleTypes.SMOKE, p.x, y, p.z, 1, 0.25, 0.0, 0.25, 0.0);
                 }
             }
         }
@@ -85,10 +85,10 @@ final class AshswornStrikes {
                 player.igniteForSeconds(2.0F);
             }
         }
-        for (double a = -SWEEP_ARC; a <= SWEEP_ARC; a += 5.0) {
+        // The trail of the blade, low and thin: it must not fill the eyes of whoever stands in it.
+        for (double a = -SWEEP_ARC; a <= SWEEP_ARC; a += 7.0) {
             Vec3 p = around(warden, a, reach * 0.8);
-            level.sendParticles(ParticleTypes.LAVA, p.x, p.y + 2.0, p.z, 1, 0.2, 0.4, 0.2, 0.0);
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, p.x, p.y + 1.5, p.z, 1, 0.0, 0.0, 0.0, 0.0);
+            level.sendParticles(ParticleTypes.SMALL_FLAME, p.x, p.y + 0.8, p.z, 2, 0.2, 0.2, 0.2, 0.01);
         }
         level.playSound(null, warden.getX(), warden.getY() + 4.0, warden.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
                 warden.getSoundSource(), 3.0F, 0.5F);
@@ -108,14 +108,14 @@ final class AshswornStrikes {
             }
         }
         BlockParticleOption rubble = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState());
-        for (double r = 2.0; r <= radius; r += 1.5) {
-            for (int a = 0; a < 360; a += 15) {
+        for (double r = 3.0; r <= radius; r += 3.0) {
+            for (int a = 0; a < 360; a += 24) {
                 Vec3 p = around(warden, a, r);
-                level.sendParticles(rubble, p.x, p.y + 0.2, p.z, 3, 0.3, 0.1, 0.3, 0.1);
+                level.sendParticles(rubble, p.x, p.y + 0.2, p.z, 2, 0.3, 0.0, 0.3, 0.05);
             }
         }
         Vec3 point = around(warden, 0.0, 3.5);
-        level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, point.x, point.y + 0.5, point.z, 1, 0.0, 0.0, 0.0, 0.0);
+        level.sendParticles(ParticleTypes.EXPLOSION, point.x, point.y + 0.5, point.z, 2, 0.8, 0.2, 0.8, 0.0);
         level.playSound(null, point.x, point.y, point.z, SoundEvents.GENERIC_EXPLODE.value(), warden.getSoundSource(), 3.0F, 0.6F);
         warden.openSeal(config.sealOpenTicks.get());
     }
@@ -138,8 +138,8 @@ final class AshswornStrikes {
                 double pull = Math.min(2.4, 0.4 + along * 0.1);
                 player.setDeltaMovement(-way.x * pull, 0.45, -way.z * pull);
                 player.hurtMarked = true;
-                level.sendParticles(ParticleTypes.LARGE_SMOKE, player.getX(), player.getY() + 1.0, player.getZ(), 30,
-                        0.4, 0.8, 0.4, 0.02);
+                level.sendParticles(ParticleTypes.SMOKE, player.getX(), player.getY() + 0.2, player.getZ(), 10,
+                        0.4, 0.1, 0.4, 0.02);
             }
         }
         level.playSound(null, warden.getX(), warden.getY() + 5.0, warden.getZ(), SoundEvents.FIRECHARGE_USE,
