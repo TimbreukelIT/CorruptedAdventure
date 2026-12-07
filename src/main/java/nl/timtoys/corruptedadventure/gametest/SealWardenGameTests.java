@@ -67,20 +67,25 @@ public final class SealWardenGameTests {
         warden.setNoAi(true);
         helper.assertFalse(warden.hurt(setup.level.damageSources().playerAttack(player), 50.0F), "awakening: no damage");
         helper.startSequence()
-                .thenExecuteAfter(warden.wakeTicks() + 5, () -> {
-                    helper.assertValueEqual(warden.state(), WardenState.ACTIVE, "state");
+                .thenWaitUntil(() -> helper.assertValueEqual(warden.state(), WardenState.ACTIVE, "state"))
+                .thenExecute(() -> {
                     helper.assertFalse(warden.hurt(setup.level.damageSources().lava(), 50.0F), "only fighters hurt it");
                     warden.setHealth(warden.getMaxHealth() * 0.5F);
                 })
-                .thenExecuteAfter(2, () -> {
-                    helper.assertValueEqual(warden.phase(), 2, "phase below 65%");
+                .thenWaitUntil(() -> helper.assertValueEqual(warden.phase(), 2, "phase below 65%"))
+                .thenExecute(() -> {
                     helper.assertFalse(warden.hurt(setup.level.damageSources().playerAttack(player), 5.0F), "phase change");
                 })
-                .thenExecuteAfter(60, () -> {
+                .thenWaitUntil(() -> helper.assertFalse(warden.isChangingPhase(), "phase 2 started"))
+                .thenExecute(() -> {
                     warden.setHealth(1.0F);
                     warden.invulnerableTime = 0;
                 })
-                .thenExecuteAfter(60, () -> {
+                .thenWaitUntil(() -> {
+                    helper.assertValueEqual(warden.phase(), 3, "the last phase");
+                    helper.assertFalse(warden.isChangingPhase(), "phase 3 started");
+                })
+                .thenExecute(() -> {
                     warden.invulnerableTime = 0;
                     helper.assertTrue(warden.hurt(setup.level.damageSources().playerAttack(player), 100.0F), "the last hit");
                     helper.assertTrue(SealProgress.isBroken(player, WardenKind.SUN), "seal broken");

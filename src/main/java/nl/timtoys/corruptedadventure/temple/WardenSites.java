@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -23,6 +24,7 @@ import java.util.function.IntSupplier;
 public final class WardenSites {
     private static final Map<WardenKind, SiteSpot> SPOTS = new ConcurrentHashMap<>();
     private static final Map<Long, Integer> SURFACE = new ConcurrentHashMap<>();
+    private static final Map<Long, Integer> FLOOR = new ConcurrentHashMap<>();
 
     private WardenSites() {
     }
@@ -31,6 +33,7 @@ public final class WardenSites {
         gameBus.addListener((ServerStoppedEvent event) -> {
             SPOTS.clear();
             SURFACE.clear();
+            FLOOR.clear();
         });
     }
 
@@ -45,13 +48,14 @@ public final class WardenSites {
         return known;
     }
 
-    /** The generator's surface of a grid column, asked once per world ({@link TempleCanvas#surface}). */
-    static int sampledSurface(int x, int z, IntSupplier generator) {
+    /** The generator's height of a column, asked once per world ({@code OCEAN_FLOOR_WG} apart from the surface). */
+    static int sampled(Heightmap.Types type, int x, int z, IntSupplier generator) {
+        Map<Long, Integer> cache = type == Heightmap.Types.OCEAN_FLOOR_WG ? FLOOR : SURFACE;
         long key = ChunkPos.asLong(x, z);
-        Integer known = SURFACE.get(key);
+        Integer known = cache.get(key);
         if (known == null) {
             known = generator.getAsInt();
-            SURFACE.put(key, known);
+            cache.put(key, known);
         }
         return known;
     }

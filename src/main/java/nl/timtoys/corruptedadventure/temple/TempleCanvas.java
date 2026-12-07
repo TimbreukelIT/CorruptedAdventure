@@ -169,7 +169,7 @@ public final class TempleCanvas {
     }
 
     private int sample(int x, int z) {
-        return WardenSites.sampledSurface(x, z, () -> heights.surface(x, z));
+        return WardenSites.sampled(Heightmap.Types.WORLD_SURFACE_WG, x, z, () -> heights.surface(x, z));
     }
 
     /** A random of this position of this temple: the same in every call and every chunk. */

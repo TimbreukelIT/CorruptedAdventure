@@ -104,12 +104,11 @@ public final class TempleBlend {
             return;
         }
         boolean way = open.distance(x, z) <= 0.0;
-        double drift = way ? 0.0 : noise.at(x, z, 5.0, 1) * (style.bank() + 1) - 0.5;
+        double drift = way ? 0.0 : noise.at(x, z, 9.0, 1) * (style.bank() + 1) - 0.5;
         int against = edge.height(x, z) + Math.max(0, (int) Math.round(drift));
         double width = BlendProfile.width(style.width(), style.maxWidth(), natural - against, noise.at(x, z, 17.0, 2));
         // A ragged distance, so neither the foot of the slope nor its ledges follow the footprint.
-        double distance = Math.max(Math.min(outside, 1.0), outside + (noise.at(x, z, 9.0, 3) - 0.5) * 8.0
-                + (noise.at(x, z, 3.5, 4) - 0.5) * 3.0);
+        double distance = BlendProfile.ragged(outside, noise.at(x, z, 11.0, 3), noise.at(x, z, 3.5, 4), natural - against);
 
         int height = natural;
         if (distance < width) {
@@ -143,11 +142,12 @@ public final class TempleBlend {
         if (!TempleCanvas.isGround(under)) {
             under = surface;
         }
-        // Sampled before writing: the rock's own bands, repeated upwards where the column grows.
+        // Sampled before writing: the rock's own bands, repeated upwards where the column grows. Kept by height, so
+        // neighbouring columns of different heights show the same band at the same level.
         BlockState[] bands = new BlockState[8];
-        for (int i = 0; i < bands.length; i++) {
-            BlockState found = canvas.get(x, natural - 4 - i, z);
-            bands[i] = TempleCanvas.isGround(found) ? found : under;
+        for (int y = natural - 4; y > natural - 4 - bands.length; y--) {
+            BlockState found = canvas.get(x, y, z);
+            bands[Math.floorMod(y, bands.length)] = TempleCanvas.isGround(found) ? found : under;
         }
         if (height < natural) {
             for (int y = height; y <= Math.min(canvas.maxY(), natural + CLEAR_ABOVE); y++) {
@@ -157,7 +157,7 @@ public final class TempleBlend {
             }
         } else {
             for (int y = natural - 1; y < height - 1; y++) {
-                canvas.place(x, y, z, y >= height - 3 ? under : bands[Math.floorMod(-y, bands.length)]);
+                canvas.place(x, y, z, y >= height - 3 ? under : bands[Math.floorMod(y, bands.length)]);
             }
             for (int y = height; y <= Math.min(canvas.maxY(), height + CLEAR_ABOVE); y++) {
                 if (!canvas.get(x, y, z).isAir()) {

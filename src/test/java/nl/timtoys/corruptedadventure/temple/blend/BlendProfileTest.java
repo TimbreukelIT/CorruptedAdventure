@@ -29,6 +29,27 @@ class BlendProfileTest {
     }
 
     @Test
+    void aHighEdgeComesDownWithoutAnAlternatingPattern() {
+        BlendNoise noise = new BlendNoise(7L);
+        int reversals = 0;
+        for (int z = 0; z < 64; z++) {
+            int last = 16;
+            int direction = -1;
+            for (int x = 1; x <= 40; x++) {
+                double distance = BlendProfile.ragged(x, noise.at(x, z, 11.0, 3), noise.at(x, z, 3.5, 4), -16);
+                int height = BlendProfile.height(distance, 36.0, 16, 0, 1, 0.5);
+                if (height != last) {
+                    int now = Integer.signum(height - last);
+                    reversals += now != direction ? 1 : 0;
+                    direction = now;
+                    last = height;
+                }
+            }
+        }
+        assertTrue(reversals < 20, "up and down again " + reversals + " times in 64 lines");
+    }
+
+    @Test
     void theNoiseIsPureAndInRange() {
         BlendNoise noise = new BlendNoise(42L);
         for (int x = -40; x < 40; x += 3) {
