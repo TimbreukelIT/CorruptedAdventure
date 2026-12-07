@@ -61,6 +61,7 @@ import nl.timtoys.corruptedadventure.network.LensScanPayload;
 import nl.timtoys.corruptedadventure.network.RingLayoutPayload;
 import nl.timtoys.corruptedadventure.network.RingWeatherPayload;
 import nl.timtoys.corruptedadventure.network.UnfinishedStandstillPayload;
+import nl.timtoys.corruptedadventure.client.warden.ClientWardens;
 import nl.timtoys.corruptedadventure.network.VolcanoPlumesPayload;
 import nl.timtoys.corruptedadventure.network.WindGustPayload;
 import nl.timtoys.corruptedadventure.registry.ModParticleTypes;
@@ -110,6 +111,8 @@ public final class CorruptedAdventureClient {
         LensView.register(modEventBus, NeoForge.EVENT_BUS);
         // Phase 4 (I): the white-out of "dazzled".
         DazzleOverlay.register(modEventBus);
+        // Phase 4: the shared base of the seal wardens (arena state, placeholder renderer).
+        ClientWardens.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(ClientRingLayout::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(RingDebugOverlay::onDebugText);
         NeoForge.EVENT_BUS.addListener(SingingSandAmbience::onClientTick);
