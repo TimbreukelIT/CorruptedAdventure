@@ -182,7 +182,7 @@ public final class AshswornTempleShape {
 
     /** Podium wall, the three tiers and the arcade; the two gates and the entrance passage cut through them. */
     private void surround(int u, int w, double d) {
-        sink.set(u, 0, w, of(Blocks.POLISHED_BLACKSTONE));
+        sink.set(u, 0, w, d > STANDS_OUTER && noise.collapse(u, w) > 0.55 ? brick(u, 0, w) : of(Blocks.POLISHED_BLACKSTONE));
         sink.set(u, -1, w, of(Blocks.BLACKSTONE));
         sink.support(u, -2, w, of(Blocks.BLACKSTONE));
         double angle = Math.atan2(w, u);
@@ -225,8 +225,9 @@ public final class AshswornTempleShape {
         // The outer ring has fallen in whole stretches; in their heart it is gone, with the upper seats.
         double fall = noise.collapse(u, w);
         if (fall > 0.55 && d > STANDS_OUTER - (fall - 0.55) * 11.0 + 2.0 * (noise.smooth(u, w, 3.0, 87) - 0.5)) {
-            // Only a jagged stump of rubble is left.
-            return 1 + (int) (noise.smooth(u, w, 2.5, 88) * 6.0);
+            // Only jagged stumps of rubble are left, running out to nothing: the ring's outline is bitten open.
+            double inward = Math.clamp((WALL_OUTER - d) / 7.0, 0.0, 1.0);
+            return (int) (noise.smooth(u, w, 2.5, 88) * 8.0 * inward);
         }
         if (d <= STANDS_OUTER) {
             return PODIUM_HEIGHT + 2 * (1 + (int) ((d - PODIUM_OUTER - 0.01) / 2.0));

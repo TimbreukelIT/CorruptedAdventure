@@ -126,9 +126,13 @@ public final class AshswornTemple implements TempleDesign {
                 .or(Footprint.circle(SPRING_U, -SPRING_W, 5.2))
                 .or(Footprint.circle(-SPRING_U, -SPRING_W, 5.2));
         Footprint road = Footprint.box(-6, -COURT_END, 6, -COURT_END + AshswornSurroundings.ROAD);
-        // Rock heaves up against the walls, highest where they have fallen; level by the gate and the springs.
-        TempleBlend.Edge edge = (x, z) -> z > 0 && Math.abs(x) < -SPRING_U + 7 ? 0
-                : (int) Math.round(Math.max(0.0, noise.smooth(x, -z, 10.0, 72) * 11.0 - 3.0) + 4.0 * noise.collapse(x, -z));
+        // The land heaves a little against the walls (higher makes stairs of its own layers); level by the gate and
+        // the springs, rising gently away from them.
+        TempleBlend.Edge edge = (x, z) -> {
+            double rise = Math.max(0.0, noise.smooth(x, -z, 12.0, 72) * 7.0 - 2.5) + 2.0 * noise.collapse(x, -z);
+            double away = z > 0 ? Math.clamp((Math.abs(x) + SPRING_U - 7) / 12.0, 0.0, 1.0) : 1.0;
+            return (int) Math.round(rise * away);
+        };
         for (boolean green : new boolean[]{false, true}) {
             // Each side only takes its own columns: the other counts as built.
             Footprint side = (x, z) -> noise.green(x, -z) == green ? built.distance(x, z) : 0.0;
