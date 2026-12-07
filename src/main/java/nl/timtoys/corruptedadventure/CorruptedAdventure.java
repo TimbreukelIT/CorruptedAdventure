@@ -36,6 +36,7 @@ import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTempBlocks;
 import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.registry.ModVeilWarden;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.TempleProtection;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
@@ -180,6 +181,8 @@ public final class CorruptedAdventure {
         WardenSites.register(NeoForge.EVENT_BUS);
         WardenArenas.register(NeoForge.EVENT_BUS);
         TempleProtection.register(NeoForge.EVENT_BUS);
+        // Seal warden of ring 1 to 2 (W1): entity, config-driven fight and the Veil Cloister.
+        ModVeilWarden.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {
