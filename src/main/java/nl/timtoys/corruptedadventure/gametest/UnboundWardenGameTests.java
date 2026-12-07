@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -42,11 +43,12 @@ public final class UnboundWardenGameTests {
     public static void theFightTakesTheArenaApartAndPutsItBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
+        forceChunks(level, site, true);
         buildArena(level, site);
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_unbound", WardenKind.UNBOUND, site);
         ServerPlayer player = player(helper, site, 0.5, 14.0);
         ServerPlayer faller = player(helper, site, 4.0, 0.5);
-        BlockPos bridge = site.world(0, 1, 26);
+        BlockPos bridge = site.world(0, ChainedPitLayout.drawbridgeHeight(26) - 1, 26);
         BlockPos between = site.world(ChainedPitLayout.BETWEEN_OFFSET, -1, -ChainedPitLayout.BETWEEN_OFFSET);
         BlockPos northSocket = site.world(2, -1, -ChainedPitLayout.SOCKET_DISTANCE);
         helper.assertTrue(arena.wake(level, false), "wakes");
@@ -55,9 +57,10 @@ public final class UnboundWardenGameTests {
         UnboundWarden unbound = (UnboundWarden) warden;
         // Its attacks would kill the test's players: it is stunned from the moment it could attack.
         helper.startSequence()
-                .thenExecuteAfter(unbound.wakeTicks() + 2, () -> {
+                // The chunk may take a few ticks before its entities tick.
+                .thenWaitUntil(() -> helper.assertValueEqual(unbound.state(), WardenState.ACTIVE, "state"))
+                .thenExecute(() -> {
                     unbound.stun(10000);
-                    helper.assertValueEqual(unbound.state(), WardenState.ACTIVE, "state");
                     helper.assertTrue(level.getBlockState(bridge).isAir() && level.getBlockState(site.world(0, 3, 30)).isAir(),
                             "drawbridge pulled up");
                 })
@@ -92,16 +95,27 @@ public final class UnboundWardenGameTests {
                 })
                 .thenExecuteAfter(5, () -> {
                     helper.assertTrue(!level.getBlockState(between).isAir() && !level.getBlockState(northSocket).isAir()
-                            && !level.getBlockState(bridge.below()).isAir(), "restored");
+                            && !level.getBlockState(bridge).isAir(), "restored");
                     helper.assertValueEqual(unbound.state(), WardenState.SLEEPING, "asleep");
                     helper.assertValueEqual(player.getAttributeValue(Attributes.GRAVITY), 0.08, "own weight again");
                     WardenArenas.of(level).remove(level, arena.id());
                     unbound.discard();
                     clearArena(level, site);
+                    forceChunks(level, site, false);
                     GameTestPlayers.remove(helper, faller);
                     GameTestPlayers.remove(helper, player);
                 })
                 .thenSucceed();
+    }
+
+    /** He walks and sinks into neighbouring chunks, which the test itself does not keep ticking. */
+    private static void forceChunks(ServerLevel level, WardenSite site, boolean forced) {
+        ChunkPos middle = new ChunkPos(site.origin());
+        for (int x = -2; x <= 2; x++) {
+            for (int z = -2; z <= 2; z++) {
+                level.setChunkForced(middle.x + x, middle.z + z, forced);
+            }
+        }
     }
 
     private static ServerPlayer player(GameTestHelper helper, WardenSite site, double x, double z) {
