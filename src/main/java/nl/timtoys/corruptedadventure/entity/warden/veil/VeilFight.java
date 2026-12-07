@@ -312,7 +312,8 @@ final class VeilFight {
     private List<ServerPlayer> prey(ServerLevel level) {
         double floor = warden.getY();
         return level.getPlayers(player -> warden.isPrey(player)
-                && player.getY() > floor - 2.0 && player.getY() < floor + HEIGHT);
+                // Down to the bottom of the collapsed pit: it is no place to hide.
+                && player.getY() > floor + VeilCloisterLayout.BED && player.getY() < floor + HEIGHT);
     }
 
     private void hit(ServerPlayer prey, double factor, Vec3 push, double knockback) {

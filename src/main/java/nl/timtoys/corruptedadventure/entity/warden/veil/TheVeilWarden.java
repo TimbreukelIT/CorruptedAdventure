@@ -186,6 +186,10 @@ public class TheVeilWarden extends SealWarden {
     protected void fightTick(ServerLevel level, @Nullable WardenArena arena) {
         // Not saved: after a restart mid-fight the client learns it again here.
         entityData.set(DATA_CENTRE, site().origin());
+        // The collapse's progress is not saved: a reload in phase 3 runs it again.
+        if (phase() >= 3 && !collapse.started()) {
+            collapse.start();
+        }
         collapse.tick(level, site());
         fight.tick(level);
     }

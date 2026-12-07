@@ -32,6 +32,10 @@ final class VeilCollapse {
         ticks = 0;
     }
 
+    boolean started() {
+        return ticks != OFF;
+    }
+
     void reset() {
         ticks = OFF;
     }
@@ -60,7 +64,8 @@ final class VeilCollapse {
                     continue;
                 }
                 BlockPos pos = site.world(x, -1, z);
-                if (ticks == 0 && ((x * 31 + z * 17) & 3) == 0) {
+                // Air stays air: after a reload the warning runs again over a strip that may have fallen already.
+                if (ticks == 0 && ((x * 31 + z * 17) & 3) == 0 && !level.getBlockState(pos).isAir()) {
                     level.setBlock(pos, Blocks.CRACKED_STONE_BRICKS.defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
                 if (level.random.nextInt(6) == 0) {
