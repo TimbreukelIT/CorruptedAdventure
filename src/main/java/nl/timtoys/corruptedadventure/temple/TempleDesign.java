@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.temple;
 
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -30,6 +31,14 @@ public interface TempleDesign {
     /** The y of local 0; default the natural surface at the spot. Pure: worldgen and the arena must agree. */
     default int originY(HeightContext context) {
         return context.surface(context.spot().x(), context.spot().z());
+    }
+
+    /**
+     * Local box (only x and z count) in which, and just round which, no trees grow at worldgen, so none is left cut in
+     * half by the temple. Default: the whole bounds. Thread-safe and constant.
+     */
+    default BoundingBox treeClearance() {
+        return layout().bounds();
     }
 
     /** Whether a local position is inside the arena (who fights, who is thrown out). Default: the arena box. */

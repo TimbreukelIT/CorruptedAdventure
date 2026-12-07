@@ -25,14 +25,13 @@ import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.BiConsumer;
 
 /**
  * The arenas of a level ({@code data/corruptedadventure_wardens.dat}). A ring world's overworld has one per
@@ -80,7 +79,7 @@ public final class WardenArenas extends SavedData {
         return add(level, id, kind, kind.definition(), site);
     }
 
-    /** As {@link #add}, with another warden and temple than the kind's own (tests; not kept over a restart). */
+    /** As {@link #add}, with another warden and temple than the kind's own (tests); such an arena is not saved. */
     public WardenArena add(ServerLevel level, String id, WardenKind kind, WardenDefinition definition, WardenSite site) {
         remove(level, id);
         WardenArena arena = new WardenArena(id, kind, definition, site, this::setDirty);
@@ -94,6 +93,7 @@ public final class WardenArenas extends SavedData {
         WardenArena arena = arenas.get(id);
         if (arena != null) {
             arena.reset(level);
+            arena.finishRestore(level);
             arenas.remove(id);
             setDirty();
         }
@@ -164,20 +164,23 @@ public final class WardenArenas extends SavedData {
 
     private static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            forEachArena(player.serverLevel(), arena -> arena.died(player.serverLevel(), player));
+            forEachArena(player.server, (level, arena) -> arena.died(level, player));
         }
     }
 
     private static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            forEachArena(player.serverLevel(), arena -> arena.leave(player.serverLevel(), player));
+            forEachArena(player.server, (level, arena) -> arena.leave(level, player));
         }
     }
 
-    private static void forEachArena(ServerLevel level, Consumer<WardenArena> action) {
-        WardenArenas data = level.getDataStorage().get(factory(), FILE_NAME);
-        if (data != null) {
-            new ArrayList<>(data.arenas.values()).forEach(action);
+    /** Every arena of every dimension, with its own level: a fighter may die or leave elsewhere. */
+    private static void forEachArena(MinecraftServer server, BiConsumer<ServerLevel, WardenArena> action) {
+        for (ServerLevel level : server.getAllLevels()) {
+            WardenArenas data = level.getDataStorage().get(factory(), FILE_NAME);
+            if (data != null) {
+                List.copyOf(data.arenas.values()).forEach(arena -> action.accept(level, arena));
+            }
         }
     }
 
@@ -216,7 +219,7 @@ public final class WardenArenas extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         ListTag list = new ListTag();
-        arenas.values().forEach(arena -> list.add(arena.save()));
+        arenas.values().stream().filter(arena -> !arena.hasOwnDefinition()).forEach(arena -> list.add(arena.save()));
         tag.put("arenas", list);
         ListTag owed = new ListTag();
         pending.forEach((uuid, seals) -> {

@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -36,6 +37,25 @@ public final class WardenSites {
             SPOTS.put(kind, known);
         }
         return known;
+    }
+
+    /**
+     * Whether the column lies within {@code margin} blocks of a temple's {@link TempleDesign#treeClearance()}, so
+     * worldgen keeps trees away. Thread-safe.
+     */
+    public static boolean keptClear(long seed, int x, int z, int margin) {
+        for (WardenKind kind : WardenKind.values()) {
+            SiteSpot spot = spot(kind, seed);
+            if (Math.abs(x - spot.x()) > TempleLayout.MAX_REACH + margin || Math.abs(z - spot.z()) > TempleLayout.MAX_REACH + margin) {
+                continue;
+            }
+            BoundingBox box = new WardenSite(new BlockPos(spot.x(), 0, spot.z()), spot.facing()).world(kind.temple().treeClearance());
+            if (Math.hypot(Math.max(0, Math.max(box.minX() - x, x - box.maxX())),
+                    Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()))) <= margin) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static WardenSite site(WardenKind kind, long seed, ChunkGenerator generator, RandomState random,
