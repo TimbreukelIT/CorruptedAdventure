@@ -26,13 +26,17 @@ import static nl.timtoys.corruptedadventure.temple.ashsworn.AshswornArenaPlan.*;
  * z = −w, y = the plan's y − 1), on the rim of a horseshoe gorge ({@link AshswornGorge}).
  */
 public final class AshswornTemple implements TempleDesign {
-    private static final int HALF_X = Math.max((int) WALL_OUTER + 1, -SPRING_U + 6);
+    private static final int HALF_X = (int) Math.ceil(WALL_OUTER) + AshswornSurroundings.SKIRT;
     private static final int LOWEST = -48;
     private static final int PLINTH_DEPTH = 6;
+    /** The window round the floor in which the surroundings look for ground. */
+    private static final int GROUND_ABOVE = 24;
+    private static final int GROUND_BELOW = 14;
     private static final int INNER = (int) RADIUS;
 
     private final TempleLayout layout = new TempleLayout(
-            new BoundingBox(-HALF_X, LOWEST, -(BASIN_END + 1), HALF_X, CANOPY_HEIGHT - 1, -COURT_END),
+            new BoundingBox(-HALF_X, LOWEST, -Math.max(BASIN_END + 1, HALF_X), HALF_X, CANOPY_HEIGHT - 1,
+                    -COURT_END + AshswornSurroundings.ROAD),
             new BoundingBox(-INNER, -1, -INNER, INNER, CLEAR_HEIGHT - 1, INNER),
             BlockPos.ZERO,
             pedestals().stream().map(p -> local(p.u(), 1, p.w())).toList(),
@@ -106,6 +110,17 @@ public final class AshswornTemple implements TempleDesign {
                 if (!state.isAir() || !canvas.get(u, y - 1, -w).isAir()) {
                     canvas.set(u, y - 1, -w, state);
                 }
+            }
+
+            @Override
+            public int ground(int u, int w) {
+                for (int y = GROUND_ABOVE; y >= -GROUND_BELOW; y--) {
+                    if (isGround(canvas.get(u, y, -w))) {
+                        // Local y of the free block, in the plan's frame.
+                        return y + 2;
+                    }
+                }
+                return NO_GROUND;
             }
 
             @Override

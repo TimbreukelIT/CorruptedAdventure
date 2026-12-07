@@ -23,6 +23,11 @@ public final class AshswornTempleShape {
     public interface Sink {
         void set(int u, int y, int w, BlockState state);
 
+        int NO_GROUND = Integer.MIN_VALUE;
+
+        /** The first free y above the natural ground of a column not yet written, or {@link #NO_GROUND}. */
+        int ground(int u, int w);
+
         /** Carries the column from {@code fromY} down to the natural ground. */
         void support(int u, int fromY, int w, BlockState state);
     }
@@ -35,11 +40,13 @@ public final class AshswornTempleShape {
     private static final int TOWER_HEIGHT = 26;
 
     private final Sink sink;
-    private final long salt;
+    private final AshswornNoise noise;
+    private final AshswornSurroundings surroundings;
 
     public AshswornTempleShape(Sink sink, long salt) {
         this.sink = sink;
-        this.salt = salt;
+        this.noise = new AshswornNoise(salt);
+        this.surroundings = new AshswornSurroundings(sink, noise);
     }
 
     /** Everything the temple has in one column; a pure function of the column and the salt. */
@@ -59,8 +66,12 @@ public final class AshswornTempleShape {
             court(u, w);
         } else {
             footprint = false;
-            hotSpring(u, w);
-            drySpring(u, w);
+            if (Math.hypot(Math.abs(u) - Math.abs(SPRING_U), w - SPRING_W) <= 5.2) {
+                hotSpring(u, w);
+                drySpring(u, w);
+            } else {
+                surroundings.column(u, w);
+            }
         }
         if (footprint && w <= BASIN_END) {
             for (int y = CLEAR_HEIGHT + 1; y <= CANOPY_HEIGHT; y++) {
@@ -214,10 +225,12 @@ public final class AshswornTempleShape {
         if (d <= STANDS_OUTER) {
             return PODIUM_HEIGHT + 2 * (1 + (int) ((d - PODIUM_OUTER - 0.01) / 2.0));
         }
-        // The arcade has crumbled in places.
-        long stretch = Math.round(angle * 9.0);
-        double broken = roll((int) stretch, 77, 0);
-        return broken < 0.22 ? WALL_HEIGHT - 2 - (int) (broken * 30) - (chance(u, 78, w, 0.4) ? 1 : 0) : WALL_HEIGHT;
+        // The outer ring has fallen in whole stretches; what stands is still whole.
+        double fall = noise.collapse(u, w);
+        if (fall <= 0.0) {
+            return WALL_HEIGHT;
+        }
+        return WALL_HEIGHT - 1 - (int) Math.round(fall * 10.0 + 2.0 * noise.roll(u, 78, w));
     }
 
     private BlockState surroundBlock(int u, int y, int w, double d, double angle, int height) {
@@ -232,6 +245,12 @@ public final class AshswornTempleShape {
                 return of(bay < 0.6 ? Blocks.SHROOMLIGHT : Blocks.MAGMA_BLOCK);
             }
             return crackedBrick(u, y, w, angle, d);
+        }
+        if (d > STANDS_OUTER) {
+            BlockState grown = overgrown(u, y, w, d);
+            if (grown != null) {
+                return grown;
+            }
         }
         if (d <= STANDS_OUTER) {
             // Seats of polished stone on a body of rubble.
@@ -254,6 +273,19 @@ public final class AshswornTempleShape {
         return crackedBrick(u, y, w, angle, d);
     }
 
+    /** Moss climbing the outer ring from the gorge, drifts of dead lava from ring 3; null where the stone shows. */
+    private BlockState overgrown(int u, int y, int w, double d) {
+        boolean green = surroundings.green(u, w, d);
+        double reach = (green ? 17.0 : 8.0) * noise.smooth(u, w, 6.0, 84) + 2.0;
+        if (y > reach + 2.0 * noise.roll(u, y, w)) {
+            return null;
+        }
+        if (!green) {
+            return noise.chance(u, y, w, 0.6) ? mod(ModBlocks.COLD_LAVA.get()) : of(Blocks.BASALT);
+        }
+        return chance(u, y, w, 0.5) ? of(Blocks.MOSS_BLOCK) : mod(ModBlocks.MOSSY_TIDESTONE.get());
+    }
+
     /** What lies or stands on top: ash on the seats, braziers on the piers, lanterns on the podium. */
     private BlockState surroundTop(int u, int w, double d, double angle, int height, boolean breach) {
         if (breach) {
@@ -265,6 +297,10 @@ public final class AshswornTempleShape {
                     ? Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, false) : null;
         }
         if (d <= STANDS_OUTER) {
+            if (noise.collapse(u, w) > 0.4 && chance(u, 66, w, 0.45)) {
+                // Rubble of the fallen arcade.
+                return chance(u, 67, w, 0.5) ? of(Blocks.BASALT) : mod(ModBlocks.COLD_LAVA.get());
+            }
             // Fallen stone and drifts of ash on the seats.
             return chance(u, 64, w, 0.03) ? mod(ModBlocks.COLD_LAVA_BRICK_SLAB.get())
                     : chance(u, 61, w, 0.22) ? mod(ModBlocks.ASH_LAYER.get()) : null;
@@ -298,8 +334,8 @@ public final class AshswornTempleShape {
             if (depth < 0 || depth > 4 || Math.abs(t) > 4) {
                 continue;
             }
-            boolean headless = i == Math.floorMod((int) salt, COLOSSI.length);
-            boolean corrupted = !headless && i == Math.floorMod((int) (salt >>> 8), COLOSSI.length);
+            boolean headless = i == Math.floorMod((int) noise.salt(), COLOSSI.length);
+            boolean corrupted = !headless && i == Math.floorMod((int) (noise.salt() >>> 8), COLOSSI.length);
             for (int y = PODIUM_HEIGHT + 1; y <= PODIUM_HEIGHT + 20; y++) {
                 BlockState state = colossusBlock(depth, t, y - PODIUM_HEIGHT, headless, corrupted);
                 if (state != null) {
@@ -528,13 +564,10 @@ public final class AshswornTempleShape {
     }
 
     private boolean chance(int u, int y, int w, double chance) {
-        return roll(u, y + 1000, w) < chance;
+        return noise.chance(u, y, w, chance);
     }
 
     private double roll(int u, int y, int w) {
-        long h = salt ^ u * 0x9E3779B97F4A7C15L ^ y * 0xC2B2AE3D27D4EB4FL ^ w * 0x165667B19E3779F9L;
-        h = (h ^ (h >>> 30)) * 0xBF58476D1CE4E5B9L;
-        h = (h ^ (h >>> 27)) * 0x94D049BB133111EBL;
-        return ((h ^ (h >>> 31)) >>> 11) * 0x1.0p-53;
+        return noise.roll(u, y, w);
     }
 }
