@@ -2,7 +2,6 @@ package nl.timtoys.corruptedadventure.temple.veil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,6 +14,9 @@ import nl.timtoys.corruptedadventure.temple.SpotContext;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import nl.timtoys.corruptedadventure.temple.blend.BlendStyle;
+import nl.timtoys.corruptedadventure.temple.blend.Footprint;
+import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +34,8 @@ public final class VeilCloisterDesign implements TempleDesign {
     private static final int LOWEST_ORIGIN = 40;
     private static final int PROTECT_X = WALL + 4;
     private static final int PROTECT_Z = WALL + 10;
+    /** Where the banks of the gully stand: sampled for the height, and kept free of trees. */
+    private static final int BANK = WALL + 18;
 
     private final TempleLayout layout = createLayout();
 
@@ -64,8 +68,13 @@ public final class VeilCloisterDesign implements TempleDesign {
     }
 
     @Override
+    public BoundingBox treeClearance() {
+        return new BoundingBox(-BANK, 0, -BANK - 6, BANK, 0, BANK + 6);
+    }
+
+    @Override
     public SiteSpot locate(SpotContext context) {
-        int[] at = context.onBoundary(context.random().nextDouble() * Math.PI * 2.0, 0.0);
+        int[] at = VeilSiteFinder.find(context);
         // The front looks along the border, not at the world's centre: the gully follows the boundary.
         Direction facing = context.inward(at[0], at[1]).getClockWise();
         return new SiteSpot(at[0], at[1], facing);
@@ -76,7 +85,7 @@ public final class VeilCloisterDesign implements TempleDesign {
         SiteSpot spot = context.spot();
         Direction across = spot.facing().getClockWise();
         int total = 2 * context.surface(spot.x(), spot.z());
-        for (int side : new int[]{-REACH_X, REACH_X}) {
+        for (int side : new int[]{-BANK, BANK}) {
             total += context.surface(spot.x() + across.getStepX() * side, spot.z() + across.getStepZ() * side);
         }
         return Math.max(LOWEST_ORIGIN, total / 4 - SUNK);
@@ -84,8 +93,15 @@ public final class VeilCloisterDesign implements TempleDesign {
 
     @Override
     public void build(TempleCanvas canvas) {
+        Footprint own = VeilGully.bed().or(Footprint.box(-PROTECT_X, -PROTECT_Z, PROTECT_X, PROTECT_Z));
+        TempleBlend blend = new TempleBlend(canvas, own, TempleBlend.Edge.level(0), style())
+                // The way in along the bed, at both gates.
+                .open(Footprint.box(-4, -REACH_Z, 4, REACH_Z));
+        blend.apply();
         canvas.columns((x, z) -> {
-            gully(canvas, x, z);
+            if (own.distance(x, z) <= 0.0) {
+                bed(canvas, blend, x, z);
+            }
             for (int y = Math.max(MIN_Y, canvas.minY()); y <= Math.min(MAX_Y, canvas.maxY()); y++) {
                 BlockState state = VeilCloisterBlocks.stateAt(x, y, z);
                 if (state != null) {
@@ -99,36 +115,25 @@ public final class VeilCloisterDesign implements TempleDesign {
         }
     }
 
-    /** Carves the gully in one column, or lifts a hollow of the land up to the bed. */
-    private static void gully(TempleCanvas canvas, int x, int z) {
-        int ceiling = VeilGully.ceiling(x, z);
-        if (ceiling > VeilGully.MAX_RISE) {
-            return;
-        }
-        // The land as this chunk already has it: asking the generator per column stalls the server.
-        int top = canvas.maxY();
-        while (top >= canvas.minY() && canvas.get(x, top, z).isAir()) {
-            top--;
-        }
-        int land = top;
-        while (land >= canvas.minY() && !isGround(canvas.get(x, land, z))) {
-            land--;
-        }
-        land++;
-        boolean bed = ceiling == 0;
-        if (land > ceiling) {
-            canvas.fill(x, ceiling, z, x, top, z, Blocks.AIR.defaultBlockState());
-            canvas.set(x, ceiling - 1, z, VeilGully.surface(x, z, ceiling));
-            if (bed) {
-                canvas.fill(x, -4, z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
-            }
-        } else if (bed) {
-            canvas.fill(x, Math.max(MIN_Y - 3, land - 1), z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
-            canvas.set(x, -1, z, VeilGully.surface(x, z, 0));
-            canvas.fill(x, 0, z, x, 6, z, Blocks.AIR.defaultBlockState());
-        }
-        // Dead snags and brush in the bed, beside the building and along the way down.
-        if (bed && (Math.abs(x) > PROTECT_X || Math.abs(z) > PROTECT_Z) && VeilGully.slide(x, z) == 0) {
+    private static BlendStyle style() {
+        return BlendStyle.of(
+                        List.of(Blocks.STONE_BRICKS.defaultBlockState(), Blocks.CRACKED_STONE_BRICKS.defaultBlockState(),
+                                Blocks.ANDESITE.defaultBlockState()),
+                        List.of(Blocks.COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE_SLAB.defaultBlockState(),
+                                Blocks.STONE_BRICK_STAIRS.defaultBlockState(), Blocks.CRACKED_STONE_BRICKS.defaultBlockState()))
+                .slope(14, 30, 3)
+                .growth(List.of(Blocks.DEAD_BUSH.defaultBlockState()), ModBlocks.DEAD_LOG.get().defaultBlockState(), 0.1F)
+                .rubbleDensity(0.25F);
+    }
+
+    /** One column of the gully floor, with nothing of the land left above it. */
+    private static void bed(TempleCanvas canvas, TempleBlend blend, int x, int z) {
+        blend.clearAbove(x, z, 0);
+        canvas.fill(x, -4, z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
+        blend.foundation(x, z, -4, -MIN_Y - 4, Blocks.STONE.defaultBlockState());
+        canvas.set(x, -1, z, VeilGully.floor(x, z));
+        // Dead snags and brush beside the building and along the way down.
+        if ((Math.abs(x) > PROTECT_X || Math.abs(z) > PROTECT_Z) && Math.abs(x) > 4 && VeilGully.slide(x, z) == 0) {
             int noise = VeilCloisterBlocks.noise(x, 7, z);
             if (noise == 0) {
                 int height = 2 + VeilCloisterBlocks.noise(x, 11, z) % 4;
@@ -138,10 +143,6 @@ public final class VeilCloisterDesign implements TempleDesign {
                 canvas.set(x, 0, z, Blocks.DEAD_BUSH.defaultBlockState());
             }
         }
-    }
-
-    private static boolean isGround(BlockState state) {
-        return state.blocksMotion() && !state.is(BlockTags.LEAVES) && !state.is(BlockTags.LOGS);
     }
 
     /** The earth slid against the walls: only where the building itself left the column free. */
