@@ -101,6 +101,9 @@ public final class ChainedPitTemple implements TempleDesign {
             if (!building && Math.hypot(x, z) > REACH + 4) {
                 return;
             }
+            if (building) {
+                blend.clearAbove(x, z, ChainedPitLayout.RIM_Y);
+            }
             for (int y = Math.max(LOWEST_BUILT, canvas.minY()); y <= Math.min(ChainedPitShape.CLEAR_TOP, canvas.maxY()); y++) {
                 BlockState state = ChainedPitShape.stateAt(x, y, z);
                 if (state != null) {
