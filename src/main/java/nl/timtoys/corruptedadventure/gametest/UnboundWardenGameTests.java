@@ -48,7 +48,7 @@ public final class UnboundWardenGameTests {
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_unbound", WardenKind.UNBOUND, site);
         ServerPlayer player = player(helper, site, 0.5, 14.0);
         ServerPlayer faller = player(helper, site, 4.0, 0.5);
-        BlockPos bridge = site.world(0, ChainedPitLayout.drawbridgeHeight(26) - 1, 26);
+        BlockPos bridge = site.world(0, ChainedPitLayout.drawbridgeHeight(ChainedPitLayout.GATE_Z - 5) - 1, ChainedPitLayout.GATE_Z - 5);
         BlockPos between = site.world(ChainedPitLayout.BETWEEN_OFFSET, -1, -ChainedPitLayout.BETWEEN_OFFSET);
         BlockPos northSocket = site.world(2, -1, -ChainedPitLayout.SOCKET_DISTANCE);
         helper.assertTrue(arena.wake(level, false), "wakes");
@@ -61,7 +61,7 @@ public final class UnboundWardenGameTests {
                 .thenWaitUntil(() -> helper.assertValueEqual(unbound.state(), WardenState.ACTIVE, "state"))
                 .thenExecute(() -> {
                     unbound.stun(10000);
-                    helper.assertTrue(level.getBlockState(bridge).isAir() && level.getBlockState(site.world(0, 3, 30)).isAir(),
+                    helper.assertTrue(level.getBlockState(bridge).isAir() && level.getBlockState(site.world(0, ChainedPitLayout.RIM_Y - 1, ChainedPitLayout.GATE_Z - 1)).isAir(),
                             "drawbridge pulled up");
                 })
                 .thenExecuteAfter(2, () -> {
@@ -93,6 +93,7 @@ public final class UnboundWardenGameTests {
                     helper.assertTrue(unbound.getZ() < site.origin().getZ() - 8.0, "over the north edge");
                     arena.reset(level);
                 })
+                .thenWaitUntil(() -> helper.assertFalse(arena.isRestoring(), "restore done"))
                 .thenExecuteAfter(5, () -> {
                     helper.assertTrue(!level.getBlockState(between).isAir() && !level.getBlockState(northSocket).isAir()
                             && !level.getBlockState(bridge).isAir(), "restored");
@@ -111,8 +112,8 @@ public final class UnboundWardenGameTests {
     /** He walks and sinks into neighbouring chunks, which the test itself does not keep ticking. */
     private static void forceChunks(ServerLevel level, WardenSite site, boolean forced) {
         ChunkPos middle = new ChunkPos(site.origin());
-        for (int x = -2; x <= 2; x++) {
-            for (int z = -2; z <= 2; z++) {
+        for (int x = -3; x <= 3; x++) {
+            for (int z = -3; z <= 3; z++) {
                 level.setChunkForced(middle.x + x, middle.z + z, forced);
             }
         }
@@ -146,7 +147,7 @@ public final class UnboundWardenGameTests {
     }
 
     private static void forArena(Cell cell) {
-        int reach = ChainedPitLayout.SOCKET_DISTANCE + 5;
+        int reach = (int) Math.ceil(ChainedPitLayout.ARENA_RADIUS);
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z < ChainedPitLayout.GATE_Z; z++) {
                 for (int y = ChainedPitLayout.PLATFORM_BOTTOM; y <= ChainedPitLayout.RIM_Y + 1; y++) {

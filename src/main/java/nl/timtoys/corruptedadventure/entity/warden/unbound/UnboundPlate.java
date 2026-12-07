@@ -42,6 +42,8 @@ public class UnboundPlate extends Entity implements GeoEntity {
     static void throwFrom(ServerLevel level, UnboundWarden thrower, Vec3 from, Vec3 at) {
         UnboundPlate plate = new UnboundPlate(ModUnboundWarden.UNBOUND_PLATE.get(), level);
         plate.thrower = thrower;
+        // Cleared away with the arena's restore.
+        plate.addTag("corruptedadventure.warden_temp");
         plate.setPos(from);
         plate.setDeltaMovement(at.subtract(from).normalize().scale(ServerConfig.UNBOUND_WARDEN.plateSpeed.get()));
         level.addFreshEntity(plate);

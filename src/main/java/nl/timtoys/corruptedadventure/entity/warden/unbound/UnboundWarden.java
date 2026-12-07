@@ -57,11 +57,11 @@ public class UnboundWarden extends SealWarden {
     public static final int WAKE_TICKS = 100;
     private static final int PHASE_CHANGE_TICKS = 60;
     private static final int DEATH_TICKS = 100;
-    private static final double WALK_REACH = 3.5;
+    private static final double WALK_REACH = ChainedPitLayout.CENTRE_RADIUS * 0.47;
     private static final float TURN_DEGREES = 3.5F;
     private static final double SUNK_DEPTH = 5.5;
     private static final double SUNK_BEYOND_EDGE = 2.2;
-    private static final double BEAM_SOCKET_REACH = 5.0;
+    private static final double BEAM_SOCKET_REACH = ChainedPitLayout.SOCKET_RADIUS + 0.6;
     private static final net.minecraft.resources.ResourceLocation LOW_GRAVITY = CorruptedAdventure.id("unbound_low_gravity");
     private static final net.minecraft.resources.ResourceLocation SOFT_FALL = CorruptedAdventure.id("unbound_soft_fall");
 

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.config.UnboundWardenConfig;
+import nl.timtoys.corruptedadventure.temple.unbound.ChainedPitLayout;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -217,7 +218,7 @@ final class UnboundAttacks {
                 Vec3 chest = player.position().add(0.0, 1.0, 0.0);
                 if (warden.isPrey(player) && distanceToSegment(chest, hand, end) <= CHAIN_WIDTH) {
                     Vec3 to = warden.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
-                    double pull = config.chainPull.get() * Mth.clamp(to.length() / 14.0, 0.35, 1.0);
+                    double pull = config.chainPull.get() * Mth.clamp(to.length() / 20.0, 0.35, 1.0);
                     strike(player, config.chainDamageFactor.get(), to.normalize().scale(pull).add(0.0, 0.45, 0.0));
                 }
             }
@@ -235,7 +236,7 @@ final class UnboundAttacks {
         Vec3 floor = warden.floorCentre();
         if (ticks < warn) {
             if (ticks % 2 == 0) {
-                double gather = 9.0 * (1.0 - (double) ticks / warn) + 3.0;
+                double gather = ChainedPitLayout.CENTRE_RADIUS * 1.2 * (1.0 - (double) ticks / warn) + 3.0;
                 UnboundEffects.arc(level, UnboundEffects.MIST, floor.add(0.0, 0.6, 0.0), gather, 0.0, Math.PI * 2.0);
             }
             return false;

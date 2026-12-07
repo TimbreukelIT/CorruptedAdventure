@@ -54,29 +54,29 @@ public final class UnboundWardenConfig {
 
         sweepHitTicks = builder.comment("Sword arc: ticks from its start to the blow (the animation lands at 28)")
                 .defineInRange("sweepHitTicks", 28, 1, 200);
-        sweepRange = builder.defineInRange("sweepRange", 11.0, 1.0, 40.0);
+        sweepRange = builder.defineInRange("sweepRange", 15.0, 1.0, 40.0);
         sweepDamageFactor = builder.comment("Share of the attack damage").defineInRange("sweepDamageFactor", 1.0, 0.0, 10.0);
 
         chainThrowTicks = builder.comment("Chain throw: warning before the chain flies")
                 .defineInRange("chainThrowTicks", 20, 6, 200);
-        chainRange = builder.defineInRange("chainRange", 30.0, 4.0, 64.0);
-        chainPull = builder.comment("Speed the caught are dragged with").defineInRange("chainPull", 1.4, 0.0, 4.0);
+        chainRange = builder.defineInRange("chainRange", 40.0, 4.0, 64.0);
+        chainPull = builder.comment("Speed the caught are dragged with").defineInRange("chainPull", 1.7, 0.0, 4.0);
         chainDamageFactor = builder.defineInRange("chainDamageFactor", 0.4, 0.0, 10.0);
 
         mantleWarnTicks = builder.comment("Mantle wave: warning (1.5 s on the plate)").defineInRange("mantleWarnTicks", 30, 1, 200);
-        mantleReach = builder.defineInRange("mantleReach", 26.0, 4.0, 48.0);
-        mantleSpeed = builder.comment("Blocks the wave travels per tick").defineInRange("mantleSpeed", 0.9, 0.1, 4.0);
+        mantleReach = builder.defineInRange("mantleReach", 36.0, 4.0, 48.0);
+        mantleSpeed = builder.comment("Blocks the wave travels per tick").defineInRange("mantleSpeed", 1.1, 0.1, 4.0);
         mantlePush = builder.defineInRange("mantlePush", 1.25, 0.0, 4.0);
         mantleDamageFactor = builder.defineInRange("mantleDamageFactor", 0.5, 0.0, 10.0);
         mantlePoisonTicks = builder.defineInRange("mantlePoisonTicks", 60, 0, 1200);
 
         plateWindupTicks = builder.comment("Thrown plate (phase 2): warning").defineInRange("plateWindupTicks", 20, 1, 200);
-        plateSpeed = builder.defineInRange("plateSpeed", 1.1, 0.2, 4.0);
+        plateSpeed = builder.defineInRange("plateSpeed", 1.3, 0.2, 4.0);
         plateDamageFactor = builder.defineInRange("plateDamageFactor", 0.7, 0.0, 10.0);
 
         slamHitTicks = builder.comment("Slam from the pit (phase 3): ticks to the blow; the spot is fixed 10 ticks before")
                 .defineInRange("slamHitTicks", 30, 12, 200);
-        slamRadius = builder.defineInRange("slamRadius", 2.8, 0.5, 12.0);
+        slamRadius = builder.defineInRange("slamRadius", 3.5, 0.5, 12.0);
         slamDamageFactor = builder.defineInRange("slamDamageFactor", 1.2, 0.0, 10.0);
 
         beamSwitchTicks = builder.comment("How long one pedestal's light rests on him before the next takes over")

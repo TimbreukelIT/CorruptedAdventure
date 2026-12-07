@@ -28,8 +28,9 @@ import java.util.function.Predicate;
  * again, and what already fell stays fallen.
  */
 final class UnboundArenaScript {
-    /** The radius of the centre platform after each ring has crumbled: 15 across down to 7. */
-    private static final double[] CENTRE_RINGS = {6.2, 5.0, 3.6};
+    /** The radius of the centre platform after each ring has crumbled: down to 7/15 of its width, as on the plate. */
+    private static final double[] CENTRE_RINGS = {ChainedPitLayout.CENTRE_RADIUS * 0.84,
+            ChainedPitLayout.CENTRE_RADIUS * 0.68, ChainedPitLayout.CENTRE_RADIUS * 0.47};
     /** North first (behind him), south, where the players came in, last. */
     private static final int[] SOCKET_ORDER = {0, 1, 3, 2};
     private static final int BRIDGE_ROW_TICKS = 6;
@@ -120,7 +121,7 @@ final class UnboundArenaScript {
 
     private static void forEachBlock(ServerLevel level, WardenArena arena, Predicate<ChainedPitLayout.Column> columns,
                                      Visitor visitor) {
-        int reach = ChainedPitLayout.SOCKET_DISTANCE + 5;
+        int reach = (int) Math.ceil(ChainedPitLayout.ARENA_RADIUS);
         for (int x = -reach; x <= reach; x++) {
             for (int z = -reach; z <= reach; z++) {
                 ChainedPitLayout.Column column = ChainedPitLayout.columnAt(x, z);
