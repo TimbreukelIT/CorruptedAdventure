@@ -660,3 +660,5 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] De Gelaagde: de wallTurn-overgang en de yaw-naar-doelwit-berekening staan dubbel (`TheLayered`, `LayeredArrival`, de goals); samenvoegen. (bron: INT2-review A2)
 - [textures] De zegelsokkel heeft een placeholder-model met vanilla-textures; een eigen look per tempel (subclass `SealPedestalBlock`) of een gedeelde texture. (bron: W0)
 - [structures] Tempelbescherming dekt geen van buiten vallend zand/grind. (bron: W0)
+
+- `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
