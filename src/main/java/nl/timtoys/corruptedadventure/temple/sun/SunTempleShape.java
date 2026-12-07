@@ -41,6 +41,9 @@ public final class SunTempleShape {
     /** The four seal pedestals on radius ~6. */
     private static final int[][] SOCKETS = {{-4, -4}, {4, -4}, {4, 4}, {-4, 4}};
 
+    /** The reliefs' inner column and top row; the sun's rays end just before them. */
+    private static final int RELIEF_X = 5;
+    private static final int RELIEF_TOP = 27;
     private static final String[] RELIEF = {
             "....###....",
             "#...#.#...#",
@@ -316,7 +319,8 @@ public final class SunTempleShape {
             if (y == TERRACE && ax > GATE_HALF + 1) {
                 return Cell.CUT;
             }
-            return null;
+            // The two four-armed sentinels stand a block out of their dark niches, so they read from the arena.
+            return relief(ax, y) ? Cell.CHISELED : null;
         }
         if (z != FACADE_Z) {
             return null;
@@ -336,12 +340,14 @@ public final class SunTempleShape {
         if (d > 5.8 && d <= 8.4 && (x == 0 || y == 22 || ax == Math.abs(y - 22))) {
             return broken ? Cell.SMOOTH : Cell.SUN;
         }
-        int col = ax - 8 + 2;
-        int row = 27 - y;
-        if (col >= 0 && col < RELIEF[0].length() - 2 && row >= 0 && row < RELIEF.length && ax >= 6) {
-            return RELIEF[row].charAt(col + 1) == '#' ? Cell.CUT : Cell.SMOOTH;
-        }
         return y == 10 || y == 29 ? Cell.CHISELED : Cell.BRICKS;
+    }
+
+    /** Whether the carved sentinel beside the sun covers (|x|, y). */
+    private static boolean relief(int ax, int y) {
+        int col = ax - RELIEF_X;
+        int row = RELIEF_TOP - y;
+        return col >= 0 && col < RELIEF[0].length() && row >= 0 && row < RELIEF.length && RELIEF[row].charAt(col) == '#';
     }
 
     /** The canyon out of gate Z toward the volcanoes: a sandy bed that climbs to the old terrain at its far end. */

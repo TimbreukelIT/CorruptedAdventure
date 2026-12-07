@@ -29,6 +29,7 @@ public final class SunTemple implements TempleDesign {
     /** Deeper than this below the floor the old terrain is never filled in. */
     private static final int FOOTING = -40;
     private static final int ARENA_TOP = 30;
+    private static final int SAMPLE = 8;
 
     private final TempleLayout layout = layoutOf();
 
@@ -87,15 +88,8 @@ public final class SunTemple implements TempleDesign {
         if (!SunTempleShape.inFootprint(-x, -z)) {
             return;
         }
-        int natural = canvas.surface(x, z);
-        for (int y = canvas.minY(); y <= canvas.maxY(); y++) {
-            if (y < SunTempleShape.MIN_Y) {
-                // Over a deep gully the temple stands on rock, not in the air.
-                if (y >= natural) {
-                    canvas.set(x, y, z, strata(canvas, x, y, z));
-                }
-                continue;
-            }
+        int natural = natural(canvas, x, z);
+        for (int y = Math.max(canvas.minY(), SunTempleShape.MIN_Y); y <= canvas.maxY(); y++) {
             SunTempleShape.Cell cell = SunTempleShape.at(-x, y, -z, natural);
             if (cell == SunTempleShape.Cell.KEEP) {
                 continue;
@@ -108,6 +102,35 @@ public final class SunTemple implements TempleDesign {
             }
             canvas.set(x, y, z, state(canvas, cell, x, y, z));
         }
+        footing(canvas, x, z);
+    }
+
+    /** Over a deep gully the temple stands on rock, not in the air: filled down to the first solid block. */
+    private static void footing(TempleCanvas canvas, int x, int z) {
+        if (canvas.get(x, SunTempleShape.MIN_Y, z).isAir()) {
+            return;
+        }
+        for (int y = SunTempleShape.MIN_Y - 1; y >= canvas.minY(); y--) {
+            BlockState there = canvas.get(x, y, z);
+            if (!there.isAir() && there.getFluidState().isEmpty() && !there.canBeReplaced()) {
+                return;
+            }
+            canvas.set(x, y, z, strata(canvas, x, y, z));
+        }
+    }
+
+    /**
+     * The old terrain's height, sampled on a grid and interpolated: asking the generator costs a whole noise column, far
+     * too much for every column of a temple this size (it stalled the server for over a minute).
+     */
+    private static int natural(TempleCanvas canvas, int x, int z) {
+        int x0 = Math.floorDiv(x, SAMPLE) * SAMPLE;
+        int z0 = Math.floorDiv(z, SAMPLE) * SAMPLE;
+        double tx = (x - x0) / (double) SAMPLE;
+        double tz = (z - z0) / (double) SAMPLE;
+        double north = canvas.surface(x0, z0) * (1 - tx) + canvas.surface(x0 + SAMPLE, z0) * tx;
+        double south = canvas.surface(x0, z0 + SAMPLE) * (1 - tx) + canvas.surface(x0 + SAMPLE, z0 + SAMPLE) * tx;
+        return (int) Math.round(north * (1 - tz) + south * tz);
     }
 
     private static BlockState state(TempleCanvas canvas, SunTempleShape.Cell cell, int x, int y, int z) {
