@@ -1,0 +1,6 @@
+{
+  "variants": {
+    "filled=false": { "model": "corruptedadventure:block/seal_pedestal" },
+    "filled=true": { "model": "corruptedadventure:block/seal_pedestal_filled" }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "type": "corruptedadventure:warden_temple",
+  "warden": "the_veil_warden",
+  "biomes": { "type": "neoforge:any" },
+  "step": "top_layer_modification",
+  "terrain_adaptation": "none",
+  "spawn_overrides": {
+    "monster": { "bounding_box": "full", "spawns": [] },
+    "creature": { "bounding_box": "full", "spawns": [] }
+  }
+}

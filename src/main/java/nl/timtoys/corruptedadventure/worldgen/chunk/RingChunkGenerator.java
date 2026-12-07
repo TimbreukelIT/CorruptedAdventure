@@ -89,6 +89,11 @@ public final class RingChunkGenerator extends NoiseBasedChunkGenerator {
         this.surfaceRule = Suppliers.memoize(() -> BiomeSwitches.of(settings.value().surfaceRule()));
     }
 
+    /** The dimension this generator makes. */
+    public ResourceKey<Level> dimension() {
+        return dimension;
+    }
+
     private NoiseChunk createNoiseChunk(ChunkAccess chunk, StructureManager structureManager, Blender blender, RandomState random) {
         return chunk.getOrCreateNoiseChunk(access -> {
             Aquifer.FluidPicker picker = globalFluidPicker.get() instanceof RingFluidPicker ring ? ring.forNoiseChunk(access.getPos()) : globalFluidPicker.get();

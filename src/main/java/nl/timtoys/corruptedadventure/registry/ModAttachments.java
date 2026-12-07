@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.registry;
 
+import com.mojang.serialization.Codec;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -29,6 +30,11 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<NightmareThreat>> NIGHTMARE_THREAT =
             ATTACHMENT_TYPES.register("nightmare_threat",
                     () -> AttachmentType.builder(NightmareThreat::new).serialize(NightmareThreat.CODEC).copyOnDeath().build());
+
+    /** Phase 4: the seals a player has broken (bits, see {@code SealProgress}); kept on death. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> BROKEN_SEALS =
+            ATTACHMENT_TYPES.register("broken_seals",
+                    () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
 
     private ModAttachments() {
     }

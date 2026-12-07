@@ -37,6 +37,7 @@ import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.network.PacketDistributor;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.config.NightmareConfig;
+import nl.timtoys.corruptedadventure.entity.UncappedHealth;
 import nl.timtoys.corruptedadventure.entity.nightmare.director.NightmareDirector;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -179,7 +180,7 @@ public abstract class Nightmare extends Monster implements GeoEntity {
      */
     public float virtualMaxHealth() {
         AttributeInstance instance = getAttribute(Attributes.MAX_HEALTH);
-        return instance == null ? getMaxHealth() : (float) Math.max(getMaxHealth(), uncapped(instance));
+        return instance == null ? getMaxHealth() : (float) Math.max(getMaxHealth(), UncappedHealth.value(instance));
     }
 
     /** Its health on the scale of {@link #virtualMaxHealth()}. */
@@ -191,28 +192,6 @@ public abstract class Nightmare extends Monster implements GeoEntity {
     public float healthScale() {
         float max = getMaxHealth();
         return max > 0.0F ? Math.max(1.0F, virtualMaxHealth() / max) : 1.0F;
-    }
-
-    /** What {@code AttributeInstance} computes, without the attribute's range. */
-    private static double uncapped(AttributeInstance instance) {
-        double value = instance.getBaseValue();
-        for (AttributeModifier modifier : instance.getModifiers()) {
-            if (modifier.operation() == AttributeModifier.Operation.ADD_VALUE) {
-                value += modifier.amount();
-            }
-        }
-        double base = value;
-        for (AttributeModifier modifier : instance.getModifiers()) {
-            if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE) {
-                value += base * modifier.amount();
-            }
-        }
-        for (AttributeModifier modifier : instance.getModifiers()) {
-            if (modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL) {
-                value *= 1.0 + modifier.amount();
-            }
-        }
-        return value;
     }
 
     /**

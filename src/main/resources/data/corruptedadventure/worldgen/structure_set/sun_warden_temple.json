@@ -1,0 +1,4 @@
+{
+  "structures": [ { "structure": "corruptedadventure:sun_warden_temple", "weight": 1 } ],
+  "placement": { "type": "corruptedadventure:warden_site", "warden": "sun_warden" }
+}
