@@ -10,14 +10,12 @@ import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape.Cell;
 import org.junit.jupiter.api.Test;
 
 class SunTempleShapeTest {
-    private static final int NATURAL = 22;
-
     private static boolean open(int x, int y, int z) {
-        return SunTempleShape.at(x, y, z, NATURAL) == Cell.AIR;
+        return SunTempleShape.at(x, y, z) == Cell.AIR;
     }
 
     private static boolean standable(int x, int y, int z) {
-        Cell below = SunTempleShape.at(x, y - 1, z, NATURAL);
+        Cell below = SunTempleShape.at(x, y - 1, z);
         return below != Cell.AIR && below != Cell.KEEP && open(x, y, z) && open(x, y + 1, z);
     }
 

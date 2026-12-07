@@ -10,11 +10,11 @@ package nl.timtoys.corruptedadventure.temple.sun;
  * tribune steps to radius 19, rock all round, open sky.
  */
 public final class SunTempleShape {
-    /** Footprint, inclusive. */
-    public static final int MIN_X = -56;
-    public static final int MAX_X = 56;
-    public static final int MIN_Z = -62;
-    public static final int MAX_Z = 80;
+    /** What the temple builds itself, inclusive; round it the shared terrain blend takes over. */
+    public static final int MIN_X = -40;
+    public static final int MAX_X = 40;
+    public static final int MIN_Z = -46;
+    public static final int MAX_Z = 60;
     /** Deepest layer the temple sets; below it the world stays. */
     public static final int MIN_Y = -6;
     /** The plateau's standing height above the arena floor. */
@@ -28,7 +28,6 @@ public final class SunTempleShape {
     public static final int PILLAR_HEIGHT = 7;
     public static final int GATE_HALF = 2;
     public static final int GATE_HEIGHT = 7;
-    private static final int BLEND = 18;
     private static final int FACADE_Z = -22;
     private static final int FACADE_HALF = 17;
     private static final int FACADE_TOP = 36;
@@ -134,10 +133,8 @@ public final class SunTempleShape {
 
     /**
      * The block at local (x, y, z).
-     *
-     * @param natural the standing height of the untouched terrain in this column, relative to the arena floor
      */
-    public static Cell at(int x, int y, int z, int natural) {
+    public static Cell at(int x, int y, int z) {
         if (!inFootprint(x, z) || y < MIN_Y || y > CLEAR_TOP) {
             return Cell.KEEP;
         }
@@ -159,10 +156,10 @@ public final class SunTempleShape {
             cell = facade(x, y, z);
         }
         if (cell == null) {
-            cell = canyon(x, y, z, natural);
+            cell = canyon(x, y, z);
         }
         if (cell == null) {
-            cell = rock(x, y, z, natural);
+            cell = rock(x, y, z);
         }
         return cell;
     }
@@ -350,28 +347,24 @@ public final class SunTempleShape {
         return col >= 0 && col < RELIEF[0].length() && row >= 0 && row < RELIEF.length && RELIEF[row].charAt(col) == '#';
     }
 
-    /** The canyon out of gate Z toward the volcanoes: a sandy bed that climbs to the old terrain at its far end. */
-    private static Cell canyon(int x, int y, int z, int natural) {
+    /** Whether (x, z) is the bed of the canyon behind gate Z, which widens toward the volcanoes. */
+    public static boolean inCanyon(int x, int z) {
         if (z < 26) {
-            return null;
+            return false;
         }
         double half = 10 + (z - 26) * 0.22 + 2.2 * Math.sin(z * 0.21) + 1.4 * Math.sin(z * 0.57 + 1.3);
-        if (Math.abs(x - 2.0 * Math.sin(z * 0.09)) > half || (z < 29 && Math.abs(x) > half - 3)) {
-            return null;
-        }
-        int floor = 0;
-        if (z > 52) {
-            double t = Math.min(1.0, (z - 52) / (double) (MAX_Z - 52));
-            floor = (int) Math.round(Math.max(0, natural) * t);
-        }
-        if (y >= floor) {
-            return Cell.AIR;
-        }
-        return y == floor - 1 ? Cell.SAND_TOP : Cell.STRATA;
+        return Math.abs(x - 2.0 * Math.sin(z * 0.09)) <= half && (z >= 29 || Math.abs(x) <= half - 3);
     }
 
-    /** The cliffs: a terrace round the arena, then walls up to the plateau, fading into the old terrain at the edges. */
-    private static Cell rock(int x, int y, int z, int natural) {
+    private static Cell canyon(int x, int y, int z) {
+        if (!inCanyon(x, z)) {
+            return null;
+        }
+        return y >= 0 ? Cell.AIR : y == -1 ? Cell.SAND_TOP : Cell.STRATA;
+    }
+
+    /** The cliffs: a terrace round the arena, then walls up to the plateau. */
+    private static Cell rock(int x, int y, int z) {
         double r = radius(x, z);
         int top;
         // North of the facade the west terrace goes on as a gallery in the rock, to the stair into the hall.
@@ -388,12 +381,6 @@ public final class SunTempleShape {
             double back = Math.max(Math.abs(x) - 27, r - 28);
             if (z > FACADE_Z && back < 6) {
                 top = Math.min(top, TERRACE + 16 + (int) (back * 3));
-            }
-            int edge = Math.min(Math.min(x - MIN_X, MAX_X - x), Math.min(z - MIN_Z, MAX_Z - z));
-            if (edge < BLEND) {
-                double t = edge / (double) BLEND;
-                t = t * t * (3 - 2 * t);
-                top = (int) Math.round(natural + (top - natural) * t);
             }
         }
         if (y >= top) {

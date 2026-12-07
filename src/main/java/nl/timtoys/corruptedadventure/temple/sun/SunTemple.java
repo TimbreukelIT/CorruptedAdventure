@@ -14,6 +14,9 @@ import nl.timtoys.corruptedadventure.temple.HeightContext;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import nl.timtoys.corruptedadventure.temple.blend.BlendStyle;
+import nl.timtoys.corruptedadventure.temple.blend.Footprint;
+import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 
 import java.util.Arrays;
 import java.util.List;
@@ -29,7 +32,12 @@ public final class SunTemple implements TempleDesign {
     /** Deeper than this below the floor the old terrain is never filled in. */
     private static final int FOOTING = -40;
     private static final int ARENA_TOP = 30;
-    private static final int SAMPLE = 8;
+    /** The shared blend's slope: this wide at least, at most, with ledges of this height. */
+    private static final int SKIRT = 20;
+    private static final int SKIRT_MAX = 36;
+    private static final int LEDGE = 5;
+    /** The slope, plus the third beyond it where rubble still falls. */
+    private static final int REACH = SKIRT_MAX * 4 / 3;
 
     private final TempleLayout layout = layoutOf();
 
@@ -49,15 +57,26 @@ public final class SunTemple implements TempleDesign {
                 new TempleLayout.Gate(new BoundingBox(-half, 0, -20, half, top, -20), bars),
                 new TempleLayout.Gate(new BoundingBox(-half, 0, -21, half, top, -21), sand));
         return new TempleLayout(
-                new BoundingBox(-SunTempleShape.MAX_X, FOOTING, -SunTempleShape.MAX_Z,
-                        -SunTempleShape.MIN_X, SunTempleShape.CLEAR_TOP, -SunTempleShape.MIN_Z),
+                new BoundingBox(-SunTempleShape.MAX_X - REACH, FOOTING, -SunTempleShape.MAX_Z - REACH,
+                        -SunTempleShape.MIN_X + REACH, SunTempleShape.CLEAR_TOP, -SunTempleShape.MIN_Z + REACH),
                 new BoundingBox(-19, -1, -19, 19, ARENA_TOP, 19),
                 BlockPos.ZERO,
                 pedestals,
                 gates,
                 List.of(new BoundingBox(-19, -1, -19, 19, 12, 19)),
-                List.of(),
+                // The temple itself; the slopes round it are ordinary land.
+                List.of(core()),
                 new BlockPos(0, 0, -36));
+    }
+
+    private static BoundingBox core() {
+        return new BoundingBox(-SunTempleShape.MAX_X, FOOTING, -SunTempleShape.MAX_Z,
+                -SunTempleShape.MIN_X, SunTempleShape.CLEAR_TOP, -SunTempleShape.MIN_Z);
+    }
+
+    @Override
+    public BoundingBox treeClearance() {
+        return core();
     }
 
     @Override
@@ -78,19 +97,37 @@ public final class SunTemple implements TempleDesign {
 
     @Override
     public void build(TempleCanvas canvas) {
+        blend(canvas).apply();
         canvas.columns((x, z) -> column(canvas, x, z));
         for (BlockPos pedestal : layout.pedestals()) {
             canvas.set(pedestal.getX(), pedestal.getY(), pedestal.getZ(), ModWardens.SEAL_PEDESTAL.get().defaultBlockState());
         }
     }
 
+    /** The mesa round the temple runs down into the old land; out of the canyon's mouth the way stays low. */
+    private static TempleBlend blend(TempleCanvas canvas) {
+        Footprint footprint = Footprint.box(-SunTempleShape.MAX_X, -SunTempleShape.MAX_Z,
+                -SunTempleShape.MIN_X, -SunTempleShape.MIN_Z);
+        TempleBlend.Edge edge = (x, z) -> SunTempleShape.inCanyon(-x, -z) ? 0 : SunTempleShape.PLATEAU;
+        BlendStyle style = BlendStyle.of(
+                        List.of(ModBlocks.RED_CANYON_STONE.get().defaultBlockState(),
+                                ModBlocks.ORANGE_CANYON_STONE.get().defaultBlockState()),
+                        List.of(ModBlocks.SCORCHED_SANDSTONE.get().defaultBlockState(),
+                                ModBlocks.SCORCHED_SANDSTONE_SLAB.get().defaultBlockState()))
+                .slope(SKIRT, SKIRT_MAX, LEDGE)
+                .limits(SunTempleShape.PLATEAU + 12, 2)
+                .growth(List.of(Blocks.DEAD_BUSH.defaultBlockState()), null, 0.06F)
+                .rubbleDensity(0.2F);
+        return new TempleBlend(canvas, footprint, edge, style)
+                .open((x, z) -> SunTempleShape.inCanyon(-x, -z) ? 0.0 : 1.0);
+    }
+
     private static void column(TempleCanvas canvas, int x, int z) {
         if (!SunTempleShape.inFootprint(-x, -z)) {
             return;
         }
-        int natural = natural(canvas, x, z);
         for (int y = Math.max(canvas.minY(), SunTempleShape.MIN_Y); y <= canvas.maxY(); y++) {
-            SunTempleShape.Cell cell = SunTempleShape.at(-x, y, -z, natural);
+            SunTempleShape.Cell cell = SunTempleShape.at(-x, y, -z);
             if (cell == SunTempleShape.Cell.KEEP) {
                 continue;
             }
@@ -117,20 +154,6 @@ public final class SunTemple implements TempleDesign {
             }
             canvas.set(x, y, z, strata(canvas, x, y, z));
         }
-    }
-
-    /**
-     * The old terrain's height, sampled on a grid and interpolated: asking the generator costs a whole noise column, far
-     * too much for every column of a temple this size (it stalled the server for over a minute).
-     */
-    private static int natural(TempleCanvas canvas, int x, int z) {
-        int x0 = Math.floorDiv(x, SAMPLE) * SAMPLE;
-        int z0 = Math.floorDiv(z, SAMPLE) * SAMPLE;
-        double tx = (x - x0) / (double) SAMPLE;
-        double tz = (z - z0) / (double) SAMPLE;
-        double north = canvas.surface(x0, z0) * (1 - tx) + canvas.surface(x0 + SAMPLE, z0) * tx;
-        double south = canvas.surface(x0, z0 + SAMPLE) * (1 - tx) + canvas.surface(x0 + SAMPLE, z0 + SAMPLE) * tx;
-        return (int) Math.round(north * (1 - tz) + south * tz);
     }
 
     private static BlockState state(TempleCanvas canvas, SunTempleShape.Cell cell, int x, int y, int z) {
