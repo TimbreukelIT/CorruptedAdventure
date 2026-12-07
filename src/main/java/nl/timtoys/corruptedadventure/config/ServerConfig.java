@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.config;
 
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenConfig;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.config.ModConfigEvent;
@@ -111,6 +112,7 @@ public final class ServerConfig {
         builder.pop();
         WEAKNESS_ITEMS = new WeaknessItemsConfig(builder);
         WARDENS = new WardensConfig(builder);
+        SunWardenConfig.define(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

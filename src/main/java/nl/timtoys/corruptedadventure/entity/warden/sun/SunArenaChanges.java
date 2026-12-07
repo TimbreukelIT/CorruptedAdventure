@@ -1,0 +1,268 @@
+package nl.timtoys.corruptedadventure.entity.warden.sun;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape;
+import org.joml.Vector3f;
+
+/**
+ * What the arena does in the Sun Warden's fight, with real blocks (the warden's arena restores them): four pillars
+ * collapse, dunes slide over the floor, a seal pedestal's dew wave sweeps them away, and in phase 3 the storm wall
+ * closes in. Server only.
+ */
+final class SunArenaChanges {
+    private static final int DUNE_PERIOD = 5;
+    private static final int COLLAPSE_WARNING = 50;
+    private static final int FLOOR = 15;
+    private static final DustParticleOptions DEW = new DustParticleOptions(new Vector3f(0.55F, 0.85F, 0.95F), 2.5F);
+
+    private final SunWarden warden;
+    private int duneTicks;
+    private double shift;
+    private int calm;
+    private int collapse = -1;
+    private int stormTicks;
+    /** Bit i: pedestal i has spent its dew wave. */
+    private int spent;
+    private int waveTicks = -1;
+    private Vec3 waveFrom = Vec3.ZERO;
+
+    SunArenaChanges(SunWarden warden) {
+        this.warden = warden;
+    }
+
+    void reset() {
+        duneTicks = 0;
+        shift = 0.0;
+        calm = 0;
+        collapse = -1;
+        stormTicks = 0;
+        spent = 0;
+        waveTicks = -1;
+    }
+
+    void startPhase(ServerLevel level, int phase) {
+        if (phase == 2) {
+            collapse = 0;
+        } else if (phase == 3) {
+            clearDunes(level, Double.MAX_VALUE, warden.arenaCenter());
+            stormTicks = 0;
+        }
+    }
+
+    void tick(ServerLevel level) {
+        if (collapse >= 0) {
+            tickCollapse(level);
+        }
+        if (calm > 0) {
+            calm--;
+        }
+        if (waveTicks >= 0) {
+            tickWave(level);
+        }
+        if (warden.phase() == 2) {
+            tickDunes(level);
+        } else if (warden.phase() >= 3) {
+            tickStorm(level);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ dunes
+
+    private void tickDunes(ServerLevel level) {
+        if (calm > 0) {
+            return;
+        }
+        Block dune = SunWardenContent.DUNE_SAND.get();
+        if (++duneTicks % DUNE_PERIOD == 0) {
+            shift += SunWardenConfig.DUNE_SPEED.get() * DUNE_PERIOD / 20.0;
+            for (int x = -FLOOR; x <= FLOOR; x++) {
+                for (int z = -FLOOR; z <= FLOOR; z++) {
+                    layDune(level, x, z, dune);
+                }
+            }
+        }
+        for (ServerPlayer player : warden.fighters()) {
+            BlockState at = level.getBlockState(player.blockPosition());
+            // Deep in a crest the sand holds you.
+            if (at.is(dune) && at.getValue(SnowLayerBlock.LAYERS) >= 3) {
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 1, false, false, true));
+            }
+        }
+    }
+
+    private void layDune(ServerLevel level, int x, int z, Block dune) {
+        if (!SunTempleShape.isFloor(x, z) || SunTempleShape.isPillar(x, z) || nearSocket(x, z)) {
+            return;
+        }
+        BlockPos pos = warden.arenaBlock(x, 0, z);
+        BlockState current = level.getBlockState(pos);
+        if (!current.isAir() && !current.is(dune)) {
+            return;
+        }
+        int layers = SunDunes.layers(x, z, shift);
+        BlockState wanted = layers == 0 ? Blocks.AIR.defaultBlockState()
+                : dune.defaultBlockState().setValue(SnowLayerBlock.LAYERS, layers);
+        if (current != wanted) {
+            level.setBlock(pos, wanted, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    private static boolean nearSocket(int x, int z) {
+        for (int[] socket : SunTempleShape.sockets()) {
+            if (Math.abs(x - socket[0]) <= 1 && Math.abs(z - socket[1]) <= 1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void clearDunes(ServerLevel level, double radius, Vec3 from) {
+        Block dune = SunWardenContent.DUNE_SAND.get();
+        for (int x = -FLOOR; x <= FLOOR; x++) {
+            for (int z = -FLOOR; z <= FLOOR; z++) {
+                BlockPos pos = warden.arenaBlock(x, 0, z);
+                double dx = pos.getX() + 0.5 - from.x;
+                double dz = pos.getZ() + 0.5 - from.z;
+                if (dx * dx + dz * dz <= radius * radius && level.getBlockState(pos).is(dune)) {
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ dew wave
+
+    /** Whether pedestal {@code index} still had its wave; once per pedestal per fight. */
+    boolean useDew(ServerLevel level, BlockPos pedestal, int index) {
+        if (warden.phase() < 2 || (spent & 1 << index) != 0) {
+            return false;
+        }
+        spent |= 1 << index;
+        calm = SunWardenConfig.DEW_CALM_TICKS.get();
+        waveTicks = 0;
+        waveFrom = Vec3.atBottomCenterOf(pedestal).add(0.0, 1.0, 0.0);
+        level.playSound(null, pedestal, SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 3.0F, 0.6F);
+        level.playSound(null, pedestal, SoundEvents.GENERIC_SPLASH, SoundSource.BLOCKS, 2.0F, 0.7F);
+        warden.stun(SunWardenConfig.DEW_STUN_TICKS.get());
+        return true;
+    }
+
+    private void tickWave(ServerLevel level) {
+        waveTicks++;
+        double radius = waveTicks * 1.6;
+        clearDunes(level, radius, waveFrom);
+        Vec3 center = warden.arenaCenter();
+        int points = (int) (radius * 3) + 8;
+        for (int i = 0; i < points; i++) {
+            double angle = i * Math.PI * 2 / points;
+            double x = waveFrom.x + Math.cos(angle) * radius;
+            double z = waveFrom.z + Math.sin(angle) * radius;
+            if (center.distanceToSqr(x, center.y, z) < 19.0 * 19.0) {
+                level.sendParticles(DEW, x, waveFrom.y, z, 1, 0.1, 0.4, 0.1, 0.0);
+            }
+        }
+        if (radius > 32.0) {
+            waveTicks = -1;
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ pillars
+
+    private void tickCollapse(ServerLevel level) {
+        int t = collapse++;
+        for (int index : SunTempleShape.fallingPillars()) {
+            int[] corner = SunTempleShape.pillars()[index];
+            Vec3 middle = pillarMiddle(corner);
+            if (t < COLLAPSE_WARNING) {
+                warnCollapse(level, middle, t);
+            } else {
+                // One course per tick from the top; the lowest stays as a broken stump.
+                int y = SunTempleShape.PILLAR_HEIGHT - 1 - (t - COLLAPSE_WARNING);
+                if (y >= 1) {
+                    breakCourse(level, corner, y);
+                }
+                if (y == 1) {
+                    level.playSound(null, BlockPos.containing(middle), SoundEvents.GENERIC_EXPLODE.value(),
+                            SoundSource.BLOCKS, 1.5F, 0.6F);
+                    crush(middle);
+                }
+            }
+        }
+        if (t >= COLLAPSE_WARNING + SunTempleShape.PILLAR_HEIGHT) {
+            collapse = -1;
+        }
+    }
+
+    private static void warnCollapse(ServerLevel level, Vec3 middle, int t) {
+        if (t % 5 == 0) {
+            BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
+            level.sendParticles(dust, middle.x, middle.y + SunTempleShape.PILLAR_HEIGHT, middle.z, 12, 1.0, 0.2, 1.0, 0.0);
+        }
+        if (t % 20 == 0) {
+            level.playSound(null, BlockPos.containing(middle), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 2.0F, 0.5F);
+        }
+    }
+
+    private void breakCourse(ServerLevel level, int[] corner, int y) {
+        for (int dx = 0; dx < 2; dx++) {
+            for (int dz = 0; dz < 2; dz++) {
+                BlockPos pos = warden.arenaBlock(corner[0] + dx, y, corner[1] + dz);
+                BlockState state = level.getBlockState(pos);
+                if (!state.isAir()) {
+                    level.levelEvent(2001, pos, Block.getId(state));
+                    level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+
+    private Vec3 pillarMiddle(int[] corner) {
+        Vec3 a = Vec3.atBottomCenterOf(warden.arenaBlock(corner[0], 0, corner[1]));
+        Vec3 b = Vec3.atBottomCenterOf(warden.arenaBlock(corner[0] + 1, 0, corner[1] + 1));
+        return a.add(b).scale(0.5);
+    }
+
+    private void crush(Vec3 middle) {
+        for (ServerPlayer player : warden.fighters()) {
+            if (player.position().distanceToSqr(middle) < 3.5 * 3.5) {
+                player.hurt(warden.damageSources().mobAttack(warden), SunWardenConfig.SPIKE_DAMAGE.get().floatValue());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ storm
+
+    private void tickStorm(ServerLevel level) {
+        double start = SunWardenConfig.STORM_START_RADIUS.get();
+        double end = Math.min(start, SunWardenConfig.STORM_END_RADIUS.get());
+        double t = Math.min(1.0, stormTicks / (SunWardenConfig.STORM_CLOSE_SECONDS.get() * 20.0));
+        double radius = start + (end - start) * t;
+        warden.setStormRadius((float) radius);
+        if (++stormTicks % 20 != 0) {
+            return;
+        }
+        Vec3 center = warden.arenaCenter();
+        for (ServerPlayer player : warden.fighters()) {
+            double dx = player.getX() - center.x;
+            double dz = player.getZ() - center.z;
+            if (dx * dx + dz * dz > radius * radius) {
+                player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0, false, false, true));
+                player.hurt(warden.damageSources().mobAttack(warden), SunWardenConfig.STORM_DAMAGE.get().floatValue());
+            }
+        }
+    }
+}
