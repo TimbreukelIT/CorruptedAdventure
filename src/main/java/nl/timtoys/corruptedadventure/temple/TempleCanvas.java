@@ -1,0 +1,148 @@
+package nl.timtoys.corruptedadventure.temple;
+
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * What a temple generator draws on, in local coordinates: writes outside the clip (the chunk being generated) are
+ * dropped, block states turn with the site. Blocks are set without neighbour updates, so what is written stays: give
+ * panes, walls and stairs their connections yourself.
+ */
+public final class TempleCanvas {
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    private final WorldGenLevel level;
+    private final WardenSite site;
+    private final HeightContext heights;
+    private final long seed;
+    @Nullable
+    private final BoundingBox clip;
+    private final BoundingBox localClip;
+    private final Long2IntOpenHashMap surface = new Long2IntOpenHashMap();
+
+    /**
+     * @param clip world box that may be written (a chunk during worldgen, the whole temple from the command)
+     */
+    public TempleCanvas(WorldGenLevel level, WardenSite site, TempleLayout layout, BoundingBox clip,
+                        ChunkGenerator generator, RandomState random) {
+        this.level = level;
+        this.site = site;
+        this.seed = level.getSeed();
+        this.heights = new HeightContext(new SiteSpot(site.origin().getX(), site.origin().getZ(), site.facing()),
+                generator, random, level);
+        BoundingBox bounds = site.world(layout.bounds());
+        int minY = Math.max(Math.max(clip.minY(), bounds.minY()), level.getMinBuildHeight());
+        int maxY = Math.min(Math.min(clip.maxY(), bounds.maxY()), level.getMaxBuildHeight() - 1);
+        if (clip.intersects(bounds) && minY <= maxY) {
+            this.clip = new BoundingBox(Math.max(clip.minX(), bounds.minX()), minY, Math.max(clip.minZ(), bounds.minZ()),
+                    Math.min(clip.maxX(), bounds.maxX()), maxY, Math.min(clip.maxZ(), bounds.maxZ()));
+            this.localClip = site.local(this.clip);
+        } else {
+            this.clip = null;
+            this.localClip = new BoundingBox(BlockPos.ZERO);
+        }
+    }
+
+    /** One local column. */
+    @FunctionalInterface
+    public interface Column {
+        void accept(int x, int z);
+    }
+
+    /** Every local column that may be written now. */
+    public void columns(Column column) {
+        if (clip == null) {
+            return;
+        }
+        for (int x = localClip.minX(); x <= localClip.maxX(); x++) {
+            for (int z = localClip.minZ(); z <= localClip.maxZ(); z++) {
+                column.accept(x, z);
+            }
+        }
+    }
+
+    /** The lowest local y that may be written now. */
+    public int minY() {
+        return localClip.minY();
+    }
+
+    public int maxY() {
+        return localClip.maxY();
+    }
+
+    public void set(int x, int y, int z, BlockState state) {
+        BlockPos pos = at(x, y, z);
+        if (pos != null) {
+            level.setBlock(pos, state.rotate(level, pos, site.rotation()), FLAGS);
+        }
+    }
+
+    public void air(int x, int y, int z) {
+        set(x, y, z, Blocks.AIR.defaultBlockState());
+    }
+
+    /** The block there now, as the world has it (not turned back); air outside the clip. */
+    public BlockState get(int x, int y, int z) {
+        BlockPos pos = at(x, y, z);
+        return pos == null ? Blocks.AIR.defaultBlockState() : level.getBlockState(pos);
+    }
+
+    /** Fills an inclusive local box. */
+    public void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
+        if (clip == null) {
+            return;
+        }
+        for (int x = Math.max(Math.min(x0, x1), localClip.minX()); x <= Math.min(Math.max(x0, x1), localClip.maxX()); x++) {
+            for (int z = Math.max(Math.min(z0, z1), localClip.minZ()); z <= Math.min(Math.max(z0, z1), localClip.maxZ()); z++) {
+                for (int y = Math.max(Math.min(y0, y1), localClip.minY()); y <= Math.min(Math.max(y0, y1), localClip.maxY()); y++) {
+                    set(x, y, z, state);
+                }
+            }
+        }
+    }
+
+    /** The natural surface of a local column as a local y (the first free one), before anything was built. */
+    public int surface(int x, int z) {
+        BlockPos world = site.world(x, 0, z);
+        long key = ChunkPos.asLong(world.getX(), world.getZ());
+        if (!surface.containsKey(key)) {
+            surface.put(key, heights.surface(world.getX(), world.getZ()) - site.origin().getY());
+        }
+        return surface.get(key);
+    }
+
+    /** A random of this position of this temple: the same in every call and every chunk. */
+    public RandomSource random(int x, int y, int z) {
+        BlockPos world = site.world(x, y, z);
+        return new XoroshiroRandomSource(Mth.getSeed(world.getX(), world.getY(), world.getZ()) ^ seed);
+    }
+
+    public long seed() {
+        return seed;
+    }
+
+    public WardenSite site() {
+        return site;
+    }
+
+    @Nullable
+    private BlockPos at(int x, int y, int z) {
+        if (clip == null) {
+            return null;
+        }
+        BlockPos world = site.world(x, y, z);
+        return clip.isInside(world) ? world : null;
+    }
+}

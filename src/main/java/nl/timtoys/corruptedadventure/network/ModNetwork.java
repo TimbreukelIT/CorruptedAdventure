@@ -50,5 +50,8 @@ public final class ModNetwork {
         // Phase 4 step 2 (A5): the standstill round The Unfinished's arrival.
         registrar.playToClient(UnfinishedStandstillPayload.TYPE, UnfinishedStandstillPayload.STREAM_CODEC,
                 ClientboundHandlers.forward(UnfinishedStandstillPayload.TYPE));
+        // Phase 4: a seal warden's arena, for its fog and effects.
+        registrar.playToClient(WardenArenaPayload.TYPE, WardenArenaPayload.STREAM_CODEC,
+                ClientboundHandlers.forward(WardenArenaPayload.TYPE));
     }
 }
