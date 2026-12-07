@@ -277,7 +277,7 @@ public final class SunTempleShape {
         if (r > FLOOR_RADIUS - 5 && noise(x, z, 5.0, 5) > 0.72 - (r - FLOOR_RADIUS + 5) * 0.03) {
             return Cell.SAND_TOP;
         }
-        if (z > 5 && Math.abs(x - 4 - 5.0 * noise(z, 0, 4.0, 6)) < 0.7 && hash(x, z, 7) > 0.25) {
+        if (z > 5 && Math.abs(x - 4 - 5.0 * noise(z, 0, 4.0, 6)) < 0.5 && hash(x, z, 7) > 0.4) {
             return Cell.VEIN;
         }
         if (r < 0.5) {
@@ -635,16 +635,24 @@ public final class SunTempleShape {
         // The colonnade along the inner edge: posts of unequal height, the lintel only where it survived.
         if (r <= ARENA_RADIUS + 2.0) {
             long post = Math.round(arc / 8.0);
-            int height = 2 + (int) (hash((int) post, 0, 21) * 5);
             if (Math.abs(arc - post * 8.0) <= 1.0) {
-                if (y < TERRACE + height) {
+                if (y < TERRACE + postHeight(post)) {
                     return y == TERRACE || y == TERRACE + 5 ? Cell.CHISELED : Cell.PILLAR;
                 }
-            } else if (y == TERRACE + 6 && hash((int) Math.floor(arc / 8.0), 1, 21) > 0.45) {
-                return Cell.CUT;
+            } else if (y == TERRACE + 6) {
+                // A lintel only between two posts that still stand to their full height.
+                long left = (long) Math.floor(arc / 8.0);
+                if (postHeight(left) == 6 && postHeight(left + 1) == 6) {
+                    return Cell.CUT;
+                }
             }
         }
         return Cell.AIR;
+    }
+
+    private static int postHeight(long post) {
+        double h = hash((int) post, 0, 21);
+        return h > 0.4 ? 6 : 2 + (int) (h * 10);
     }
 
     /** The massif's standing height: high round the arena, in eroded ledges down to its ragged rim. */
