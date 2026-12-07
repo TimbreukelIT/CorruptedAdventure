@@ -19,7 +19,7 @@ final class VeilSiteFinder {
     private static final int SAMPLES = 2;
     private static final int SPACING = 34;
     /** The bed lies this far under the land, so the land has to stand clear of the sea. */
-    private static final int CLEAR_OF_SEA = 11;
+    private static final int CLEAR_OF_SEA = VeilCloisterLayout.SUNK + 2;
     /** A spread of heights this small is level enough to stop looking. */
     private static final int GOOD_ENOUGH = 10;
     private static final int WET = 200;

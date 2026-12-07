@@ -8,28 +8,47 @@ import nl.timtoys.corruptedadventure.temple.blend.Footprint;
 import static nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout.*;
 
 /**
- * The floor of the dry gully the Veil Cloister lies half sunk in, an old river bed of uneven width, and the earth that
- * has slid against its walls. The banks from the bed up to the land are {@code TempleBlend}'s. Pure functions of the
- * local column.
+ * The floor of the dry gully the Veil Cloister lies half sunk in: an old river bed that winds in from far off, drops to
+ * the temple, opens round it and climbs out again, and the earth that has slid against the walls. The banks from the bed
+ * up to the land are {@code TempleBlend}'s. Pure functions of the local column.
  */
 public final class VeilGully {
-    /** The bed reaches about this far round the building. */
-    private static final int BED_X = WALL + 7;
-    private static final int BED_Z = WALL + 11;
-    /** Past its ends the bed climbs out over a much longer way than its banks do. */
-    private static final double END_STRETCH = 0.55;
+    /** The flat bed ends here and the way up begins. */
+    private static final int FLAT = WALL + 10;
+    private static final double RAMP = 0.3;
+    /** Where the way up reaches the land. */
+    private static final int END = FLAT + (int) (SUNK / RAMP);
 
     private VeilGully() {
     }
 
-    /** The bed: its width wanders along the gully, each bank on its own. */
+    /** The middle of the bed: straight past the temple, then winding. */
+    private static double middle(int z) {
+        double free = Math.clamp((Math.abs(z) - FLAT) / 16.0, 0.0, 1.0);
+        return free * ((smooth(z, 501, 23) - 0.5) * 36.0 + (smooth(z, 77, 9) - 0.5) * 8.0);
+    }
+
+    /** The bed: wide and ragged round the temple, each bank on its own, narrow in the ravine beyond. */
     public static Footprint bed() {
         return (x, z) -> {
-            int side = x < 0 ? 0 : 1;
-            double width = BED_X + (smooth(z, side * 97, 17) - 0.5) * 11.0 + (smooth(z, side * 31, 6) - 0.5) * 3.0;
-            double end = BED_Z + (smooth(x, 211, 11) - 0.5) * 12.0;
-            return Math.hypot(Math.max(0.0, Math.abs(x) - width), Math.max(0.0, Math.abs(z) - end) * END_STRETCH);
+            double middle = middle(z);
+            int side = x < middle ? 0 : 1;
+            double open = WALL + 3 + (smooth(z, side * 97, 13) - 0.5) * 12.0 + (smooth(z, side * 31, 5) - 0.5) * 5.0;
+            double narrow = 5.5 + (smooth(z, side * 53, 11) - 0.5) * 6.0;
+            double pinch = Math.clamp((Math.abs(z) - WALL + 6) / 18.0, 0.0, 1.0);
+            double width = open + (narrow - open) * pinch;
+            return Math.hypot(Math.max(0.0, Math.abs(x - middle) - width), Math.max(0, Math.abs(z) - END));
         };
+    }
+
+    /** The path down the middle of the bed. */
+    public static Footprint way() {
+        return (x, z) -> Math.abs(x - middle(z)) - 3.0;
+    }
+
+    /** The height of the bed floor (first free y) at this distance along the gully. */
+    public static int height(int z) {
+        return (int) Math.clamp(Math.round((Math.abs(z) - FLAT) * RAMP), 0L, SUNK);
     }
 
     /**

@@ -40,6 +40,8 @@ public final class VeilCloisterLayout {
     /** How far the temple reaches from its centre with its gully (see {@link VeilGully}). */
     public static final int REACH_X = WALL + 55;
     public static final int REACH_Z = WALL + 88;
+    /** How far the courtyard lies under the land around it. */
+    public static final int SUNK = 14;
     /** The lowest and highest y the building itself touches. */
     public static final int MIN_Y = BED - 14;
     public static final int MAX_Y = TOWER_TOP + 9;

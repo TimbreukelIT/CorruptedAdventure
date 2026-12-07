@@ -30,10 +30,8 @@ import static nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout.*;
  * other to ring 2, as on the plate.
  */
 public final class VeilCloisterDesign implements TempleDesign {
-    /** How far the courtyard lies under the land around it. */
-    private static final int SUNK = 9;
     private static final int LOWEST_ORIGIN = 40;
-    private static final int PROTECT_X = WALL + 4;
+    private static final int PROTECT_X = WALL + 12;
     private static final int PROTECT_Z = WALL + 10;
     /** Where the banks of the gully stand: sampled for the height, and kept free of trees. */
     private static final int BANK = WALL + 18;
@@ -70,7 +68,7 @@ public final class VeilCloisterDesign implements TempleDesign {
 
     @Override
     public BoundingBox treeClearance() {
-        return new BoundingBox(-BANK, 0, -BANK - 6, BANK, 0, BANK + 6);
+        return new BoundingBox(-BANK, 0, -REACH_Z + 20, BANK, 0, REACH_Z - 20);
     }
 
     @Override
@@ -95,10 +93,13 @@ public final class VeilCloisterDesign implements TempleDesign {
 
     @Override
     public void build(TempleCanvas canvas) {
-        Footprint own = VeilGully.bed().or(Footprint.box(-PROTECT_X, -PROTECT_Z, PROTECT_X, PROTECT_Z));
-        TempleBlend blend = new TempleBlend(canvas, own, TempleBlend.Edge.level(0), style())
+        // Never a square of its own: the bed, the walls and what stands against them.
+        Footprint own = VeilGully.bed().or(Footprint.box(-WALL - 1, -WALL - 1, WALL + 1, WALL + 1))
+                .or(Footprint.box(-6, -PROTECT_Z, 6, PROTECT_Z))
+                .or(VeilOutworks.footprint());
+        TempleBlend blend = new TempleBlend(canvas, own, (x, z) -> VeilGully.height(z), style())
                 // The way in along the bed, at both gates.
-                .open(Footprint.box(-4, -REACH_Z, 4, REACH_Z));
+                .open(VeilGully.way());
         blend.apply();
         canvas.columns((x, z) -> {
             if (own.distance(x, z) <= 0.0) {
@@ -123,26 +124,29 @@ public final class VeilCloisterDesign implements TempleDesign {
                                 Blocks.ANDESITE.defaultBlockState()),
                         List.of(Blocks.COBBLESTONE.defaultBlockState(), Blocks.COBBLESTONE_SLAB.defaultBlockState(),
                                 Blocks.STONE_BRICK_STAIRS.defaultBlockState(), Blocks.CRACKED_STONE_BRICKS.defaultBlockState()))
-                .slope(14, 30, 3)
+                .slope(12, 30, 4)
                 .growth(List.of(Blocks.DEAD_BUSH.defaultBlockState()), ModBlocks.DEAD_LOG.get().defaultBlockState(), 0.1F)
                 .rubbleDensity(0.25F);
     }
 
     /** One column of the gully floor, with nothing of the land left above it. */
     private static void bed(TempleCanvas canvas, TempleBlend blend, int x, int z) {
-        blend.clearAbove(x, z, 0);
-        canvas.fill(x, -4, z, x, -2, z, Blocks.COARSE_DIRT.defaultBlockState());
+        // Where the land is lower than the way up, the way follows the land.
+        int floor = Math.min(VeilGully.height(z), Math.max(0, canvas.ground(x, z)));
+        blend.clearAbove(x, z, floor);
+        canvas.fill(x, -4, z, x, floor - 2, z, Blocks.COARSE_DIRT.defaultBlockState());
         blend.foundation(x, z, -4, -MIN_Y - 4, Blocks.STONE.defaultBlockState());
-        canvas.set(x, -1, z, VeilGully.floor(x, z));
+        canvas.set(x, floor - 1, z, VeilGully.floor(x, z));
         // Dead snags and brush beside the building and along the way down.
-        if ((Math.abs(x) > PROTECT_X || Math.abs(z) > PROTECT_Z) && Math.abs(x) > 4 && VeilGully.slide(x, z) == 0) {
+        if ((Math.abs(x) > WALL + 5 || Math.abs(z) > PROTECT_Z) && VeilGully.way().distance(x, z) > 1.0
+                && VeilGully.slide(x, z) == 0) {
             int noise = VeilCloisterBlocks.noise(x, 7, z);
             if (noise == 0) {
                 int height = 2 + VeilCloisterBlocks.noise(x, 11, z) % 4;
-                canvas.fill(x, 0, z, x, height - 1, z, ModBlocks.DEAD_LOG.get().defaultBlockState());
+                canvas.fill(x, floor, z, x, floor + height - 1, z, ModBlocks.DEAD_LOG.get().defaultBlockState());
             } else if (noise < 5) {
-                canvas.set(x, -1, z, Blocks.COARSE_DIRT.defaultBlockState());
-                canvas.set(x, 0, z, Blocks.DEAD_BUSH.defaultBlockState());
+                canvas.set(x, floor - 1, z, Blocks.COARSE_DIRT.defaultBlockState());
+                canvas.set(x, floor, z, Blocks.DEAD_BUSH.defaultBlockState());
             }
         }
     }

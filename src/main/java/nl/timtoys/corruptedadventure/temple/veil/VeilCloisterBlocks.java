@@ -30,6 +30,16 @@ public final class VeilCloisterBlocks {
         if (y < MIN_Y || y > MAX_Y) {
             return null;
         }
+        int slide = VeilOutworks.landslide(x, z);
+        if (slide > 0 && y >= 0) {
+            if (y < slide) {
+                return VeilOutworks.earth(x, y, z, slide);
+            }
+            // The wall it came over is broken down to it.
+            if (Math.max(Math.abs(x), Math.abs(z)) == WALL && slide > TRIBUNE) {
+                return Blocks.AIR.defaultBlockState();
+            }
+        }
         BlockState tower = tower(x, y, z);
         if (tower != null) {
             return tower;
@@ -38,7 +48,8 @@ public final class VeilCloisterBlocks {
         int az = Math.abs(z);
         int ring = Math.max(ax, az);
         if (ring > WALL) {
-            return outside(x, y, z);
+            BlockState wing = VeilOutworks.wing(x, y, z);
+            return wing != null ? wing : outside(x, y, z);
         }
         if (y < 0) {
             return foundation(x, y, z);
@@ -207,18 +218,19 @@ public final class VeilCloisterBlocks {
             if (y == ROOF - 1) {
                 return masonry(x, y, z);
             }
-            return y == ROOF ? Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            return y == ROOF && bay(x, z) != Bay.OPEN ? VeilOutworks.slate(x, y, z) : Blocks.AIR.defaultBlockState();
         }
         if (y == TRIBUNE) {
             return Blocks.POLISHED_DIORITE.defaultBlockState();
         }
         // The roof climbs towards the outer wall.
-        int rise = ROOF + ring - PILLARS - 1;
-        if (y == rise) {
-            return Blocks.DEEPSLATE_TILES.defaultBlockState();
-        }
-        if (y == rise + 1) {
-            return Blocks.DEEPSLATE_TILE_SLAB.defaultBlockState();
+        Bay bay = bay(x, z);
+        int rise = ROOF + ring - PILLARS - 1 + (bay == Bay.HIGH ? 1 : 0);
+        if (y == rise || y == rise + 1 && bay == Bay.HIGH) {
+            if (bay != Bay.OPEN) {
+                return VeilOutworks.slate(x, y, z);
+            }
+            return Math.floorMod(along, 3) == 0 ? ModBlocks.DEAD_LOG.get().defaultBlockState() : Blocks.AIR.defaultBlockState();
         }
         // Soul lanterns hang in both walks, every other bay; on the upper floor they hang on chains.
         if (ring == PILLARS + 1 && Math.floorMod(along + 2, 8) == 0) {
@@ -257,7 +269,7 @@ public final class VeilCloisterBlocks {
             }
             return Blocks.AIR.defaultBlockState();
         }
-        int heap = 5 - (dx + dz) / 3 + noise(x, 9, z) % 2;
+        int heap = 3 - (dx + dz) / 4 + noise(x, 9, z) % 2;
         if (y < heap) {
             int kind = noise(x, y, z);
             return kind < 35 ? Blocks.COBBLESTONE.defaultBlockState() : kind < 60 ? Blocks.DIORITE.defaultBlockState()
@@ -340,16 +352,19 @@ public final class VeilCloisterBlocks {
         if (Math.abs(along) <= PILLARS && Math.floorMod(along, 8) == 4 && (y == 2 || y == 3 || y == 8 || y == 9 || y == 10)) {
             return bars(ax == WALL);
         }
-        // The crown of the wall has fallen in broad bites, never so low that it lets anyone in.
-        double bite = VeilGully.smooth(along, ax == WALL ? x : z * 3, 9) * 1.7 - 0.7;
-        int top = ROOF + 5 - (int) Math.round(Math.max(0.0, bite) * 5.0 + noise(along, 29, ax - az) % 2);
+        // The crown: every bay its own height, some gabled, some fallen far down, none low enough to walk in under.
+        double bite = VeilGully.smooth(along, ax == WALL ? x : z * 3, 5) - 0.5;
+        Bay bay = bay(x, z);
+        int top = switch (bay) {
+            case OPEN -> ROOF - 2;
+            case LOW -> ROOF + 2;
+            case MIDDLE -> ROOF + 4;
+            case HIGH -> ROOF + 8 - Math.abs(Math.floorMod(along + 3, BAY) - BAY / 2) * 2;
+        };
+        top = Math.max(ROOF - 3, top + (int) Math.round(bite * 4.0) + noise(along, 29, ax - az) % 2);
         if (y <= top) {
-            return y == TRIBUNE + 1 || y == ROOF + 2 ? Blocks.SMOOTH_SANDSTONE.defaultBlockState() : masonry(x, y, z);
-        }
-        if (y == top + 1 && top >= ROOF + 4) {
-            // A low parapet, broken away in long stretches.
-            return noise(along >> 2, 13, x * 31 + z * 7 >> 5) > 30 ? Blocks.STONE_BRICK_SLAB.defaultBlockState()
-                    : Blocks.AIR.defaultBlockState();
+            return y == TRIBUNE + 1 || y == ROOF + 2 && bay != Bay.LOW ? Blocks.SMOOTH_SANDSTONE.defaultBlockState()
+                    : masonry(x, y, z);
         }
         return Blocks.AIR.defaultBlockState();
     }
@@ -361,17 +376,22 @@ public final class VeilCloisterBlocks {
                 : bars.setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
     }
 
-    /** The buttresses every eighth block, deep at the foot and stepping back under the roof; they carry the rhythm. */
+    /** The buttresses every eighth block, of unequal depth and some broken off; they carry the rhythm. */
     @Nullable
     private static BlockState buttress(int x, int y, int z) {
         boolean eastWest = Math.abs(x) >= Math.abs(z);
         int along = eastWest ? z : x;
         int out = (eastWest ? Math.abs(x) : Math.abs(z)) - WALL;
-        if (out < 1 || out > 2 || y < 0 || Math.abs(along) > WALL || Math.floorMod(along, 8) != 0
-                || !eastWest && Math.abs(along) < 8) {
+        if (y < 0 || Math.abs(along) > WALL || Math.floorMod(along, 8) != 0 || !eastWest && Math.abs(along) < 8) {
             return null;
         }
-        int top = out == 1 ? ROOF + 3 : TRIBUNE;
+        int kind = noise(along, 31, (eastWest ? x : z) > 0 ? 1 : 2);
+        int depth = 1 + kind % 4;
+        if (out < 1 || out > depth) {
+            return null;
+        }
+        // Stepping back as it rises; the broken ones stop short.
+        int top = (kind > 70 ? TRIBUNE : ROOF + 3) - (out - 1) * 3;
         if (y > top) {
             return null;
         }
@@ -380,6 +400,21 @@ public final class VeilCloisterBlocks {
             return stair(in, false);
         }
         return masonry(x, y, z);
+    }
+
+    /** How a stretch of roof and wall has weathered the centuries. */
+    private enum Bay {
+        OPEN, LOW, MIDDLE, HIGH
+    }
+
+    private static final int BAY = 7;
+
+    private static Bay bay(int x, int z) {
+        boolean eastWest = Math.abs(x) >= Math.abs(z);
+        int along = eastWest ? z : x;
+        int side = eastWest ? x > 0 ? 1 : 2 : z > 0 ? 3 : 4;
+        int roll = noise(Math.floorDiv(along + 3, BAY), 37, side * 7);
+        return roll < 24 ? Bay.OPEN : roll < 48 ? Bay.LOW : roll < 76 ? Bay.MIDDLE : Bay.HIGH;
     }
 
     /** Outside the wall: buttresses, and the short forecourts before the two gates. */
@@ -476,7 +511,7 @@ public final class VeilCloisterBlocks {
     }
 
     /** The pale cloister stone, greyed and weathered, streaked in broad patches. */
-    private static BlockState masonry(int x, int y, int z) {
+    static BlockState masonry(int x, int y, int z) {
         int noise = noise(x, y, z);
         // The lower courses were quarried from the gully itself and took on its colour.
         if (y < 4 && noise(x, 19, z) % 5 + y < 4) {
