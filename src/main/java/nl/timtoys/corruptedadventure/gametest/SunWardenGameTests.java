@@ -87,18 +87,17 @@ public final class SunWardenGameTests {
                     helper.assertFalse(warden.sendDewWave(setup.arena.pedestal(0), 0), "once per pedestal");
                 })
                 .thenWaitUntil(() -> helper.assertValueEqual(setup.dunes(), 0, "dunes swept away"))
-                .thenExecute(() -> {
-                    setup.arena.reset(setup.level);
-                    helper.assertFalse(setup.block(falling[0], 3, falling[1]).isAir(), "pillar restored");
-                    setup.done(player);
-                })
+                .thenExecute(() -> setup.arena.reset(setup.level))
+                // The arena puts its blocks back a bit per tick.
+                .thenWaitUntil(() -> helper.assertFalse(setup.block(falling[0], 3, falling[1]).isAir(), "pillar restored"))
+                .thenExecute(() -> setup.done(player))
                 .thenSucceed();
     }
 
     @GameTest(template = "gametest/empty", batch = "sun_warden_storm", timeoutTicks = 3000)
     public static void inPhaseThreeTheStormClosesInAndTheHeartTakesDouble(GameTestHelper helper) {
         Setup setup = Setup.create(helper, "sun_storm");
-        ServerPlayer player = setup.player(0.5, 17.5);
+        ServerPlayer player = setup.player(0.5, 20.5);
         SunWarden warden = setup.wake();
         warden.setNoAi(true);
         float[] seen = new float[1];
@@ -111,7 +110,7 @@ public final class SunWardenGameTests {
                 .thenExecute(() -> {
                     seen[0] = warden.stormRadius();
                     helper.assertValueEqual(warden.phase(), 3, "phase");
-                    helper.assertTrue(seen[0] <= 15.0F, "storm wall: " + seen[0]);
+                    helper.assertTrue(seen[0] <= SunTempleShape.FLOOR_RADIUS, "storm wall: " + seen[0]);
                 })
                 .thenWaitUntil(() -> helper.assertTrue(warden.stormRadius() < seen[0] - 0.5F
                         && player.getHealth() < player.getMaxHealth(), "it closes in and hurts outside"))
@@ -137,7 +136,7 @@ public final class SunWardenGameTests {
         SunTemple temple = new SunTemple();
         WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT + 40, 1)), Direction.EAST);
         // Only the arena slice: the whole temple with its canyon is far larger than a test area.
-        BoundingBox slice = site.world(new BoundingBox(-22, -2, -22, 22, 8, 22));
+        BoundingBox slice = site.world(new BoundingBox(-34, -2, -34, 34, 8, 34));
         temple.build(new TempleCanvas(level, site, temple.layout(), slice,
                 level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
         for (BlockPos pedestal : temple.layout().pedestals()) {
@@ -166,7 +165,19 @@ public final class SunWardenGameTests {
             STAGE.build(new TempleCanvas(level, site, STAGE.layout(), site.world(STAGE.layout().bounds()),
                     level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.SUN, DEFINITION, site);
-            return new Setup(helper, level, arena);
+            Setup setup = new Setup(helper, level, arena);
+            // The arena reaches past the test's own chunks; without a ticket the warden there may not tick for a while.
+            setup.force(true);
+            return setup;
+        }
+
+        private void force(boolean forced) {
+            BlockPos middle = arena.site().origin();
+            for (int x = -1; x <= 1; x++) {
+                for (int z = -1; z <= 1; z++) {
+                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
+                }
+            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -200,8 +211,9 @@ public final class SunWardenGameTests {
 
         int dunes() {
             int count = 0;
-            for (int x = -15; x <= 15; x++) {
-                for (int z = -15; z <= 15; z++) {
+            int floor = (int) SunTempleShape.FLOOR_RADIUS;
+            for (int x = -floor; x <= floor; x++) {
+                for (int z = -floor; z <= floor; z++) {
                     if (block(x, 0, z).is(SunWardenContent.DUNE_SAND.get())) {
                         count++;
                     }
@@ -220,13 +232,14 @@ public final class SunWardenGameTests {
             GameTestPlayers.remove(helper, player);
             // The stage must not stay as a roof over the tests beside it.
             clear(level, arena.site().world(STAGE.layout().bounds()));
+            force(false);
         }
     }
 
     /** The arena of the temple without its walls: floor, the eight pillars and the four pedestals. */
     private static final class Stage implements TempleDesign {
         private final TempleLayout real = new SunTemple().layout();
-        private final TempleLayout layout = new TempleLayout(new BoundingBox(-20, -2, -20, 20, 12, 20),
+        private final TempleLayout layout = new TempleLayout(new BoundingBox(-26, -2, -26, 26, 16, 26),
                 real.arena(), real.statue(), real.pedestals(), List.of(), real.restore(), List.of(), real.exit());
 
         @Override
@@ -236,11 +249,12 @@ public final class SunWardenGameTests {
 
         @Override
         public void build(TempleCanvas canvas) {
-            canvas.fill(-20, 0, -20, 20, 12, 20, Blocks.AIR.defaultBlockState());
-            canvas.fill(-20, -1, -20, 20, -1, 20, Blocks.SMOOTH_STONE.defaultBlockState());
-            for (int[] pillar : SunTempleShape.pillars()) {
-                canvas.fill(-pillar[0], 0, -pillar[1], -pillar[0] - 1, SunTempleShape.PILLAR_HEIGHT - 1, -pillar[1] - 1,
-                        Blocks.SANDSTONE.defaultBlockState());
+            canvas.fill(-26, 0, -26, 26, 16, 26, Blocks.AIR.defaultBlockState());
+            canvas.fill(-26, -1, -26, 26, -1, 26, Blocks.SMOOTH_STONE.defaultBlockState());
+            for (int i = 0; i < SunTempleShape.pillars().length; i++) {
+                int[] pillar = SunTempleShape.pillars()[i];
+                canvas.fill(-pillar[0] - 1, 0, -pillar[1] - 1, -pillar[0] + 1, SunTempleShape.pillarHeight(i) - 1,
+                        -pillar[1] + 1, Blocks.SANDSTONE.defaultBlockState());
             }
             for (BlockPos pedestal : layout.pedestals()) {
                 canvas.set(pedestal.getX(), pedestal.getY(), pedestal.getZ(),

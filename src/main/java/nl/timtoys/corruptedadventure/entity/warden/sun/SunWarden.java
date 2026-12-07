@@ -24,6 +24,7 @@ import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
+import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -39,7 +40,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * <li>Phase 1: glaive sweep, a thrown sand fist that flings you back, sand spikes out of the floor.</li>
  * <li>Phase 2: dunes slide over the floor and four pillars collapse; it calls the storm (its seal heart lies bare then).
  * A touched seal pedestal sends out a dew wave that sweeps the sand away and stuns it, once per pedestal.</li>
- * <li>Phase 3: the storm wall closes from radius 15 to 8, blind and hurt outside it; the heart stays bare.</li>
+ * <li>Phase 3: the storm wall closes to about half the floor, blind and hurt outside it; the heart stays bare.</li>
  * </ul>
  * The attacks are in {@link SunAttacks}, the arena in {@link SunArenaChanges}. The client reads the synced runes, heart,
  * storm radius and arena middle and draws the storm wall's particles itself.
@@ -326,8 +327,8 @@ public final class SunWarden extends SealWarden {
     private void stormWall(BlockPos center, BlockParticleOption sand) {
         float radius = stormRadius();
         boolean closing = radius > 0.0F;
-        double wall = closing ? radius : 18.6;
-        double depth = closing ? Math.max(0.5, 18.0 - radius) : 0.8;
+        double wall = closing ? radius : SunTempleShape.ARENA_RADIUS - 0.8;
+        double depth = closing ? Math.max(0.5, SunTempleShape.ARENA_RADIUS - 1.4 - radius) : 0.8;
         int count = closing ? 70 : 14;
         for (int i = 0; i < count; i++) {
             double angle = random.nextDouble() * Math.PI * 2;

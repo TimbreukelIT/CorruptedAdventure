@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
+import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +31,7 @@ import java.util.List;
 final class SunAttacks {
     private static final double ORB_SPEED = 1.15;
     private static final int SPIKE_STAY = 30;
+    private static final double GUST_RADIUS = SunTempleShape.FLOOR_RADIUS * 0.9;
 
     private final SunWarden warden;
     private final List<Orb> orbs = new ArrayList<>();
@@ -198,9 +200,9 @@ final class SunAttacks {
         for (ServerPlayer player : prey(level)) {
             spikeSpots.add(new Vec3(player.getBlockX() + 0.5, center.y, player.getBlockZ() + 0.5));
         }
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 12; i++) {
             double angle = warden.getRandom().nextDouble() * Math.PI * 2;
-            double radius = 4.0 + warden.getRandom().nextDouble() * 9.0;
+            double radius = 4.0 + warden.getRandom().nextDouble() * (SunTempleShape.FLOOR_RADIUS - 6.0);
             spikeSpots.add(new Vec3(Math.floor(center.x + Math.cos(angle) * radius) + 0.5, center.y,
                     Math.floor(center.z + Math.sin(angle) * radius) + 0.5));
         }
@@ -264,7 +266,7 @@ final class SunAttacks {
         sand(level, warden.position().add(0.0, 2.0, 0.0), 200, 9.0);
         for (ServerPlayer player : prey(level)) {
             Vec3 to = player.position().subtract(warden.position());
-            if (to.x * to.x + to.z * to.z <= 14.0 * 14.0) {
+            if (to.x * to.x + to.z * to.z <= GUST_RADIUS * GUST_RADIUS) {
                 shove(player, to, 1.2, 0.35);
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 40, 0), warden);
             }

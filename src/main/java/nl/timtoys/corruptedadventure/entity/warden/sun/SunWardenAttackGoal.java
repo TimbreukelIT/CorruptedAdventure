@@ -12,8 +12,9 @@ final class SunWardenAttackGoal extends Goal {
     private final SunWarden warden;
     private SunAttack attack;
     private int ticks;
-    private int pause = 30;
-    private int stormWait;
+    /** Game-time deadlines: the goal selector asks only every other tick, so counting calls would run half speed. */
+    private long nextAttack;
+    private long nextStormCall;
 
     SunWardenAttackGoal(SunWarden warden) {
         this.warden = warden;
@@ -26,10 +27,12 @@ final class SunWardenAttackGoal extends Goal {
         if (!warden.mayAttack() || warden.getTarget() == null) {
             return false;
         }
-        if (stormWait > 0) {
-            stormWait--;
+        long now = warden.level().getGameTime();
+        // Never attacked yet: a breath before the first blow.
+        if (nextAttack == 0) {
+            nextAttack = now + SunWardenConfig.ATTACK_PAUSE.get();
         }
-        return --pause <= 0;
+        return now >= nextAttack;
     }
 
     @Override
@@ -74,12 +77,13 @@ final class SunWardenAttackGoal extends Goal {
         }
         attack = null;
         int base = SunWardenConfig.ATTACK_PAUSE.get();
-        pause = warden.phase() >= 3 ? base * 2 / 3 : base;
+        nextAttack = warden.level().getGameTime() + (warden.phase() >= 3 ? base * 2 / 3 : base);
     }
 
     private SunAttack pick(LivingEntity target) {
-        if (warden.phase() >= 2 && stormWait <= 0) {
-            stormWait = SunWardenConfig.STORM_CALL_COOLDOWN.get();
+        long now = warden.level().getGameTime();
+        if (warden.phase() >= 2 && now >= nextStormCall) {
+            nextStormCall = now + SunWardenConfig.STORM_CALL_COOLDOWN.get();
             return SunAttack.STORM_CALL;
         }
         Vec3 to = target.position().subtract(warden.position());

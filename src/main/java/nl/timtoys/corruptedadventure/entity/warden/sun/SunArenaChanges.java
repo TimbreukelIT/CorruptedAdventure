@@ -26,7 +26,7 @@ import org.joml.Vector3f;
 final class SunArenaChanges {
     private static final int DUNE_PERIOD = 5;
     private static final int COLLAPSE_WARNING = 50;
-    private static final int FLOOR = 15;
+    private static final int FLOOR = (int) SunTempleShape.FLOOR_RADIUS;
     private static final DustParticleOptions DEW = new DustParticleOptions(new Vector3f(0.55F, 0.85F, 0.95F), 2.5F);
 
     private final SunWarden warden;
@@ -171,11 +171,11 @@ final class SunArenaChanges {
             double angle = i * Math.PI * 2 / points;
             double x = waveFrom.x + Math.cos(angle) * radius;
             double z = waveFrom.z + Math.sin(angle) * radius;
-            if (center.distanceToSqr(x, center.y, z) < 19.0 * 19.0) {
+            if (center.distanceToSqr(x, center.y, z) < SunTempleShape.ARENA_RADIUS * SunTempleShape.ARENA_RADIUS) {
                 level.sendParticles(DEW, x, waveFrom.y, z, 1, 0.1, 0.4, 0.1, 0.0);
             }
         }
-        if (radius > 32.0) {
+        if (radius > SunTempleShape.ARENA_RADIUS * 2) {
             waveTicks = -1;
         }
     }
@@ -184,16 +184,19 @@ final class SunArenaChanges {
 
     private void tickCollapse(ServerLevel level) {
         int t = collapse++;
+        int longest = 0;
         for (int index : SunTempleShape.fallingPillars()) {
-            int[] corner = SunTempleShape.pillars()[index];
-            Vec3 middle = pillarMiddle(corner);
+            int[] centre = SunTempleShape.pillars()[index];
+            int height = SunTempleShape.pillarHeight(index);
+            longest = Math.max(longest, height);
+            Vec3 middle = Vec3.atBottomCenterOf(warden.arenaBlock(centre[0], 0, centre[1]));
             if (t < COLLAPSE_WARNING) {
-                warnCollapse(level, middle, t);
+                warnCollapse(level, middle, height, t);
             } else {
-                // One course per tick from the top; the lowest stays as a broken stump.
-                int y = SunTempleShape.PILLAR_HEIGHT - 1 - (t - COLLAPSE_WARNING);
+                // One course per tick from the lamp down; the foot stays as a broken stump.
+                int y = height - (t - COLLAPSE_WARNING);
                 if (y >= 1) {
-                    breakCourse(level, corner, y);
+                    breakCourse(level, centre, y);
                 }
                 if (y == 1) {
                     level.playSound(null, BlockPos.containing(middle), SoundEvents.GENERIC_EXPLODE.value(),
@@ -202,25 +205,25 @@ final class SunArenaChanges {
                 }
             }
         }
-        if (t >= COLLAPSE_WARNING + SunTempleShape.PILLAR_HEIGHT) {
+        if (t >= COLLAPSE_WARNING + longest) {
             collapse = -1;
         }
     }
 
-    private static void warnCollapse(ServerLevel level, Vec3 middle, int t) {
+    private static void warnCollapse(ServerLevel level, Vec3 middle, int height, int t) {
         if (t % 5 == 0) {
             BlockParticleOption dust = new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState());
-            level.sendParticles(dust, middle.x, middle.y + SunTempleShape.PILLAR_HEIGHT, middle.z, 12, 1.0, 0.2, 1.0, 0.0);
+            level.sendParticles(dust, middle.x, middle.y + height, middle.z, 12, 1.0, 0.2, 1.0, 0.0);
         }
         if (t % 20 == 0) {
             level.playSound(null, BlockPos.containing(middle), SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 2.0F, 0.5F);
         }
     }
 
-    private void breakCourse(ServerLevel level, int[] corner, int y) {
-        for (int dx = 0; dx < 2; dx++) {
-            for (int dz = 0; dz < 2; dz++) {
-                BlockPos pos = warden.arenaBlock(corner[0] + dx, y, corner[1] + dz);
+    private void breakCourse(ServerLevel level, int[] centre, int y) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                BlockPos pos = warden.arenaBlock(centre[0] + dx, y, centre[1] + dz);
                 BlockState state = level.getBlockState(pos);
                 if (!state.isAir()) {
                     level.levelEvent(2001, pos, Block.getId(state));
@@ -228,12 +231,6 @@ final class SunArenaChanges {
                 }
             }
         }
-    }
-
-    private Vec3 pillarMiddle(int[] corner) {
-        Vec3 a = Vec3.atBottomCenterOf(warden.arenaBlock(corner[0], 0, corner[1]));
-        Vec3 b = Vec3.atBottomCenterOf(warden.arenaBlock(corner[0] + 1, 0, corner[1] + 1));
-        return a.add(b).scale(0.5);
     }
 
     private void crush(Vec3 middle) {
@@ -247,8 +244,8 @@ final class SunArenaChanges {
     // ------------------------------------------------------------------------------------------------ storm
 
     private void tickStorm(ServerLevel level) {
-        double start = SunWardenConfig.STORM_START_RADIUS.get();
-        double end = Math.min(start, SunWardenConfig.STORM_END_RADIUS.get());
+        double start = SunWardenConfig.STORM_START.get() * SunTempleShape.FLOOR_RADIUS;
+        double end = Math.min(start, SunWardenConfig.STORM_END.get() * SunTempleShape.FLOOR_RADIUS);
         double t = Math.min(1.0, stormTicks / (SunWardenConfig.STORM_CLOSE_SECONDS.get() * 20.0));
         double radius = start + (end - start) * t;
         warden.setStormRadius((float) radius);
