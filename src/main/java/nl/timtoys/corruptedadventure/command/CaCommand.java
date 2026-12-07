@@ -35,6 +35,7 @@ public final class CaCommand {
                 .then(FlatLandmarkListCommand.build())
                 .then(CastlesCommand.build())
                 .then(StudioCommand.build())
-                .then(NightmareCommand.build()));
+                .then(NightmareCommand.build())
+                .then(WardenCommand.build()));
     }
 }

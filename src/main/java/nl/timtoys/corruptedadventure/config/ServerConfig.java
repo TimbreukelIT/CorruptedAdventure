@@ -60,6 +60,8 @@ public final class ServerConfig {
     public static final UnfinishedConfig UNFINISHED;
     /** {@code [nightmares.director]}: threat, roaming, arrival and return of all five Nightmares (phase 4 steps 2 and 3). */
     public static final NightmareDirectorConfig NIGHTMARE_DIRECTOR;
+    /** {@code [wardens]}: the seal wardens and their arenas. */
+    public static final WardensConfig WARDENS;
     /** {@code [weakness_items]}: the sunstone flash and the volcanite horn (phase 4, stream I). */
     public static final WeaknessItemsConfig WEAKNESS_ITEMS;
     /** {@code [nightmares.layered]}: the ring 2 Nightmare (phase 4). */
@@ -108,6 +110,7 @@ public final class ServerConfig {
         LAYERED = new LayeredConfig(builder);
         builder.pop();
         WEAKNESS_ITEMS = new WeaknessItemsConfig(builder);
+        WARDENS = new WardensConfig(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

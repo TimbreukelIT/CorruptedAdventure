@@ -1,0 +1,4 @@
+{
+  "parent": "corruptedadventure:block/seal_pedestal",
+  "textures": { "top": "minecraft:block/sea_lantern" }
+}

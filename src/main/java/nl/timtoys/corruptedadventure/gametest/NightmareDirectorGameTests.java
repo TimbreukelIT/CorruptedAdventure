@@ -309,8 +309,9 @@ public final class NightmareDirectorGameTests {
     private static void assertStrength(GameTestHelper helper, Nightmare nightmare, NightmareConfig config, float strength) {
         double maxHealth = NightmareScaling.maxHealth(config.baseHealth.get(), config.healthPerExtraPlayer.get(),
                 nightmare.fighters().size()) * strength;
-        helper.assertTrue(Math.abs(nightmare.getMaxHealth() - maxHealth) < EPSILON,
-                "max health " + nightmare.getMaxHealth() + ", expected " + maxHealth);
+        // The virtual health: players of neighbouring tests count as fighters too and can lift it over vanilla's cap.
+        helper.assertTrue(Math.abs(nightmare.virtualMaxHealth() - maxHealth) < EPSILON,
+                "max health " + nightmare.virtualMaxHealth() + ", expected " + maxHealth);
         double damage = config.attackDamage.get() * strength;
         double actual = nightmare.getAttributeValue(Attributes.ATTACK_DAMAGE);
         helper.assertTrue(Math.abs(actual - damage) < EPSILON, "attack damage " + actual + ", expected " + damage);

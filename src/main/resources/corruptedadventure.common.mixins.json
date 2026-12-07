@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "IceBlockMeltMixin",
+    "TempleFluidMixin",
+    "TempleDispenserMixin",
+    "TempleTreeMixin",
     "WetSpongeBlockDryMixin",
     "WorldCarverLavaMixin"
   ],
