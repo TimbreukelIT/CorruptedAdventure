@@ -41,7 +41,7 @@ public final class VeilWardenGameTests {
         ServerLevel level = helper.getLevel();
         TempleDesign temple = WardenKind.VEIL.temple();
         WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
-        temple.build(new TempleCanvas(level, site, temple.layout(), site.world(temple.layout().bounds()),
+        temple.build(new TempleCanvas(level, site, temple.layout(), site.world(temple.layout().protect().get(0)),
                 level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_veil", WardenKind.VEIL, site);
         for (int i = 0; i < 4; i++) {
@@ -68,7 +68,9 @@ public final class VeilWardenGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(player.getHealth() < 1000.0F, "a blow lands"))
                 .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.5F))
                 .thenExecuteAfter(2, () -> helper.assertValueEqual(warden.phase(), 2, "phase"))
-                .thenExecuteAfter(65, () -> {
+                // Waiting on the warden itself: forced chunks do not tick it from the first game tick on.
+                .thenWaitUntil(() -> helper.assertFalse(warden.isChangingPhase(), "phase 2 settles"))
+                .thenExecute(() -> {
                     warden.stun(40);
                     warden.setVeiled(false);
                     helper.assertFalse(hit(level, player, warden, site, 0.0, 16.0), "only mist outside the light");
@@ -76,11 +78,14 @@ public final class VeilWardenGameTests {
                             VeilCloisterLayout.PEDESTAL - 3), "solid in a pedestal's light");
                     warden.setHealth(warden.getMaxHealth() * 0.25F);
                 })
-                .thenExecuteAfter(2, () -> helper.assertValueEqual(warden.phase(), 3, "phase"))
-                .thenExecuteAfter(70, () -> {
+                .thenWaitUntil(() -> helper.assertValueEqual(warden.phase(), 3, "phase"))
+                .thenWaitUntil(() -> {
                     helper.assertTrue(level.getBlockState(strip).isAir(), "the strip fell");
-                    helper.assertFalse(level.getBlockState(plinth).isAir(), "the plinth stays");
                     helper.assertTrue(level.getBlockState(pillar).isAir(), "the pillar broke");
+                    helper.assertFalse(warden.isChangingPhase(), "phase 3 settles");
+                })
+                .thenExecute(() -> {
+                    helper.assertFalse(level.getBlockState(plinth).isAir(), "the plinth stays");
                     warden.stun(40);
                     warden.invulnerableTime = 0;
                     float before = warden.getHealth();
@@ -92,7 +97,7 @@ public final class VeilWardenGameTests {
                     helper.assertTrue(core > (before - warden.getHealth()) * 1.5F, "the core takes double");
                     player.kill();
                 })
-                .thenWaitUntil(() -> helper.assertTrue(arena.isIdle(), "given up"))
+                .thenWaitUntil(() -> helper.assertTrue(arena.isIdle() && !arena.isRestoring(), "given up and restored"))
                 .thenExecuteAfter(5, () -> {
                     helper.assertFalse(level.getBlockState(strip).isAir(), "floor back");
                     helper.assertTrue(level.getBlockState(pillar).is(Blocks.QUARTZ_PILLAR), "pillar back");
