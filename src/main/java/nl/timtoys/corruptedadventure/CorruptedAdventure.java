@@ -37,6 +37,7 @@ import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.registry.ModAshsworn;
 import nl.timtoys.corruptedadventure.temple.TempleProtection;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.entity.risen.RisenAshRain;
@@ -177,6 +178,7 @@ public final class CorruptedAdventure {
         // Phase 4 seal wardens (shared base): the temples, their arenas and their protection. Each warden stream signs up
         // here: WardenKind.X.define(new WardenDefinition(...));
         ModWardens.register(modEventBus);
+        ModAshsworn.register(modEventBus);
         WardenSites.register(NeoForge.EVENT_BUS);
         WardenArenas.register(NeoForge.EVENT_BUS);
         TempleProtection.register(NeoForge.EVENT_BUS);
