@@ -1,17 +1,24 @@
 package nl.timtoys.corruptedadventure.temple;
 
 import net.minecraft.core.Direction;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.ring.RingLayout;
 import nl.timtoys.corruptedadventure.worldgen.chunk.IslandFields;
 import nl.timtoys.corruptedadventure.worldgen.densityfunction.IslandField;
 import org.jetbrains.annotations.Nullable;
 
-/** What a temple picks its place from: the world seed and the ring layout. */
+/**
+ * What a temple picks its place from: the world seed, the ring layout and the overworld's natural heights. Everything is
+ * the same for the same world, so every caller finds the same spot.
+ */
 public record SpotContext(WardenKind kind, long seed, RingLayout layout) {
     private static final long SALT = 0x5EA13A4DL;
 
@@ -56,6 +63,43 @@ public record SpotContext(WardenKind kind, long seed, RingLayout layout) {
     public SiteSpot defaultSpot() {
         int[] at = onBoundary(random().nextDouble() * Math.PI * 2.0, 0.0);
         return new SiteSpot(at[0], at[1], inward(at[0], at[1]));
+    }
+
+    /**
+     * Whether {@link #surface} and {@link #floor} answer: false only without a running server (unit tests); take the
+     * default spot then.
+     */
+    public boolean hasHeights() {
+        return overworld() != null;
+    }
+
+    /**
+     * The first free y above ground or water of the natural terrain (noise only, no features). Remembered per column,
+     * but a new column costs a whole noise column: sample some hundreds of points, not every block.
+     */
+    public int surface(int x, int z) {
+        return height(x, z, Heightmap.Types.WORLD_SURFACE_WG);
+    }
+
+    /** As {@link #surface}, the first free y above the ground under water too. */
+    public int floor(int x, int z) {
+        return height(x, z, Heightmap.Types.OCEAN_FLOOR_WG);
+    }
+
+    public int seaLevel() {
+        return overworld().getChunkSource().getGenerator().getSeaLevel();
+    }
+
+    private int height(int x, int z, Heightmap.Types type) {
+        ServerLevel level = overworld();
+        return WardenSites.sampled(type, x, z, () -> level.getChunkSource().getGenerator()
+                .getBaseHeight(x, z, type, level, level.getChunkSource().randomState()));
+    }
+
+    @Nullable
+    private static ServerLevel overworld() {
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        return server == null ? null : server.overworld();
     }
 
     /** Ring 4's terrain (the horseshoe gorges of {@code verdant_falls}), null outside a ring world. */
