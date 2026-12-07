@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.WetSpongeBlock;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
@@ -32,7 +33,7 @@ class CommonMixinsTest {
         assertEquals("nl.timtoys.corruptedadventure.mixin", config.get("package").getAsString());
         assertFalse(config.has("client"));
         assertFalse(config.has("server"));
-        assertEquals(4, config.getAsJsonArray("mixins").size());
+        assertEquals(5, config.getAsJsonArray("mixins").size());
         // The client config stays client-only.
         JsonObject client = read("/corruptedadventure.mixins.json");
         assertEquals(0, client.getAsJsonArray("mixins").size());
@@ -44,6 +45,7 @@ class CommonMixinsTest {
         assertTrue(hasHandler(WetSpongeBlock.class, "dryInTheHeat"), "WetSpongeBlockDryMixin not applied");
         assertTrue(hasHandler(WorldCarver.class, "ringLava"), "WorldCarverLavaMixin not applied");
         assertTrue(hasHandler(FlowingFluid.class, "stayOutOfTemples"), "TempleFluidMixin not applied");
+        assertTrue(hasHandler(DispenserBlock.class, "keepOutOfTemples"), "TempleDispenserMixin not applied");
     }
 
     private static boolean hasHandler(Class<?> target, String name) {

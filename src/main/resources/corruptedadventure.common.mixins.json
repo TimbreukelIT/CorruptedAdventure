@@ -6,6 +6,7 @@
   "mixins": [
     "IceBlockMeltMixin",
     "TempleFluidMixin",
+    "TempleDispenserMixin",
     "WetSpongeBlockDryMixin",
     "WorldCarverLavaMixin"
   ],

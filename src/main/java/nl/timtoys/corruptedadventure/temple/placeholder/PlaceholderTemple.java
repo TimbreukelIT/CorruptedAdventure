@@ -5,6 +5,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
@@ -36,6 +37,14 @@ public final class PlaceholderTemple implements TempleDesign {
     @Override
     public TempleLayout layout() {
         return layout;
+    }
+
+    /** The court is round: the corners of the arena box lie outside its wall. */
+    @Override
+    public boolean inArena(Vec3 local) {
+        double reach = RADIUS + 0.5;
+        return local.x * local.x + local.z * local.z <= reach * reach
+                && local.y >= layout.arena().minY() && local.y <= layout.arena().maxY() + 1.0;
     }
 
     @Override

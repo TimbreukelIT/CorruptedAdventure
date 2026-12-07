@@ -21,6 +21,7 @@ import nl.timtoys.corruptedadventure.entity.warden.SealProgress;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.ring.RingWorld;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
@@ -143,7 +144,7 @@ final class WardenCommand {
         ServerLevel level = context.getSource().getLevel();
         WardenArenas arenas = WardenArenas.of(level);
         arenas.remove(level, kind.getSerializedName());
-        if (level == level.getServer().overworld()) {
+        if (level == level.getServer().overworld() && RingWorld.isActive(level.getServer())) {
             arenas.add(level, kind.getSerializedName(), kind, WardenSites.site(kind, level));
         }
         context.getSource().sendSuccess(() -> Component.translatable(KEY + "forgot", kind.title()), true);
