@@ -37,6 +37,7 @@ import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.registry.ModUnboundWarden;
 import nl.timtoys.corruptedadventure.temple.TempleProtection;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.entity.risen.RisenAshRain;
@@ -180,6 +181,8 @@ public final class CorruptedAdventure {
         WardenSites.register(NeoForge.EVENT_BUS);
         WardenArenas.register(NeoForge.EVENT_BUS);
         TempleProtection.register(NeoForge.EVENT_BUS);
+        // W4: The Unbound Warden and The Chained Pit (boundary 4-5).
+        ModUnboundWarden.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {

@@ -19,6 +19,7 @@ import nl.timtoys.corruptedadventure.datagen.lang.NightmareDirectorText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
+import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.ConsumableText;
 import nl.timtoys.corruptedadventure.datagen.lang.GearNames;
@@ -277,6 +278,7 @@ final class EnglishLanguageProvider extends LanguageProvider implements LangOutp
         Ring5WeatherText.addEnglish(this);
         Ring5SignText.addEnglish(this);
         WardenText.addEnglish(this);
+        UnboundWardenText.addEnglish(this);
 
         // Phase 2 golf 1: one helper per stream.
         Golf1MaterialNames.addEnglish(this);

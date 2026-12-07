@@ -19,6 +19,7 @@ import nl.timtoys.corruptedadventure.datagen.lang.NightmareDirectorText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
+import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.ConsumableText;
 import nl.timtoys.corruptedadventure.datagen.lang.GearNames;
@@ -277,6 +278,7 @@ final class DutchLanguageProvider extends LanguageProvider implements LangOutput
         Ring5WeatherText.addDutch(this);
         Ring5SignText.addDutch(this);
         WardenText.addDutch(this);
+        UnboundWardenText.addDutch(this);
 
         // Phase 2 golf 1: one helper per stream.
         Golf1MaterialNames.addDutch(this);
