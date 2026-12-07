@@ -84,7 +84,7 @@ def render(b, by_el, textures, fns, yaw, pitch, hidden, translucent=True):
             eo = np.array(el["origin"])
             for fc in by_el[el["uuid"]]:
                 is_mantle = el["info"]["mat"] == "mantle"
-                if is_mantle and fc["face"] not in ("north", "south"):
+                if is_mantle and fc["face"] not in (("east", "west") if el["info"]["sheet"] == "fin" else ("north", "south")):
                     continue
                 c, a, v = fc["corner"], fc["u"], fc["v"]
                 quad = np.array([c, c + a, c + a + v, c + v])

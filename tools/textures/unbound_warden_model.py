@@ -266,6 +266,13 @@ def add_mantle(b, chest):
     box(b, mid, "mantle_back_mid", (-52, 52), (50, 98), (18, 18.4), "mantle", rot=(-8, 0, 0), origin=[0, 98, 18], sheet="back")
     low = b.group("mantle_3", [0, 52, 25], parent=mid)
     box(b, low, "mantle_back_low", (-76, 76), (0, 53), (25, 25.4), "mantle", rot=(-9, 0, 0), origin=[0, 53, 25], sheet="back")
+    # Volume from the side: fins across the sheets, seen edge-on from the front, and a second layer inside the lowest.
+    for parent, y_range, front, back, xs in ((sheet, (96, 136), 8, 26, (-20, 20)),
+                                             (mid, (50, 98), 8, 34, (-34, -8, 8, 34)),
+                                             (low, (0, 54), 6, 44, (-52, -18, 18, 52))):
+        for x in xs:
+            box(b, parent, f"mantle_fin_{y_range[0]}_{x}", (x, x + 0.4), y_range, (front, back), "mantle", sheet="fin")
+    box(b, low, "mantle_back_inner", (-54, 54), (4, 60), (34, 34.4), "mantle", rot=(-6, 0, 0), origin=[0, 60, 34], sheet="back")
     for side in (-1, 1):
         name = "right" if side > 0 else "left"
         flap = b.group(f"mantle_flap_{name}", [side * 24, 118, 10], parent=sheet)
@@ -509,6 +516,8 @@ def paint_mantle(fc, world, uu, vv):
     ragged = (fbm(world, (0.12, 0.12, 0.12), 277) - 0.5) * 26.0
     if info["sheet"] == "back":
         inside = np.abs(x) < mantle_half(y) + ragged - 4
+    elif info["sheet"] == "fin":
+        inside = world[:, 2] < 20.0 + (138.0 - y) * 0.17 + ragged * 0.7
     else:
         inside = (uu if info["side"] > 0 else 1 - uu) < 0.55 + 0.45 * (1 - vv) + ragged / 60.0
     holes = value_noise(world, (0.13, 0.09, 0.13), 279)
@@ -660,7 +669,7 @@ def main():
         ys, xs = jj.reshape(-1) + fc["sy"], ii.reshape(-1) + fc["sx"]
         fc["uv"] = [fc["sx"], fc["sy"], fc["sx"] + fc["w"], fc["sy"] + fc["h"]]
         if fc["element"]["info"]["mat"] == "mantle":
-            if fc["face"] in ("north", "south"):
+            if fc["face"] in (("east", "west") if fc["element"]["info"]["sheet"] == "fin" else ("north", "south")):
                 rgba, glow = paint_mantle(fc, world, uu, vv)
                 mantle[ys, xs] = np.clip(rgba, 0, 255).astype(np.uint8)
                 glowmap[ys[glow], xs[glow], :3] = rgba[glow, :3].astype(np.uint8)
