@@ -272,6 +272,12 @@ def main():
         json.dump(data, f, indent="\t")
         f.write("\n")
     print(OUT)
+    # The thrown plate tumbles end over end.
+    spin = {"loop": True, "animation_length": 0.6,
+            "bones": {"plate": channel(rotation=[(0, ZERO), (0.6, (360, 120, 0))])}}
+    with open(OUT.replace("unbound_warden", "unbound_plate"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"format_version": "1.8.0", "animations": {"animation.unbound_plate.spin": spin}}, f, indent="\t")
+        f.write("\n")
 
 
 if __name__ == "__main__":
