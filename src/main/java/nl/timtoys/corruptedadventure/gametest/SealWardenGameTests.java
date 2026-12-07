@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -49,7 +50,9 @@ public final class SealWardenGameTests {
     private SealWardenGameTests() {
     }
 
-    @GameTest(template = "gametest/empty", batch = "warden_ritual", timeoutTicks = 400)
+    // The fight itself takes ~350 ticks, and the warden's chunk may start ticking entities only after a few hundred of
+    // the test server's flat-out ticks. A time-out here leaves the court and its player behind for the next tests.
+    @GameTest(template = "gametest/empty", batch = "warden_ritual", timeoutTicks = 2000)
     public static void fourKeysWakeItBehindClosedGatesAndAVictoryBreaksTheSeal(GameTestHelper helper) {
         Setup setup = Setup.create(helper, "ritual", WardenKind.SUN);
         ServerPlayer player = setup.player(1.5, 1.5);
@@ -203,7 +206,22 @@ public final class SealWardenGameTests {
             TEMPLE.build(new TempleCanvas(level, site, TEMPLE.layout(), site.world(TEMPLE.layout().bounds()),
                     level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, kind, DEFINITION, site);
-            return new Setup(helper, level, arena);
+            Setup setup = new Setup(helper, level, arena);
+            setup.force(true);
+            return setup;
+        }
+
+        /**
+         * Entities tick only once the chunks two around theirs are loaded, which the test server's flat-out ticks do not
+         * wait for: each forced chunk is loaded at once.
+         */
+        private void force(boolean forced) {
+            ChunkPos middle = new ChunkPos(arena.site().origin());
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    level.setChunkForced(middle.x + x, middle.z + z, forced);
+                }
+            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -223,6 +241,7 @@ public final class SealWardenGameTests {
             if (warden != null) {
                 warden.discard();
             }
+            force(false);
             GameTestPlayers.remove(helper, player);
         }
     }

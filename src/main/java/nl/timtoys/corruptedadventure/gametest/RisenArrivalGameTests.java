@@ -84,7 +84,9 @@ public final class RisenArrivalGameTests {
                 .thenSucceed();
     }
 
-    @GameTest(template = "gametest/hollow_arena", batch = BATCH, timeoutTicks = 200)
+    // Apart from the open-sky test: a Risen may turn on the neighbouring test's player, and then each test finds and
+    // discards the other's.
+    @GameTest(template = "gametest/hollow_arena", batch = BATCH + "_roof", timeoutTicks = 200)
     public static void underARoofTheGroundMeltsItRisesAndThePoolSetsToAScar(GameTestHelper helper) {
         // A two-thick stone floor, a stone roof with one hole over the pool, a player's plank in the pool.
         floor(helper, Blocks.STONE);

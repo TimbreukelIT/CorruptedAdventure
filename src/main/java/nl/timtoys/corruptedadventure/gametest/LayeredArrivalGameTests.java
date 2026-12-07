@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Pig;
@@ -165,7 +166,9 @@ public final class LayeredArrivalGameTests {
         LayeredArrival arrival = new LayeredArrival();
         BlockPos place = arrival.place(level, player);
         double minimum = LayeredArrival.MIN_BURST_DISTANCE * LayeredArrival.MIN_BURST_DISTANCE;
-        helper.assertTrue(horizontal(place.getBottomCenter(), player) >= minimum - 1.0, "the place is not under it: " + place);
+        // The place is only the block of its feet: its centre may lie up to half a diagonal nearer than the feet themselves.
+        double blockMinimum = Mth.square(LayeredArrival.MIN_BURST_DISTANCE - Math.sqrt(0.5));
+        helper.assertTrue(horizontal(place.getBottomCenter(), player) >= blockMinimum, "the place is not under it: " + place);
         Nightmare appeared = arrival.appear(level, ModEntityTypes.THE_LAYERED.get(), player, place, 1.0F);
         helper.assertTrue(appeared != null, "it comes");
         appeared.setNoAi(true);
