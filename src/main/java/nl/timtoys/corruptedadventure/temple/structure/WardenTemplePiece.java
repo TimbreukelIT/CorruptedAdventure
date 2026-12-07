@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.temple.structure;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.RandomSource;
@@ -14,9 +15,12 @@ import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
+import org.slf4j.Logger;
 
 /** A whole temple as one structure piece; each chunk it touches asks the design to draw that chunk's part. */
 public final class WardenTemplePiece extends StructurePiece {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private final WardenKind kind;
     private final WardenSite site;
 
@@ -41,7 +45,9 @@ public final class WardenTemplePiece extends StructurePiece {
     @Override
     public void postProcess(WorldGenLevel level, StructureManager structureManager, ChunkGenerator generator,
                             RandomSource random, BoundingBox box, ChunkPos chunk, BlockPos pivot) {
+        long start = System.nanoTime();
         kind.temple().build(new TempleCanvas(level, site, kind.temple().layout(), box, generator,
                 level.getLevel().getChunkSource().randomState()));
+        LOGGER.debug("{} temple, chunk {}: {} us", kind.getSerializedName(), chunk, (System.nanoTime() - start) / 1000);
     }
 }
