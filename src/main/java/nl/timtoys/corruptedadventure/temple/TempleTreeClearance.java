@@ -9,6 +9,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.feature.configurations.FeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.HugeMushroomFeatureConfiguration;
 import net.minecraft.world.level.levelgen.feature.configurations.TreeConfiguration;
+import nl.timtoys.corruptedadventure.temple.blend.BlendNoise;
 import nl.timtoys.corruptedadventure.worldgen.chunk.RingChunkGenerator;
 import nl.timtoys.corruptedadventure.worldgen.feature.AncientSwampTreeConfiguration;
 import nl.timtoys.corruptedadventure.worldgen.feature.DeadTreeConfiguration;
@@ -19,16 +20,26 @@ import nl.timtoys.corruptedadventure.worldgen.feature.MirroredTreesFeature;
 
 /** Which worldgen features count as trees and are left out round the seal warden temples. */
 public final class TempleTreeClearance {
-    /** About a crown's reach: a trunk this close would lose part of its crown to the temple. */
-    public static final int MARGIN = 10;
+    /** A living tree stands off this far at least and at most, by noise: no clean circle round a temple. */
+    private static final int NEAR = 3;
+    private static final int FAR = 11;
 
     private TempleTreeClearance() {
     }
 
     public static boolean blocks(ConfiguredFeature<?, ?> feature, WorldGenLevel level, ChunkGenerator generator, BlockPos pos) {
-        return isTree(feature.feature(), feature.config())
-                && generator instanceof RingChunkGenerator ring && ring.dimension() == Level.OVERWORLD
-                && WardenSites.keptClear(level.getSeed(), pos.getX(), pos.getZ(), MARGIN);
+        if (!isTree(feature.feature(), feature.config())
+                || !(generator instanceof RingChunkGenerator ring) || ring.dimension() != Level.OVERWORLD) {
+            return false;
+        }
+        // Dead and fallen wood comes right up to the walls.
+        int margin = isDead(feature.config()) ? 0
+                : NEAR + (int) (new BlendNoise(level.getSeed()).at(pos.getX(), pos.getZ(), 11.0, 40) * (FAR - NEAR + 1));
+        return WardenSites.keptClear(level.getSeed(), pos.getX(), pos.getZ(), margin);
+    }
+
+    static boolean isDead(FeatureConfiguration config) {
+        return config instanceof DeadTreeConfiguration || config instanceof FallenTreeConfiguration;
     }
 
     static boolean isTree(Feature<?> feature, FeatureConfiguration config) {

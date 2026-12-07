@@ -2,6 +2,8 @@ package nl.timtoys.corruptedadventure.temple;
 
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -10,6 +12,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -111,6 +114,44 @@ public final class TempleCanvas {
                 }
             }
         }
+    }
+
+    /** As {@link #set} without turning the state: for blocks taken from the world itself. */
+    public void place(int x, int y, int z, BlockState state) {
+        BlockPos pos = at(x, y, z);
+        if (pos != null) {
+            level.setBlock(pos, state, FLAGS);
+        }
+    }
+
+    /** Whether a plant or the like can stand there now; false outside the clip. */
+    public boolean canSurvive(int x, int y, int z, BlockState state) {
+        BlockPos pos = at(x, y, z);
+        return pos != null && state.canSurvive(level, pos);
+    }
+
+    /**
+     * The ground of a local column as it lies in the world now (surface blocks included; trees, plants and fluids do
+     * not count), as the first free local y. Cheap, unlike {@link #surface}, but only for a column of this chunk:
+     * {@link Integer#MIN_VALUE} outside the clip. Ask before writing in the column.
+     */
+    public int ground(int x, int z) {
+        BlockPos column = site.world(x, 0, z);
+        if (clip == null || column.getX() < clip.minX() || column.getX() > clip.maxX()
+                || column.getZ() < clip.minZ() || column.getZ() > clip.maxZ()) {
+            return Integer.MIN_VALUE;
+        }
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(column.getX(),
+                level.getHeight(Heightmap.Types.OCEAN_FLOOR, column.getX(), column.getZ()) - 1, column.getZ());
+        while (pos.getY() > level.getMinBuildHeight() && !isGround(level.getBlockState(pos))) {
+            pos.move(Direction.DOWN);
+        }
+        return pos.getY() + 1 - site.origin().getY();
+    }
+
+    /** Solid terrain: not air, a plant, a fluid, a trunk or a crown. */
+    public static boolean isGround(BlockState state) {
+        return state.blocksMotion() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
     }
 
     /** The natural surface of a local column as a local y (the first free one), before anything was built. */

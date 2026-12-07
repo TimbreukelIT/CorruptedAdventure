@@ -50,7 +50,8 @@ public final class WardenSites {
                 continue;
             }
             BoundingBox box = new WardenSite(new BlockPos(spot.x(), 0, spot.z()), spot.facing()).world(kind.temple().treeClearance());
-            if (x >= box.minX() - margin && x <= box.maxX() + margin && z >= box.minZ() - margin && z <= box.maxZ() + margin) {
+            if (Math.hypot(Math.max(0, Math.max(box.minX() - x, x - box.maxX())),
+                    Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()))) <= margin) {
                 return true;
             }
         }
