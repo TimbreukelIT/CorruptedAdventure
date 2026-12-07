@@ -32,7 +32,7 @@ final class UnboundPitAtmosphere {
     private static final float FIGHT_VISIBILITY = 72.0F;
     private static final float DEEP_VISIBILITY = 14.0F;
     private static final float EASE = 1.0F / 40.0F;
-    private static final int MIST_PER_TICK = 6;
+    private static final int MIST_PER_TICK = 12;
 
     private static final ParticleOptions MIST = new DustParticleOptions(new Vector3f(0.36F, 0.50F, 0.12F), 4.0F);
     private static final ParticleOptions[] GLITCH = {
@@ -92,7 +92,8 @@ final class UnboundPitAtmosphere {
 
     private static boolean overPit(ClientWardenArenas.State state, Vec3 position) {
         Vec3 local = state.site().local(position);
-        return local.x * local.x + local.z * local.z <= ChainedPitLayout.RIM_RADIUS * ChainedPitLayout.RIM_RADIUS;
+        double reach = ChainedPitLayout.PIT_RADIUS + ChainedPitLayout.EDGE_RAGGED;
+        return local.x * local.x + local.z * local.z <= reach * reach;
     }
 
     private static void onRenderFog(ViewportEvent.RenderFog event) {

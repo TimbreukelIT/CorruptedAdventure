@@ -51,7 +51,7 @@ public final class UnboundPitRules {
         Vec3 local = arena.site().local(position);
         float synced = arena.value(UnboundWarden.VALUE_MIST_DEPTH);
         double depth = synced > 0 ? synced : ServerConfig.UNBOUND_WARDEN.mistDepth.get();
-        return local.y < -depth && local.x * local.x + local.z * local.z <= ChainedPitLayout.PIT_RADIUS * ChainedPitLayout.PIT_RADIUS;
+        return local.y < -depth && Math.hypot(local.x, local.z) <= ChainedPitLayout.pitEdge(local.x, local.z) + 1.0;
     }
 
     private static void throwOut(ServerLevel level, WardenArena arena, ServerPlayer player) {
