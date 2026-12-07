@@ -80,6 +80,8 @@ public final class WardenArena {
     private final Map<UUID, Fate> participants = new LinkedHashMap<>();
     @Nullable
     private ArenaSnapshot snapshot;
+    /** The fight is over and the snapshot is still going back, a bit per tick. */
+    private boolean restoring;
     private int emptyTicks;
     private int victoryTicks;
     /** Woken by command with nobody inside: it does not give up by itself. */
@@ -92,6 +94,8 @@ public final class WardenArena {
     private ServerBossEvent bossBar;
     private int ticks;
     private boolean syncNow;
+    @Nullable
+    private List<BoundingBox> protectedBoxes;
 
     WardenArena(String id, WardenKind kind, WardenDefinition definition, WardenSite site, Runnable dirty) {
         this.id = id;
@@ -131,6 +135,11 @@ public final class WardenArena {
 
     public boolean isFighting() {
         return status == Status.FIGHT;
+    }
+
+    /** Asleep again but blocks are still going back: no ritual until then. */
+    public boolean isRestoring() {
+        return restoring;
     }
 
     /** Bit {@code i}: pedestal {@code i} holds its key. */
@@ -207,7 +216,7 @@ public final class WardenArena {
 
     /** A player offers what is in their hand to pedestal {@code index}. */
     public void offer(ServerLevel level, ServerPlayer player, int index, ItemStack stack) {
-        if (status != Status.IDLE || (filled & 1 << index) != 0 || !stack.is(kind.keyItem())) {
+        if (status != Status.IDLE || restoring || (filled & 1 << index) != 0 || !stack.is(kind.keyItem())) {
             return;
         }
         if (level.getDifficulty() == Difficulty.PEACEFUL) {
@@ -249,7 +258,7 @@ public final class WardenArena {
      * or the world is peaceful.
      */
     public boolean wake(ServerLevel level, boolean byCommand) {
-        if (status != Status.IDLE || level.getDifficulty() == Difficulty.PEACEFUL) {
+        if (status != Status.IDLE || restoring || level.getDifficulty() == Difficulty.PEACEFUL) {
             return false;
         }
         SealWarden warden = warden(level);
@@ -339,6 +348,18 @@ public final class WardenArena {
         }
     }
 
+    /** A participant wherever they are now (another dimension too); the level lookup serves GameTest mocks. */
+    @Nullable
+    private static ServerPlayer online(ServerLevel level, UUID uuid) {
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
+        return player != null ? player : level.getPlayerByUUID(uuid) instanceof ServerPlayer here ? here : null;
+    }
+
+    /** Whether the arena keeps a definition other than its kind's (tests); such an arena is not saved. */
+    boolean hasOwnDefinition() {
+        return definition != kind.definition();
+    }
+
     /** A player is no longer in the fight (also at logout): the warden takes its effects off. */
     void leave(ServerLevel level, ServerPlayer player) {
         if (present.remove(player.getUUID())) {
@@ -360,10 +381,7 @@ public final class WardenArena {
             if (fate == Fate.DEAD) {
                 return;
             }
-            ServerPlayer player = level.getServer().getPlayerList().getPlayer(uuid);
-            if (player == null && level.getPlayerByUUID(uuid) instanceof ServerPlayer inLevel) {
-                player = inLevel;
-            }
+            ServerPlayer player = online(level, uuid);
             if (player != null) {
                 WardenArenas.credit(player, kind);
             } else {
@@ -378,7 +396,8 @@ public final class WardenArena {
 
     private void releaseFighters(ServerLevel level) {
         for (UUID uuid : List.copyOf(present)) {
-            if (level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
+            ServerPlayer player = online(level, uuid);
+            if (player != null) {
                 leave(level, player);
             }
         }
@@ -399,9 +418,8 @@ public final class WardenArena {
         }
         status = Status.IDLE;
         if (snapshot != null) {
-            snapshot.restore(level);
-            snapshot = null;
-            liftOut(level);
+            restoring = true;
+            stepRestore(level, ServerConfig.WARDENS.restoreBlocksPerTick.get());
         }
         filled = 0;
         for (int i = 0; i < TempleLayout.PEDESTALS; i++) {
@@ -418,6 +436,22 @@ public final class WardenArena {
         }
         dirty.run();
         sync(level);
+    }
+
+    private void stepRestore(ServerLevel level, int maxChanges) {
+        if (snapshot == null || snapshot.restore(level, maxChanges)) {
+            snapshot = null;
+            restoring = false;
+            dirty.run();
+        }
+        liftOut(level);
+    }
+
+    /** Puts back everything that is still waiting, now. */
+    void finishRestore(ServerLevel level) {
+        if (restoring) {
+            stepRestore(level, Integer.MAX_VALUE);
+        }
     }
 
     /** Whoever is inside a restored block stands on top of it, or outside. */
@@ -467,6 +501,9 @@ public final class WardenArena {
 
     void tick(ServerLevel level) {
         ticks++;
+        if (restoring) {
+            stepRestore(level, ServerConfig.WARDENS.restoreBlocksPerTick.get());
+        }
         switch (status) {
             case IDLE -> tickIdle(level);
             case FIGHT -> tickFight(level);
@@ -510,7 +547,8 @@ public final class WardenArena {
         Set<UUID> now = new HashSet<>();
         fighting.forEach(player -> now.add(player.getUUID()));
         for (UUID uuid : List.copyOf(present)) {
-            if (!now.contains(uuid) && level.getPlayerByUUID(uuid) instanceof ServerPlayer player) {
+            ServerPlayer player = now.contains(uuid) ? null : online(level, uuid);
+            if (player != null) {
                 leave(level, player);
             }
         }
@@ -575,8 +613,11 @@ public final class WardenArena {
 
     /** Whether a block position lies in the protected temple. */
     public boolean protects(BlockPos pos) {
-        for (BoundingBox box : layout().protect()) {
-            if (site.world(box).isInside(pos)) {
+        if (protectedBoxes == null) {
+            protectedBoxes = layout().protect().stream().map(site::world).toList();
+        }
+        for (BoundingBox box : protectedBoxes) {
+            if (box.isInside(pos)) {
                 return true;
             }
         }
@@ -606,6 +647,7 @@ public final class WardenArena {
         if (snapshot != null) {
             tag.put("snapshot", snapshot.save());
         }
+        tag.putBoolean("restoring", restoring);
         tag.putInt("victoryTicks", victoryTicks);
         tag.putBoolean("forced", forced);
         for (int i = 0; i < VALUES; i++) {
@@ -628,6 +670,7 @@ public final class WardenArena {
         if (tag.contains("snapshot")) {
             arena.snapshot = ArenaSnapshot.load(tag.getCompound("snapshot"), registries);
         }
+        arena.restoring = tag.getBoolean("restoring") && arena.snapshot != null;
         arena.victoryTicks = tag.getInt("victoryTicks");
         arena.forced = tag.getBoolean("forced");
         for (int i = 0; i < VALUES; i++) {
