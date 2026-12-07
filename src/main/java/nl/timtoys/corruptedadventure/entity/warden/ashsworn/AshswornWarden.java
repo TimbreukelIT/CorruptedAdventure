@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.entity.warden.ashsworn;
 
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -197,6 +198,21 @@ public class AshswornWarden extends SealWarden {
         flooded = false;
         steamSpot = null;
         entityData.set(DATA_SEAL_OPEN, false);
+    }
+
+    // A fight can resume after a reload: without these the lava would be laid into the flooded floor again.
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("ChannelsOpen", channelsOpen);
+        tag.putBoolean("Flooded", flooded);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        channelsOpen = tag.getBoolean("ChannelsOpen");
+        flooded = tag.getBoolean("Flooded");
     }
 
     @Override
