@@ -18,9 +18,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.entity.warden.SealProgress;
+import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornAttack;
+import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornWarden;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunAttack;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWarden;
 import nl.timtoys.corruptedadventure.ring.RingWorld;
@@ -31,11 +34,12 @@ import nl.timtoys.corruptedadventure.temple.WardenSites;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * {@code /ca warden ...} for tests: {@code locate}, {@code tp <warden>}, {@code wake <warden>}, {@code reset <warden>},
  * {@code strike <warden> <attack>} (one attack of the awake warden at you, for the motion checks with {@code /tick step};
- * the Sun Warden's for now),
+ * the Sun Warden's and the Ashsworn's for now),
  * {@code seal <players> <warden> <broken>}, {@code build <warden>} (places the temple where you stand, its front facing
  * you, and moves the arena there) and {@code forget <warden>} (back to the natural site). Works on the arenas of the
  * dimension of the source. Texts are {@code commands.corruptedadventure.warden.*}.
@@ -57,8 +61,7 @@ final class WardenCommand {
                 .then(Commands.literal("wake").then(warden().executes(WardenCommand::wake)))
                 .then(Commands.literal("reset").then(warden().executes(WardenCommand::reset)))
                 .then(Commands.literal("strike").then(warden().then(Commands.argument("attack", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(SunAttack.values())
-                                .map(attack -> attack.name().toLowerCase(Locale.ROOT)), builder))
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(attackNames(), builder))
                         .executes(WardenCommand::strike))))
                 .then(Commands.literal("build").then(warden().executes(WardenCommand::buildTemple)))
                 .then(Commands.literal("forget").then(warden().executes(WardenCommand::forget)))
@@ -128,13 +131,30 @@ final class WardenCommand {
         WardenArena arena = arena(context);
         ServerPlayer player = context.getSource().getPlayerOrException();
         String name = StringArgumentType.getString(context, "attack");
+        SealWarden warden = arena.warden(context.getSource().getLevel());
         SunAttack attack = Arrays.stream(SunAttack.values()).filter(each -> each.name().equalsIgnoreCase(name))
                 .findFirst().orElse(null);
-        boolean struck = attack != null && arena.warden(context.getSource().getLevel()) instanceof SunWarden sun
-                && sun.mayStrike() && sun.strike(attack, player);
+        boolean struck = attack != null && warden instanceof SunWarden sun
+                && sun.mayStrike() && sun.strike(attack, player)
+                || strikeAshsworn(warden, name, player);
         context.getSource().sendSuccess(() -> Component.translatable(KEY + (struck ? "struck" : "cannot_strike"),
                 arena.kind().title(), name), true);
         return struck ? 1 : 0;
+    }
+
+    /** The attack names {@code strike} suggests, of every warden that has them. */
+    private static Stream<String> attackNames() {
+        return Stream.of(
+                Arrays.stream(SunAttack.values()).map(Enum::name),
+                Arrays.stream(AshswornAttack.values()).map(Enum::name)
+        ).flatMap(names -> names).map(name -> name.toLowerCase(Locale.ROOT)).distinct();
+    }
+
+    /** M3: the Ashsworn's attacks ({@code sweep}, {@code slam}, {@code grab}, {@code grab_string}, ...). */
+    private static boolean strikeAshsworn(SealWarden warden, String name, ServerPlayer player) {
+        AshswornAttack attack = Arrays.stream(AshswornAttack.values()).filter(each -> each.name().equalsIgnoreCase(name))
+                .findFirst().orElse(null);
+        return attack != null && warden instanceof AshswornWarden ash && ash.mayStrike() && ash.strike(attack, player);
     }
 
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

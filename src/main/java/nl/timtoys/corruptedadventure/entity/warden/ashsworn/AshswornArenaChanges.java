@@ -88,12 +88,33 @@ public final class AshswornArenaChanges {
         });
     }
 
-    public static void openChannels(ServerLevel level, WardenSite site) {
-        forChannels((u, w, bridge) -> level.setBlock(site.world(AshswornTemple.local(u, 0, w)),
-                bridge ? ModBlocks.COLD_LAVA.get().defaultBlockState() : Blocks.LAVA.defaultBlockState(), STILL));
-        BlockPos middle = site.origin();
-        level.playSound(null, middle, SoundEvents.LAVA_AMBIENT, SoundSource.HOSTILE, 4.0F, 0.6F);
-        level.playSound(null, middle, SoundEvents.BASALT_BREAK, SoundSource.HOSTILE, 4.0F, 0.5F);
+    /**
+     * Breaks the channels open between {@code inner} (inclusive) and {@code outer} blocks from the arena's middle; the
+     * plant opens them as a wave, ring by ring. The first ring sounds.
+     */
+    public static void openChannels(ServerLevel level, WardenSite site, double inner, double outer) {
+        forChannels((u, w, bridge) -> {
+            double distance = Math.sqrt(u * u + w * w);
+            if (distance >= inner && distance < outer) {
+                BlockPos floor = site.world(AshswornTemple.local(u, 0, w));
+                level.setBlock(floor, bridge ? ModBlocks.COLD_LAVA.get().defaultBlockState()
+                        : Blocks.LAVA.defaultBlockState(), STILL);
+                if (!bridge && level.random.nextInt(6) == 0) {
+                    level.sendParticles(ParticleTypes.LAVA, floor.getX() + 0.5, floor.getY() + 1.0, floor.getZ() + 0.5,
+                            1, 0.2, 0.1, 0.2, 0.0);
+                }
+            }
+        });
+        if (inner <= 0.0) {
+            BlockPos middle = site.origin();
+            level.playSound(null, middle, SoundEvents.LAVA_AMBIENT, SoundSource.HOSTILE, 4.0F, 0.6F);
+            level.playSound(null, middle, SoundEvents.BASALT_BREAK, SoundSource.HOSTILE, 4.0F, 0.5F);
+        }
+    }
+
+    /** How far from the arena's middle the channels run, blocks (the wave's last ring takes whatever lies beyond). */
+    static double channelReach() {
+        return AshswornArenaPlan.RADIUS;
     }
 
     private interface ChannelCell {

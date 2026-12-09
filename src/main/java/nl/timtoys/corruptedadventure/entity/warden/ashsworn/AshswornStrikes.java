@@ -4,6 +4,7 @@ import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Blocks;
@@ -11,126 +12,191 @@ import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.AshswornConfig;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * What each {@link AshswornAttack} shows while it winds up and does when it lands. Server side; every blow is announced
- * where it will fall: the sweep's arc, the slam's circle and the line of the grip are drawn in particles first.
+ * What the Ashsworn's attacks do, tick by tick, each announced where it will fall: the sweep's arc and the backhand's
+ * flare in flames on the floor, the slam's ring, the grip's line of smoke. The attack runner calls in here through
+ * {@link AshswornAttack}; the swings hit only where the sword passes in that tick ({@link SwordArc}), the slam's shock
+ * runs out from where the blade struck, ring by ring. Server only.
  */
 final class AshswornStrikes {
-    /** Half the sweep's arc, degrees either side of where he looks. */
-    private static final double SWEEP_ARC = 105.0;
     /** The grip catches those within this of its line. */
     private static final double GRIP_WIDTH = 2.5;
+    /** The telegraphs start once he has shifted his weight. */
+    private static final int TELL_FROM = 6;
 
-    private AshswornStrikes() {
+    private final AshswornWarden warden;
+    /** Who the running slam's shock already struck. */
+    private final Set<UUID> struck = new HashSet<>();
+
+    AshswornStrikes(AshswornWarden warden) {
+        this.warden = warden;
     }
 
-    static void warn(AshswornWarden warden, ServerLevel level, AshswornAttack attack, Vec3 aim, int tick) {
-        AshswornConfig config = ServerConfig.ASHSWORN;
-        if (tick == 1) {
-            level.playSound(null, warden.getX(), warden.getY() + 6.0, warden.getZ(), switch (attack) {
-                case SWEEP -> SoundEvents.BLAZE_AMBIENT;
-                case SLAM -> SoundEvents.WARDEN_SONIC_CHARGE;
-                case GRAB -> SoundEvents.SOUL_ESCAPE.value();
-            }, warden.getSoundSource(), 3.0F, 0.5F);
+    void reset() {
+        struck.clear();
+    }
+
+    void begin(ServerLevel level, AshswornAttack attack) {
+        struck.clear();
+        switch (attack) {
+            case SWEEP, BACKHAND -> play(level, SoundEvents.BLAZE_AMBIENT, 0.5F);
+            case SLAM -> play(level, SoundEvents.WARDEN_SONIC_CHARGE, 0.5F);
+            case GRAB, GRAB_STRING -> play(level, SoundEvents.SOUL_ESCAPE.value(), 0.5F);
+            case GRAB_TO_SLAM -> play(level, SoundEvents.WARDEN_SONIC_CHARGE, 0.6F);
         }
-        if (tick % 3 != 0) {
+    }
+
+    /** Every tick of the tell, from tick 0: the telegraph follows the aim until the lock and holds after it. */
+    void tell(ServerLevel level, AshswornAttack attack, int t) {
+        int blow = attack.spec.activeStart();
+        if (attack.swings() && t == blow - 3) {
+            play(level, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F);
+        }
+        boolean locked = warden.attackRunner().isLocked();
+        // The slam out of the grip is already half raised: its ring shows at once.
+        if ((t < TELL_FROM && attack != AshswornAttack.GRAB_TO_SLAM) || t % (locked ? 2 : 3) != 0) {
             return;
         }
-        double y = warden.getY() + 0.15;
         switch (attack) {
-            case SWEEP -> {
-                for (double a = -SWEEP_ARC; a <= SWEEP_ARC; a += 7.0) {
-                    Vec3 p = around(warden, a, config.sweepReach.get());
-                    level.sendParticles(ParticleTypes.SMALL_FLAME, p.x, y, p.z, 1, 0.1, 0.0, 0.1, 0.0);
-                }
-            }
-            case SLAM -> {
-                for (int a = 0; a < 360; a += 9) {
-                    Vec3 p = around(warden, a, config.slamRadius.get());
-                    level.sendParticles(ParticleTypes.FLAME, p.x, y, p.z, 1, 0.1, 0.0, 0.1, 0.0);
-                }
-            }
-            case GRAB -> {
-                Vec3 from = warden.position();
-                Vec3 line = aim.subtract(from);
-                for (double d = 2.0; d < line.horizontalDistance(); d += 1.0) {
-                    Vec3 p = from.add(line.scale(d / line.horizontalDistance()));
-                    level.sendParticles(ParticleTypes.SMOKE, p.x, y, p.z, 1, 0.25, 0.0, 0.25, 0.0);
-                }
+            case SWEEP -> showArc(level, AshswornMotion.SWEEP_ARCS);
+            case BACKHAND -> showArc(level, AshswornMotion.BACKHAND_ARCS);
+            case SLAM -> showRing(level, AshswornMotion.SLAM_FORWARD);
+            case GRAB_TO_SLAM -> showRing(level, AshswornMotion.GRAB_SLAM_FORWARD);
+            case GRAB, GRAB_STRING -> showLine(level);
+        }
+    }
+
+    /** The aim is final: a short hiss from the blade. */
+    void lock(ServerLevel level, AshswornAttack attack) {
+        play(level, SoundEvents.FIRE_EXTINGUISH, attack.grips() ? 0.5F : 0.7F);
+    }
+
+    /** Damage tick {@code index} of the window (0 on the first). */
+    void land(ServerLevel level, AshswornAttack attack, int index) {
+        switch (attack) {
+            case SWEEP -> swing(level, AshswornMotion.SWEEP_ARCS.get(index), index);
+            case BACKHAND -> swing(level, AshswornMotion.BACKHAND_ARCS.get(index), index);
+            case SLAM -> shock(level, attack, AshswornMotion.SLAM_FORWARD, index);
+            case GRAB_TO_SLAM -> shock(level, attack, AshswornMotion.GRAB_SLAM_FORWARD, index);
+            case GRAB, GRAB_STRING -> grip(level);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ swings
+
+    /** The sword's path of the coming blow, as flames on the floor under its tip. */
+    private void showArc(ServerLevel level, List<SwordArc> arcs) {
+        for (SwordArc arc : arcs) {
+            for (int i = 0; i < 3; i++) {
+                float angle = arc.fromDeg() + SwordArc.wrap(arc.toDeg() - arc.fromDeg()) * i / 3.0F;
+                Vec3 at = local(angle, arc.tipDist());
+                level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, warden.getY() + 0.15, at.z, 1, 0.1, 0.0, 0.1, 0.0);
             }
         }
     }
 
-    static void land(AshswornWarden warden, ServerLevel level, AshswornAttack attack, Vec3 aim) {
-        switch (attack) {
-            case SWEEP -> sweep(warden, level);
-            case SLAM -> slam(warden, level);
-            case GRAB -> grip(warden, level, aim);
-        }
-    }
-
-    private static void sweep(AshswornWarden warden, ServerLevel level) {
+    /** One tick of a swing: the wedge the sword crosses now. */
+    private void swing(ServerLevel level, SwordArc arc, int index) {
         AshswornConfig config = ServerConfig.ASHSWORN;
-        double reach = config.sweepReach.get();
+        if (index == 0) {
+            play(level, SoundEvents.FIRECHARGE_USE, 0.5F);
+        }
+        // The trail of the blade, low and thin: it must not fill the eyes of whoever stands in it.
+        Vec3 tip = local(arc.middleDeg(), arc.tipDist() * 0.8);
+        level.sendParticles(ParticleTypes.SMALL_FLAME, tip.x, warden.getY() + arc.tipUp() + 0.4, tip.z, 3, 0.3, 0.2, 0.3, 0.01);
+        level.sendParticles(ParticleTypes.LAVA, tip.x, warden.getY() + arc.tipUp() + 0.4, tip.z, 1, 0.2, 0.1, 0.2, 0.0);
         float damage = warden.attackDamage();
-        for (ServerPlayer player : prey(warden)) {
-            Vec3 to = player.position().subtract(warden.position());
-            double angle = Mth.degreesDifference(warden.yBodyRot, (float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90.0F);
-            if (to.horizontalDistance() <= reach && Math.abs(angle) <= SWEEP_ARC && to.y < 5.0 && to.y > -3.0
+        float aim = warden.attackRunner().aimYaw() * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(aim);
+        double cos = Mth.cos(aim);
+        for (ServerPlayer player : prey(level)) {
+            double dx = player.getX() - warden.getX();
+            double dz = player.getZ() - warden.getZ();
+            double left = dx * cos + dz * sin;
+            double forward = -dx * sin + dz * cos;
+            if (arc.hits(left, forward, player.getY() - warden.getY(), player.getBbHeight())
                     && player.hurt(warden.damageSources().mobAttack(warden), damage)) {
-                player.knockback(config.sweepKnockback.get(), -to.x, -to.z);
-                player.hurtMarked = true;
+                shove(player, new Vec3(dx, 0.0, dz), config.sweepKnockback.get() * 0.5, 0.4);
                 player.igniteForSeconds(2.0F);
             }
         }
-        // The trail of the blade, low and thin: it must not fill the eyes of whoever stands in it.
-        for (double a = -SWEEP_ARC; a <= SWEEP_ARC; a += 7.0) {
-            Vec3 p = around(warden, a, reach * 0.8);
-            level.sendParticles(ParticleTypes.SMALL_FLAME, p.x, p.y + 0.8, p.z, 2, 0.2, 0.2, 0.2, 0.01);
-        }
-        level.playSound(null, warden.getX(), warden.getY() + 4.0, warden.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-                warden.getSoundSource(), 3.0F, 0.5F);
     }
 
-    private static void slam(AshswornWarden warden, ServerLevel level) {
+    // ------------------------------------------------------------------------------------------------ slam
+
+    /** The ring the shock will run out to, round the spot the blade will strike. */
+    private void showRing(ServerLevel level, double forward) {
+        double radius = ServerConfig.ASHSWORN.slamRadius.get();
+        Vec3 middle = local(0.0F, forward);
+        for (int a = 0; a < 360; a += 9) {
+            double r = a * Mth.DEG_TO_RAD;
+            level.sendParticles(ParticleTypes.FLAME, middle.x + Math.cos(r) * radius, warden.getY() + 0.15,
+                    middle.z + Math.sin(r) * radius, 1, 0.1, 0.0, 0.1, 0.0);
+        }
+    }
+
+    /**
+     * One tick of the slam's shock (MOTION §5.0 Q2): the ring between last tick's radius and this one's, round the spot
+     * the blade struck. Whoever is off the floor as it passes is spared; each fighter is struck once.
+     */
+    private void shock(ServerLevel level, AshswornAttack attack, double forward, int index) {
         AshswornConfig config = ServerConfig.ASHSWORN;
-        double radius = config.slamRadius.get();
+        int count = attack.spec.activeTicks();
+        double reach = config.slamRadius.get();
+        double outer = AshswornMotion.waveRadius(index, count, AshswornMotion.WAVE_START, reach);
+        // Below 0 on the first tick, so whoever stands on the very spot of the blade is hit too.
+        double inner = index == 0 ? -1.0 : AshswornMotion.waveRadius(index - 1, count, AshswornMotion.WAVE_START, reach);
+        Vec3 middle = local(0.0F, forward);
+        if (index == 0) {
+            level.sendParticles(ParticleTypes.EXPLOSION, middle.x, middle.y + 0.5, middle.z, 2, 0.8, 0.2, 0.8, 0.0);
+            level.playSound(null, middle.x, middle.y, middle.z, SoundEvents.GENERIC_EXPLODE.value(), warden.getSoundSource(),
+                    3.0F, 0.6F);
+            warden.openSeal(config.sealOpenTicks.get());
+        }
+        BlockParticleOption rubble = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState());
+        int points = (int) Math.max(8, outer * 4);
+        for (int i = 0; i < points; i++) {
+            double r = i * Math.PI * 2.0 / points;
+            level.sendParticles(rubble, middle.x + Math.cos(r) * outer, middle.y + 0.2, middle.z + Math.sin(r) * outer, 2,
+                    0.2, 0.0, 0.2, 0.05);
+        }
         float damage = (float) (warden.attackDamage() * config.slamDamageFactor.get());
-        for (ServerPlayer player : prey(warden)) {
-            Vec3 to = player.position().subtract(warden.position());
-            // Whoever is off the floor when it lands is spared.
-            if (to.horizontalDistance() <= radius && player.onGround() && Math.abs(to.y) < 3.0
+        for (ServerPlayer player : prey(level)) {
+            double dx = player.getX() - middle.x;
+            double dz = player.getZ() - middle.z;
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            if (flat > inner && flat <= outer && player.onGround() && Math.abs(player.getY() - warden.getY()) < 3.0
+                    && !struck.contains(player.getUUID())
                     && player.hurt(warden.damageSources().mobAttack(warden), damage)) {
+                struck.add(player.getUUID());
                 player.push(0.0, 0.6, 0.0);
                 player.hurtMarked = true;
             }
         }
-        BlockParticleOption rubble = new BlockParticleOption(ParticleTypes.BLOCK, Blocks.BASALT.defaultBlockState());
-        for (double r = 3.0; r <= radius; r += 3.0) {
-            for (int a = 0; a < 360; a += 24) {
-                Vec3 p = around(warden, a, r);
-                level.sendParticles(rubble, p.x, p.y + 0.2, p.z, 2, 0.3, 0.0, 0.3, 0.05);
-            }
-        }
-        Vec3 point = around(warden, 0.0, 3.5);
-        level.sendParticles(ParticleTypes.EXPLOSION, point.x, point.y + 0.5, point.z, 2, 0.8, 0.2, 0.8, 0.0);
-        level.playSound(null, point.x, point.y, point.z, SoundEvents.GENERIC_EXPLODE.value(), warden.getSoundSource(), 3.0F, 0.6F);
-        warden.openSeal(config.sealOpenTicks.get());
     }
 
-    private static void grip(AshswornWarden warden, ServerLevel level, Vec3 aim) {
-        AshswornConfig config = ServerConfig.ASHSWORN;
-        Vec3 from = warden.position();
-        Vec3 line = aim.subtract(from).multiply(1.0, 0.0, 1.0);
-        double length = line.length();
-        if (length < 0.1) {
-            return;
+    // ------------------------------------------------------------------------------------------------ grip
+
+    /** The grip's line on the floor, along his aim. */
+    private void showLine(ServerLevel level) {
+        double range = ServerConfig.ASHSWORN.grabRange.get();
+        for (double d = 2.0; d < range; d += 1.0) {
+            Vec3 p = local(0.0F, d);
+            level.sendParticles(ParticleTypes.SMOKE, p.x, warden.getY() + 0.15, p.z, 1, 0.25, 0.0, 0.25, 0.0);
         }
-        Vec3 way = line.scale(1.0 / length);
-        for (ServerPlayer player : prey(warden)) {
-            Vec3 to = player.position().subtract(from);
+    }
+
+    /** The haul: whoever stands on the line is torn toward his feet. */
+    private void grip(ServerLevel level) {
+        AshswornConfig config = ServerConfig.ASHSWORN;
+        Vec3 way = Vec3.directionFromRotation(0.0F, warden.attackRunner().aimYaw());
+        for (ServerPlayer player : prey(level)) {
+            Vec3 to = player.position().subtract(warden.position());
             double along = to.x * way.x + to.z * way.z;
             double off = Math.abs(to.x * way.z - to.z * way.x);
             if (along > 0.0 && along <= config.grabRange.get() && off <= GRIP_WIDTH) {
@@ -142,17 +208,29 @@ final class AshswornStrikes {
                         0.4, 0.1, 0.4, 0.02);
             }
         }
-        level.playSound(null, warden.getX(), warden.getY() + 5.0, warden.getZ(), SoundEvents.FIRECHARGE_USE,
-                warden.getSoundSource(), 3.0F, 0.5F);
+        play(level, SoundEvents.FIRECHARGE_USE, 0.4F);
     }
 
-    private static List<ServerPlayer> prey(AshswornWarden warden) {
-        return warden.level().getEntitiesOfClass(ServerPlayer.class, warden.getBoundingBox().inflate(60.0), warden::isPrey);
+    // ------------------------------------------------------------------------------------------------ shared
+
+    private List<ServerPlayer> prey(ServerLevel level) {
+        return level.getEntitiesOfClass(ServerPlayer.class, warden.getBoundingBox().inflate(60.0), warden::isPrey);
     }
 
-    /** A point at {@code degrees} off where his body faces, {@code distance} from his middle, at his feet. */
-    private static Vec3 around(AshswornWarden warden, double degrees, double distance) {
-        double a = (warden.yBodyRot + degrees) * Mth.DEG_TO_RAD;
-        return warden.position().add(-Math.sin(a) * distance, 0.0, Math.cos(a) * distance);
+    /** A point {@code distance} out at {@code angle} (degrees from the aim, positive to his left), at his feet. */
+    private Vec3 local(float angle, double distance) {
+        float yaw = (warden.attackRunner().aimYaw() - angle) * Mth.DEG_TO_RAD;
+        // Yaw 0 looks south (+z); his left is then east (+x).
+        return new Vec3(warden.getX() - Mth.sin(yaw) * distance, warden.getY(), warden.getZ() + Mth.cos(yaw) * distance);
+    }
+
+    private static void shove(ServerPlayer player, Vec3 away, double speed, double lift) {
+        double flat = Math.max(0.01, Math.sqrt(away.x * away.x + away.z * away.z));
+        player.setDeltaMovement(away.x / flat * speed, lift, away.z / flat * speed);
+        player.hurtMarked = true;
+    }
+
+    private void play(ServerLevel level, SoundEvent sound, float pitch) {
+        level.playSound(null, warden.getX(), warden.getY() + 5.0, warden.getZ(), sound, warden.getSoundSource(), 3.0F, pitch);
     }
 }
