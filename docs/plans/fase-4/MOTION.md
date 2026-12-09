@@ -965,3 +965,22 @@ Technieken die we overnemen:
 
 Alle klassen hierboven worden vanaf nul geschreven op de API's van vanilla, NeoForge en GeckoLib. Bij de review
 geldt: geen bestandsnamen, methodenamen of commentaar overnemen uit `MowziesMobs-Public` of `new1.20.1`.
+
+## 4b. Interface-commit MB-S (7eed1763 op f4/motion-base) — afwijkingen en afspraken voor MB-C/MB-T
+Alles in common `entity/warden/motion/`.
+- `WardenFx`: `instruction(SealWarden, WardenInstruction)` krijgt één geparst token; `sound(w, id, vol, pitch)` ("id|vol|pitch" al in common
+  geparst); `particle(w, effect, locator|null)`; `clockOffset` default 0; `get()`/`set()` + `NONE`. MB-C zet `WardenFx.set(...)` in
+  `CorruptedAdventureClient`.
+- Verouderde events (keyframe > 2 t vóór cliptijd na catch-up) filtert de common controller (`WardenClock.isStale`); MB-C hoeft dat niet.
+- **Contact-conventie** (`WardenInstruction`): timeline-keyframe, tokens gescheiden door `;` of newline, args met `:`. Tokens: `contact`
+  (precies één per aanval, op `activeStart` = eerste schadetick), `shake:<graden>:<radius>`, `dust:<n>`. Kleine letters; onbekende negeert
+  de client. `parseAll`/`hasContact`/`floatArg` beschikbaar voor lint en tests.
+- `WardenRig(head, headYawMax, headPitchMax, headWeight, chains, flinchBones)` + `SpringChain` volgens MB-9/MB-11. Botconstanten
+  `look_neck`, `look_head`, `ctrl_head`, `ctrl_cloth`.
+- `WardenControllers.body(...)` volgens spec; plus `action(warden, name, clips, interruptBlend)`, `overlay(...)`, `routeEvents(controller)`;
+  constanten `BODY="body"`, `DEATH="death"`, `INTERRUPT_BLEND=4`.
+- `WardenBodyController` overschrijft alleen `adjustTick`, `tryTriggerAnimation` + state-handler-wrapper; catch-up alleen bij RUNNING-reset
+  van de getriggerde clip; dood stopt een lopende trigger.
+- `WardenAttackSpec` met `window/lock/track/blend/interruptedBy` en `of(clip, len, A, R)` (lock = A−7, track 8°/t).
+- Op `SealWarden`: runner `attackRunner()` met `start(self, spec, moves, target)` (tick 0 in `start`); `turnToYaw(yaw, max)`,
+  `turnToward(x, z, max)`; `attackController()` (default "body"); `turnRates()` (STANDARD 9/8/6, accel 2,5); hook `interruptClip(CancelReason)`.
