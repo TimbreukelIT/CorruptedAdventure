@@ -29,6 +29,8 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.PlayState;
 
 import javax.annotation.Nullable;
+import java.util.Map;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
 
 /**
  * The Ashsworn, seal warden of the border between ring 3 and ring 4: a fallen king of charred bronze who once kept the
@@ -239,6 +241,11 @@ public class AshswornWarden extends SealWarden {
     }
 
     @Override
+    public String attackController() {
+        return AshswornAnimations.ACTIONS;
+    }
+
+    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, AshswornAnimations.BODY, 6, state -> {
             if (isDeadOrDying()) {
@@ -250,12 +257,11 @@ public class AshswornWarden extends SealWarden {
                 case ACTIVE -> state.isMoving() ? AshswornAnimations.WALK : AshswornAnimations.IDLE;
             });
         }));
-        controllers.add(new AnimationController<>(this, AshswornAnimations.ACTIONS, 4, state -> PlayState.STOP)
-                .triggerableAnim("sweep", AshswornAnimations.SWEEP)
-                .triggerableAnim("slam", AshswornAnimations.SLAM)
-                .triggerableAnim("grab", AshswornAnimations.GRAB)
-                .triggerableAnim("plant", AshswornAnimations.PLANT)
-                .triggerableAnim("roar", AshswornAnimations.ROAR));
+        // Attacks start without a blend, so the damage tick is the clip's tick; the phase clips blend in (MOTION MB-8).
+        controllers.add(WardenControllers.action(this, AshswornAnimations.ACTIONS, Map.of(
+                        "sweep", AshswornAnimations.SWEEP, "slam", AshswornAnimations.SLAM, "grab", AshswornAnimations.GRAB,
+                        "plant", AshswornAnimations.PLANT, "roar", AshswornAnimations.ROAR),
+                Map.of("plant", WardenControllers.INTERRUPT_BLEND, "roar", WardenControllers.INTERRUPT_BLEND), null));
         controllers.add(new AnimationController<>(this, AshswornAnimations.CLOAK, 10, state -> {
             if (state() == WardenState.SLEEPING || isDeadOrDying()) {
                 return PlayState.STOP;

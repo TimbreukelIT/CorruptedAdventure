@@ -27,7 +27,7 @@ public final class ModAshsworn {
     /** The plate's hitbox: 3.5 × 11. Tracked from far. */
     public static final DeferredHolder<EntityType<?>, EntityType<AshswornWarden>> ASHSWORN = ENTITY_TYPES.register("ashsworn",
             () -> EntityType.Builder.<AshswornWarden>of(AshswornWarden::new, MobCategory.MONSTER).fireImmune()
-                    .sized(3.5F, 11.0F).eyeHeight(10.0F).clientTrackingRange(10).build("ashsworn"));
+                    .sized(3.5F, 11.0F).eyeHeight(10.0F).clientTrackingRange(10).updateInterval(2).build("ashsworn"));
     /**
      * The flooded floor of the Temple of the Broken Spring: basalt under a film of water, slick as ice. Only the fight
      * places it (and takes it away again), so it has no item.

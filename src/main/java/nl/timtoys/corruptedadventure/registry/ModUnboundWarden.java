@@ -28,7 +28,8 @@ public final class ModUnboundWarden {
     /** About eleven blocks; the seal lock on its chest is a part of its own. */
     public static final DeferredHolder<EntityType<?>, EntityType<UnboundWarden>> UNBOUND_WARDEN = ENTITIES.register(
             "unbound_warden", () -> EntityType.Builder.<UnboundWarden>of(UnboundWarden::new, MobCategory.MONSTER)
-                    .sized(3.0F, 11.0F).eyeHeight(9.8F).fireImmune().clientTrackingRange(10).build("unbound_warden"));
+                    .sized(3.0F, 11.0F).eyeHeight(9.8F).fireImmune().clientTrackingRange(10).updateInterval(2)
+                    .build("unbound_warden"));
     public static final DeferredHolder<EntityType<?>, EntityType<UnboundPlate>> UNBOUND_PLATE = ENTITIES.register(
             "unbound_plate", () -> EntityType.Builder.<UnboundPlate>of(UnboundPlate::new, MobCategory.MISC)
                     .sized(1.2F, 1.0F).noSave().noSummon().fireImmune().clientTrackingRange(8).updateInterval(2).build("unbound_plate"));

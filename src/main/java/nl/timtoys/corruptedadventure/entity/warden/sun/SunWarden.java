@@ -33,6 +33,8 @@ import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import java.util.Map;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
 
 /**
  * The Sun Warden, seal warden of boundary 2 to 3 (plate zegelwachter-grens2-3): a four-armed sandstone sentinel.
@@ -377,16 +379,23 @@ public final class SunWarden extends SealWarden {
     // ------------------------------------------------------------------------------------------------ GeckoLib
 
     @Override
+    public String attackController() {
+        return SunWardenAnimations.ACTION;
+    }
+
+    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, SunWardenAnimations.AMBIENT, 0, this::ambientAnimation));
         controllers.add(new AnimationController<>(this, SunWardenAnimations.BODY, 6, this::bodyAnimation));
         controllers.add(new AnimationController<>(this, SunWardenAnimations.GUARD, 8, this::guardAnimation));
-        controllers.add(new AnimationController<>(this, SunWardenAnimations.ACTION, 4, state -> PlayState.STOP)
-                .triggerableAnim(SunWardenAnimations.SWEEP, once(SunWardenAnimations.SWEEP))
-                .triggerableAnim(SunWardenAnimations.THROW, once(SunWardenAnimations.THROW))
-                .triggerableAnim(SunWardenAnimations.SPIKES, once(SunWardenAnimations.SPIKES))
-                .triggerableAnim(SunWardenAnimations.STORM_CALL, once(SunWardenAnimations.STORM_CALL))
-                .triggerableAnim(SunWardenAnimations.ROAR, once(SunWardenAnimations.ROAR)));
+        // Attacks start without a blend, so the damage tick is the clip's tick; the roar blends in (MOTION MB-8).
+        controllers.add(WardenControllers.action(this, SunWardenAnimations.ACTION, Map.of(
+                        SunWardenAnimations.SWEEP, once(SunWardenAnimations.SWEEP),
+                        SunWardenAnimations.THROW, once(SunWardenAnimations.THROW),
+                        SunWardenAnimations.SPIKES, once(SunWardenAnimations.SPIKES),
+                        SunWardenAnimations.STORM_CALL, once(SunWardenAnimations.STORM_CALL),
+                        SunWardenAnimations.ROAR, once(SunWardenAnimations.ROAR)),
+                Map.of(SunWardenAnimations.ROAR, WardenControllers.INTERRUPT_BLEND), null));
     }
 
     private static RawAnimation once(String name) {

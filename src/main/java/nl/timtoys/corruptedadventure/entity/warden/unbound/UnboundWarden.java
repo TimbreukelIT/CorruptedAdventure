@@ -33,6 +33,10 @@ import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import software.bernie.geckolib.animation.RawAnimation;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
 
 /**
  * The Unbound Warden, the last seal warden (boundary 4-5), fase-4-zegelwachters-concept.md. A half-unravelled knight
@@ -426,15 +430,24 @@ public class UnboundWarden extends SealWarden {
     // ------------------------------------------------------------------------------------------------ GeckoLib
 
     @Override
+    public String attackController() {
+        return UnboundAnimations.ACTION;
+    }
+
+    @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
         controllers.add(new AnimationController<>(this, UnboundAnimations.BODY, 8, this::bodyAnimation));
-        AnimationController<UnboundWarden> action =
-                new AnimationController<>(this, UnboundAnimations.ACTION, 4, state -> PlayState.STOP);
+        Map<String, RawAnimation> clips = new LinkedHashMap<>();
         for (String name : new String[]{UnboundAnimations.SWEEP, UnboundAnimations.CHAIN_THROW, UnboundAnimations.MANTLE_SWEEP,
                 UnboundAnimations.PLATE_THROW, UnboundAnimations.UNBIND, UnboundAnimations.SINK, UnboundAnimations.SLAM}) {
-            action.triggerableAnim(name, UnboundAnimations.once(name));
+            clips.put(name, UnboundAnimations.once(name));
         }
-        controllers.add(action);
+        // Attacks start without a blend, so the damage tick is the clip's tick (MOTION MB-8). The phase clips blend in,
+        // and so does the slam: it starts from the sunk pose of phase 3, which its first frame does not match yet (M4).
+        controllers.add(WardenControllers.action(this, UnboundAnimations.ACTION, clips,
+                Map.of(UnboundAnimations.UNBIND, WardenControllers.INTERRUPT_BLEND,
+                        UnboundAnimations.SINK, WardenControllers.INTERRUPT_BLEND,
+                        UnboundAnimations.SLAM, WardenControllers.INTERRUPT_BLEND), null));
     }
 
     private PlayState bodyAnimation(AnimationState<UnboundWarden> state) {

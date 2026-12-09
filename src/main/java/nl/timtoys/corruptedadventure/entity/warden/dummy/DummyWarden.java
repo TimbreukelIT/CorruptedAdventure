@@ -8,15 +8,49 @@ import net.minecraft.world.level.Level;
 import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
+import nl.timtoys.corruptedadventure.entity.warden.motion.CancelReason;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * The stand-in of a kind without a warden of its own yet, and what the base's GameTests fight: it walks up and hits.
- * Invisible (no model); it is the kind of its arena.
+ * The stand-in of a kind without a warden of its own yet, and what the base's GameTests fight: it walks up (with the
+ * weight of {@code WardenMoveControl}) and hits. Invisible (no model); it is the kind of its arena. It remembers the
+ * clips the server triggered on it, for the motion GameTests.
  */
 public final class DummyWarden extends SealWarden {
+    public static final String STAGGER = "stagger";
+
+    private final List<String> triggered = new ArrayList<>();
+
     public DummyWarden(EntityType<? extends DummyWarden> type, Level level) {
         super(type, level);
+        useWardenMoveControl();
+    }
+
+    /** The clips triggered on it so far (server), oldest first. */
+    public List<String> triggered() {
+        return triggered;
+    }
+
+    @Override
+    public void triggerAnim(@Nullable String controllerName, String animName) {
+        if (!level().isClientSide()) {
+            triggered.add(animName);
+        }
+        super.triggerAnim(controllerName, animName);
+    }
+
+    @Override
+    @Nullable
+    protected String interruptClip(CancelReason reason) {
+        return switch (reason) {
+            case STUN -> STAGGER;
+            case DEATH -> "death";
+            case PHASE, SLEEP -> null;
+        };
     }
 
     @Override
