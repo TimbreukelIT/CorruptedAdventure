@@ -158,9 +158,10 @@ python -m unittest discover -s tools/test/py -p "test_dungeon_chunks.py"      # 
   mission graph on the footprint: red = locked, dashed + arrow = one way, colour = floor). A floor is drawn at the
   feet layer: walls and pillars as they stand, open floor as a tint of its block's role, a drop black. Specs are
   outlined: mechanisms red, hearths orange, encounter triggers and spawns magenta, fog regions cyan.
-- `sample` is the engine's sample dungeon (until D1 is merged a stub, `dungeon/dev/StubSample`); a kind needs its
-  blueprint and a ring world. The studio builds from the roles with a debug palette until the engine core's builder
-  is merged, without terrain: the interior, not the fit to the land (that is in situ, D5).
+- `sample` is the engine's sample dungeon (`SampleBlueprint` at the temple's ports, on level ground); a kind needs
+  its blueprint (or `[dungeons] devSample` naming it) and a ring world. The maps read the engine's role passes per
+  chunk; the studio builds with the engine itself (`DungeonBuilder`, the blueprint's style), without terrain and so
+  without the rock shell: the interior, not the fit to the land (that is in situ, D5).
 - `dungeon_chunks.py`: per kind the dungeon piece, the temple piece and both per chunk: chunks, total, mean, p50, p99,
   max (ms, nearest rank). Budget (30-engine-voorstel §5): dungeon median <= 5 ms and max <= 20 ms; temple + dungeon
   mean <= 10 ms and max <= 50 ms. Over budget: marked, exit 1. The lines are debug level: `run/logs/debug.log`.

@@ -4,18 +4,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonBlueprint;
-import nl.timtoys.corruptedadventure.dungeon.plan.DungeonBlueprints;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlans;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonSite;
 import nl.timtoys.corruptedadventure.dungeon.plan.MissionGraph;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
+import nl.timtoys.corruptedadventure.dungeon.sample.SampleBlueprint;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /** The dungeons the dev tools can show by name: {@code sample}, or a warden kind with a blueprint in this world. */
 public final class DevPlans {
@@ -35,8 +34,11 @@ public final class DevPlans {
         }
     };
 
-    /** One dungeon to draw: its plan in this world, its graph, and a file name ({@code <target>-<seed>}). */
-    public record Target(String name, DungeonPlan plan, MissionGraph graph) {
+    /** One dungeon to draw: its plan in this world, its blueprint (graph and style), and a file name ({@code <target>-<seed>}). */
+    public record Target(String name, DungeonPlan plan, DungeonBlueprint blueprint) {
+        public MissionGraph graph() {
+            return blueprint.graph();
+        }
     }
 
     private DevPlans() {
@@ -51,29 +53,28 @@ public final class DevPlans {
         return names;
     }
 
-    /** {@code sample} or a kind's name, with the plan of this overworld's seed. */
+    /** {@code sample} or a kind's name (its own blueprint, or the sample through {@code [dungeons] devSample}), with the plan of this overworld's seed. */
     public static Target resolve(String target, ServerLevel overworld) {
         long seed = overworld.getSeed();
         if (SAMPLE.equals(target)) {
-            return new Target(SAMPLE + "-" + seed, sample(seed), sampleBlueprint().graph());
+            return new Target(SAMPLE + "-" + seed, sample(seed), sampleBlueprint());
         }
         WardenKind kind = WardenKind.byName(target);
-        DungeonBlueprint blueprint = DungeonBlueprints.of(kind)
+        DungeonBlueprint blueprint = DungeonPlans.blueprint(kind)
                 .orElseThrow(() -> new IllegalArgumentException("No dungeon blueprint for " + target));
         DungeonPlan plan = DungeonPlans.plan(kind, overworld)
                 .orElseThrow(() -> new IllegalArgumentException("No dungeon plan for " + target + " in this world"));
-        return new Target(target + "-" + seed, plan, blueprint.graph());
+        return new Target(target + "-" + seed, plan, blueprint);
     }
 
-    /** The sample at a site facing south at the origin, on level ground. */
+    /** The sample at its temple's ports, the temple facing south at the origin, on level ground. */
     public static DungeonPlan sample(long seed) {
-        return sampleBlueprint().embed(new DungeonSite(SAMPLE_KIND, new WardenSite(BlockPos.ZERO, Direction.SOUTH), Map.of()),
-                FLAT, seed);
+        return sampleBlueprint().embed(new DungeonSite(SAMPLE_KIND, new WardenSite(BlockPos.ZERO, Direction.SOUTH),
+                SAMPLE_KIND.temple().ports()), FLAT, seed);
     }
 
-    /** The stub until the engine core (D1) is merged; then {@code SampleBlueprint} (INT-E, one line). */
     static DungeonBlueprint sampleBlueprint() {
-        return StubSample.INSTANCE;
+        return SampleBlueprint.INSTANCE;
     }
 
     /** The same plan hung from another site: everything stays local, only where it stands in the world moves. */

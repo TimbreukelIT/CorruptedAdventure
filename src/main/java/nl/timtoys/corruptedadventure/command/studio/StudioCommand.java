@@ -51,8 +51,9 @@ import net.neoforged.bus.api.IEventBus;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.dungeon.dev.DevPlans;
 import nl.timtoys.corruptedadventure.dungeon.dev.PlanMap;
-import nl.timtoys.corruptedadventure.dungeon.dev.PreviewBuild;
+import nl.timtoys.corruptedadventure.dungeon.gen.DungeonBuilder;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
+import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 
 import javax.annotation.Nullable;
@@ -257,8 +258,9 @@ public final class StudioCommand {
 
     /**
      * A dungeon plan (D2): in the studio hung so its lowest layer stands on the studio ground, facing south; in situ
-     * with local 0 at the position, facing the way the source looks. Built from its roles with the debug palette of
-     * {@link PreviewBuild} until the engine core's builder is merged; the cut-aways use the plan's own floors.
+     * with local 0 at the position, facing the way the source looks. Built by the engine itself ({@link DungeonBuilder}
+     * with the blueprint's style); in the studio's void nothing is ground, so no rock shell is written. The cut-aways
+     * use the plan's own floors.
      */
     private static int dungeon(CommandContext<CommandSourceStack> context, Where where) throws CommandSyntaxException {
         CommandSourceStack source = context.getSource();
@@ -285,9 +287,10 @@ public final class StudioCommand {
 
             @Override
             public void place() throws CommandSyntaxException {
-                if (PreviewBuild.build(plan, (pos, state) -> BlockSnapshot.set(level, pos, state)) == 0) {
-                    throw StudioSession.fail("Dungeon " + target + " placed nothing");
-                }
+                BoundingBox box = site.world(plan.bounds());
+                DungeonBuilder.build(plan, new TempleCanvas(level, site, plan.bounds(), box,
+                        level.getChunkSource().getGenerator(), level.getChunkSource().randomState()),
+                        dungeon.blueprint().style());
             }
         }, floors);
         return placed(source, session);

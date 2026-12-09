@@ -25,8 +25,8 @@ class PlanMapTest {
 
     @Test
     void floorsAreTheLayersUnderTheNodes() {
-        // entry stands at 0, corridor, hall and spiral top at -7, the gate at -17.
-        assertEquals(List.of(-18, -8, -1), PlanMap.floors(plan));
+        // D1's sample: the entry stands at 0, the antechamber, hall and spiral top at -24, the gate room at -39.
+        assertEquals(List.of(-40, -25, -1), PlanMap.floors(plan));
     }
 
     @Test
@@ -34,11 +34,12 @@ class PlanMapTest {
         // The same plan hung from a turned site elsewhere: maps and floors stay local, only the world floors move.
         DungeonPlan moved = DevPlans.anchored(plan, new WardenSite(new BlockPos(100, 70, -50), Direction.EAST));
         assertEquals(PlanMap.floors(plan), PlanMap.floors(moved));
-        assertEquals(List.of(52, 62, 69), PlanMap.worldFloors(moved));
-        assertEquals(List.of(-18, -8, -1), PlanMap.worldFloors(plan), "the sample's own site stands at y 0");
-        assertEquals(PlanMap.ascii(plan, -8), PlanMap.ascii(moved, -8));
-        BufferedImage here = PlanMap.floor(plan, -8, PlanMap.Style.FULL);
-        BufferedImage there = PlanMap.floor(moved, -8, PlanMap.Style.FULL);
+        assertEquals(List.of(30, 45, 69), PlanMap.worldFloors(moved));
+        assertEquals(List.of(-40, -25, -1), PlanMap.worldFloors(plan), "the sample's own site stands at y 0");
+        // Other world chunks cut the plan elsewhere: the engine's passes give the same roles all the same.
+        assertEquals(PlanMap.ascii(plan, -25), PlanMap.ascii(moved, -25));
+        BufferedImage here = PlanMap.floor(plan, -25, PlanMap.Style.FULL);
+        BufferedImage there = PlanMap.floor(moved, -25, PlanMap.Style.FULL);
         for (int y = 0; y < here.getHeight(); y++) {
             for (int x = 0; x < here.getWidth(); x++) {
                 assertEquals(here.getRGB(x, y), there.getRGB(x, y), "pixel " + x + " " + y);
@@ -48,19 +49,22 @@ class PlanMapTest {
 
     @Test
     void pixelsHaveTheColourOfTheirRole() {
-        BufferedImage entry = PlanMap.floor(plan, -1, PlanMap.Style.PLAIN);
+        BufferedImage hall = PlanMap.floor(plan, -25, PlanMap.Style.PLAIN);
         BoundingBox bounds = plan.bounds();
-        assertEquals(bounds.getXSpan(), entry.getWidth());
-        assertEquals(bounds.getZSpan(), entry.getHeight());
-        assertEquals(PlanMap.walkable(Role.FLOOR), rgb(entry, 0, 6), "open floor of the entry");
-        assertEquals(PlanMap.colour(Role.WALL), rgb(entry, 5, 6), "the entry's east wall");
-        assertEquals(PlanMap.ROCK, rgb(entry, 8, 6), "rock beyond it");
+        assertEquals(bounds.getXSpan(), hall.getWidth());
+        assertEquals(bounds.getZSpan(), hall.getHeight());
+        assertEquals(PlanMap.walkable(Role.FLOOR), rgb(hall, -28, 45), "open floor of the hall");
+        assertEquals(PlanMap.colour(Role.PILLAR), rgb(hall, -26, 39), "a pillar in the hall's north wall");
+        assertEquals(PlanMap.colour(Role.WALL), rgb(hall, -33, 39), "the hall's west wall");
+        assertEquals(PlanMap.colour(Role.SHELL), rgb(hall, -34, 39), "the engine's rock shell round it");
+        assertEquals(PlanMap.ROCK, rgb(hall, -40, 57), "untouched rock beyond");
+        assertEquals(PlanMap.colour(Role.MECHANISM), rgb(hall, -6, 48), "the shortcut's gate");
+        assertEquals(PlanMap.VOID, rgb(hall, -41, 45), "the spiral's open well");
 
-        BufferedImage hall = PlanMap.floor(plan, -8, PlanMap.Style.PLAIN);
-        assertEquals(PlanMap.colour(Role.PILLAR), rgb(hall, -6, 42), "a pillar of the hall");
-        assertEquals(PlanMap.VOID, rgb(hall, 0, 62), "the spiral's open well");
-        assertEquals(PlanMap.colour(Role.STAIR), rgb(PlanMap.floor(plan, -17, PlanMap.Style.PLAIN), 2, 64),
-                "a step of the spiral, a block below the hall");
+        BufferedImage gate = PlanMap.floor(plan, -40, PlanMap.Style.PLAIN);
+        assertEquals(PlanMap.colour(Role.STAIR), rgb(gate, -44, 45), "a step of the spiral at the gate room's floor");
+        assertEquals(PlanMap.colour(Role.MECHANISM), rgb(gate, -40, 61), "the grille before the gate room");
+        assertEquals(PlanMap.walkable(Role.FLOOR), rgb(gate, -41, 63), "open floor of the gate room");
     }
 
     @Test
@@ -71,9 +75,10 @@ class PlanMapTest {
             assertEquals(bounds.getXSpan(), lines[z].length(), "line " + z);
         }
         assertEquals("", lines[bounds.getZSpan()]);
-        assertEquals('1', charAt(lines, 0, 6), "the entry node's mark");
-        assertEquals('#', charAt(lines, 5, 6));
-        assertEquals(' ', charAt(lines, 8, 6));
+        assertEquals('1', charAt(lines, 30, 45), "the entry node's mark");
+        assertEquals('#', charAt(lines, 27, 42), "the entry stair's wall");
+        assertEquals('%', charAt(lines, 31, 45), "the shell round the stair");
+        assertEquals(' ', charAt(lines, 33, 45), "rock");
         String legend = String.join("\n", List.of(lines).subList(bounds.getZSpan() + 1, lines.length));
         assertTrue(legend.contains("#  wall"), legend);
         assertTrue(legend.contains("1  node entry"), legend);
@@ -88,7 +93,7 @@ class PlanMapTest {
         for (Path file : files) {
             assertTrue(Files.size(file) > 0, file.toString());
         }
-        assertTrue(files.contains(OUT.resolve("sample-" + SEED + "-y-8.png")), files.toString());
+        assertTrue(files.contains(OUT.resolve("sample-" + SEED + "-y-25.png")), files.toString());
         assertTrue(seconds < 5.0, "took " + seconds + " s");
     }
 
