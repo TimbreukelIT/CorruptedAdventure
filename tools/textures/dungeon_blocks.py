@@ -3,9 +3,11 @@
     python tools/textures/dungeon_blocks.py [--preview FILE]      (from the repository root)
 
 Writes into src/main/resources/assets/corruptedadventure/:
-  textures/block/seal_hearth.png         sides of the brazier: rune band, foot (plain and cracked), stem, bowl inside,
-                                         the soul crystal in the bowl
-  textures/block/seal_hearth_top.png     top view: rim and foot top, the ash bed with its embers
+  textures/block/seal_hearth.png         sides of the brazier: rune band, plinth, foot and neck (plain and cracked),
+                                         bowl inside, the soul crystal in the bowl
+  textures/block/seal_hearth_top.png     top view: rim, foot and plinth top, the ash bed with its embers
+  textures/block/seal_hearth_glow.png    the light in the rune grooves and in the vein, on the same layout as
+                                         seal_hearth.png (transparent elsewhere): an emissive overlay
   textures/block/seal_hearth_flame.png   (+ .mcmeta) the soul crystal flame, 8 frames
   textures/block/veil_lamp_{off,on}.png  the iron cage with its soul crystal, dead and lit
   textures/block/veil_lamp_flicker.png   (+ .mcmeta) the dim flicker steps, 3 brightness levels
@@ -13,10 +15,11 @@ Writes into src/main/resources/assets/corruptedadventure/:
   models/block/seal_hearth.json, models/block/veil_lamp_{off,on,flicker}{,_hanging}.json
 
 The datagen (DungeonBlockModels) points the blockstates at these models; the mist's cube model stays in the datagen.
-Palettes come from the plate docs/design/img/zegelwachter-grens1-2-de-sluierwachter.png (cloister stone, steel, soul
-crystal, corruption, veil) and soul_crystal_block. Light only from soul crystal: the flame, the lamp crystal and the
-embers are emissive (neoforge_data), the stone is not. Every random draw comes from a generator seeded with the CRC
-of a fixed name, so two runs write the same bytes. --preview writes an enlarged contact sheet of the first frames.
+Palettes come from the plate docs/design/img/zegelwachter-grens1-2-de-sluierwachter.png (steel, soul crystal,
+corruption, veil) and soul_crystal_block; the hearth is dark weathered stone in the tones of the dungeon's deepslate and
+tuff. Light only from soul crystal: the flame, the crystals, the embers and the hearth's rune grooves and vein are
+emissive (neoforge_data), the stone is not. Every random draw comes from a generator seeded with the CRC of a fixed
+name, so two runs write the same bytes. --preview writes an enlarged contact sheet of the first frames.
 """
 import json
 import math
@@ -38,8 +41,11 @@ def rgb(code):
     return np.array([int(code[1:3], 16), int(code[3:5], 16), int(code[5:7], 16)], dtype=np.float64)
 
 
-# Cloister stone, dark to light (plate "kloostersteen" plus three shadow steps).
-STONE = [rgb(c) for c in ("#4E4A41", "#6B665A", "#8A8475", "#A8A291", "#BDB7A6", "#CFC9B8", "#DDD8C9", "#E9E5D9")]
+# The hearth's stone, dark to light: old, weathered, cool grey like the deepslate tiles and tuff round it.
+STONE = [rgb(c) for c in ("#17171B", "#202025", "#2A2A30", "#35353B", "#414147", "#4E4E54", "#5D5D63", "#6F6F74")]
+# A rune groove that still holds the seal's light: pale white-blue, shown at full light by the glow overlay.
+RUNE = rgb("#B4EEF3")
+RUNE_GLOW = (0.72, 0.56)  # brightness of the staves and of the groove that runs round the bowl
 # Soot and ash in the bowl.
 SOOT = [rgb(c) for c in ("#141216", "#1F1C20", "#2C2829", "#3B3633", "#55504A")]
 # Soul crystal (plate "zielkristal"), deep to core.
@@ -78,7 +84,7 @@ def to_image(image):
 
 
 def stone_field(image, x0, y0, width, height, rng, base, grime=0.0):
-    """Worn cloister stone: shade `base` with lighter and darker flecks, a few pits; `grime` darkens towards the bottom."""
+    """Weathered stone: shade `base` with lighter and darker flecks, a few pits; `grime` darkens towards the bottom."""
     for y in range(height):
         for x in range(width):
             roll = rng.random()
@@ -95,36 +101,46 @@ def stone_field(image, x0, y0, width, height, rng, base, grime=0.0):
             put(image, x0 + x, y0 + y, colour)
 
 
-def chip(image, x, y, depth=2):
-    """A chipped edge: the stone a few shades darker."""
-    current = image[y, x, :3]
-    image[y, x, :3] = mix(current, STONE[1], 0.25 * depth)
+def chip(image, x, y):
+    """A chipped edge: the fresher stone under the weathered skin shows lighter."""
+    image[y, x, :3] = mix(image[y, x, :3], STONE[6], 0.6)
 
 
-def vein(image, points):
-    """The corruption vein: white light in the crack, black along its left lip (same row: regions are packed tight)."""
+def vein(image, points, u0, u1):
+    """The corruption vein: white light in the crack, black lips either side (kept within columns u0..u1-1 of the
+    region, since the regions are packed tight)."""
     for x, y in points:
         put(image, x, y, VEIN_LIGHT)
-        if (x - 1, y) not in points:
-            image[y, x - 1, :3] = mix(image[y, x - 1, :3], VEIN_DARK, 0.85)
+    for x, y in points:
+        for side in (x - 1, x + 1):
+            if (side, y) not in points and u0 <= side < u1:
+                image[y, side, :3] = mix(image[y, side, :3], VEIN_DARK, 0.9)
 
 
 # ---------------------------------------------------------------- seal hearth: layout of seal_hearth.png (u, v, w, h)
 
-BAND = (0, 0, 12, 4)          # outer side of the bowl: lip, rune row, moulding
-FOOT = (0, 4, 12, 2)          # side of the foot
-FOOT_CRACKED = (0, 6, 12, 2)  # south side of the foot, with the vein
-STEM = (0, 8, 8, 2)           # side of the stem, fluted
-STEM_CRACKED = (8, 8, 8, 2)   # south side of the stem, the vein goes on
-INNER = (0, 10, 12, 4)        # inside of the bowl wall; only the top half shows above the ash
-SHARD_SIDE = (12, 0, 2, 4)    # the soul crystal in the bowl
+BAND = (0, 0, 12, 4)            # outer side of the bowl: worn lip, then three rows with the rune grooves
+SHARD_SIDE = (12, 0, 2, 4)      # the soul crystal in the bowl
 SHARD_TOP = (14, 0, 2, 2)
+PLINTH = (0, 4, 14, 1)          # side of the wide bottom rim
+PLINTH_CRACKED = (0, 5, 14, 1)  # the same with the vein (north and south)
+FOOT = (0, 6, 12, 2)
+FOOT_CRACKED = (0, 8, 12, 2)
+NECK = (0, 10, 10, 1)           # the short neck under the bowl, in its shadow
+NECK_CRACKED = (0, 11, 10, 1)
+INNER = (0, 12, 12, 2)          # inside of the bowl wall, above the ash
 
-# Rune glyphs of the band (2 x 2, "#" carved), three per side at x 1, 5, 9.
-GLYPHS = (("#.", "##"), (".#", "#."), ("##", ".#"))
-# The vein through the south foot and stem, in block pixels (x, y from the bottom).
-VEIN_FOOT = ((8, 0), (8, 1))
-VEIN_STEM = ((9, 2), (8, 3))
+# Rune grooves of the band rows 1-3: a broken groove that runs round the whole bowl with staves through it. "g" still
+# holds light, "w" is worn dark. The same band on all four sides, so the groove closes round the corners.
+RUNES = (
+    ".g...g.g..g.",
+    "gg.ggg.gw.gg",
+    ".g..g.....g.",
+)
+# The vein in block pixels (x from the west, y from the bottom) on the south side; the north side shows it mirrored.
+VEIN = ((7, 0), (8, 1), (8, 2), (9, 3))
+# (region, west edge x, bottom y) of the cracked pieces.
+CRACKED = ((PLINTH_CRACKED, 1, 0), (FOOT_CRACKED, 2, 1), (NECK_CRACKED, 3, 3))
 
 
 def seal_hearth_sides():
@@ -132,59 +148,46 @@ def seal_hearth_sides():
     image = canvas(16, 16)
     stone_field(image, 0, 0, 16, 16, rng, 3)
 
-    # Bowl band: a worn lip blackened by the flame, carved runes in soul blue, a shadowed moulding below.
+    # Bowl band: a worn lip blackened by the flame over a weathered face with fine rune grooves.
     u, v, w, _ = BAND
     stone_field(image, u, v, w, 1, rng, 5)
     for x in range(w):
         if rng.random() < 0.45:
-            image[v, u + x, :3] = mix(image[v, u + x, :3], SOOT[2], 0.35)
-    stone_field(image, u, v + 1, w, 2, rng, 3)
-    stone_field(image, u, v + 3, w, 1, rng, 2)
-    for x in (2, 9):
-        chip(image, u + x, v, 2)
-    for index, glyph in enumerate(GLYPHS):
-        gx = u + 1 + index * 4
-        # The third rune is fading: the corruption is winning there.
-        live = CRYSTAL[2] if index < 2 else mix(CRYSTAL[1], STONE[1], 0.5)
-        lit = CRYSTAL[3] if index < 2 else CRYSTAL[1]
-        for row in range(2):
-            for col in range(2):
-                if glyph[row][col] == "#":
-                    put(image, gx + col, v + 1 + row, lit if row == 0 else live)
-                else:
-                    image[v + 1 + row, gx + col, :3] = STONE[1]
-    for x in (u, u + w - 1):  # corner arrises catch the light
-        image[v + 1:v + 3, x, :3] = STONE[4]
+            image[v, u + x, :3] = mix(image[v, u + x, :3], SOOT[1], 0.4)
+    stone_field(image, u, v + 1, w, 3, rng, 3)
+    for x in (3, 10):
+        chip(image, u + x, v)
+    for row, line in enumerate(RUNES):
+        for x, cell in enumerate(line):
+            if cell != ".":
+                image[v + 1 + row, u + x, :3] = STONE[1]  # the groove; seal_hearth_glow lights the live ones
 
-    # Foot: a lit top edge, grime towards the floor.
+    # Plinth, foot and neck: lit top edges, grime towards the floor, the neck in the bowl's shadow.
+    for region in (PLINTH, PLINTH_CRACKED):
+        u, v, w, _ = region
+        stone_field(image, u, v, w, 1, rng, 3)
+        for x in (2, 9, 12):
+            chip(image, u + x, v)
     for region in (FOOT, FOOT_CRACKED):
         u, v, w, _ = region
         stone_field(image, u, v, w, 1, rng, 4)
-        stone_field(image, u, v + 1, w, 1, rng, 2)
+        stone_field(image, u, v + 1, w, 1, rng, 3)
         for x in range(w):
-            image[v + 1, u + x, :3] = mix(image[v + 1, u + x, :3], SOOT[3], 0.35)
-        chip(image, u + 3, v, 2)
-    u, v, _, _ = FOOT_CRACKED
-    vein(image, [(u + x - 2, v + 1 - y) for x, y in VEIN_FOOT])
-
-    # Stem: fluted, in the shadow of the bowl.
-    for region in (STEM, STEM_CRACKED):
+            image[v + 1, u + x, :3] = mix(image[v + 1, u + x, :3], SOOT[1], 0.3)
+        chip(image, u + 4, v)
+    for region in (NECK, NECK_CRACKED):
         u, v, w, _ = region
-        for x in range(w):
-            for y in range(2):
-                shade = (2 if x % 2 == 0 else 3) - (1 if y == 0 else 0)
-                put(image, u + x, v + y, STONE[shade] if rng.random() > 0.15 else STONE[shade - 1])
-    u, v, _, _ = STEM_CRACKED
-    vein(image, [(u + x - 4, v + 3 - y) for x, y in VEIN_STEM])
+        stone_field(image, u, v, w, 1, rng, 1)
+    for (u, v, w, h), west, bottom in CRACKED:
+        points = [(u + x - west, v + h - 1 - (y - bottom)) for x, y in VEIN if bottom <= y < bottom + h]
+        vein(image, points, u, u + w)
 
     # Inside of the bowl: soot-black stone, the flame's light on the lower edge.
-    u, v, w, h = INNER
+    u, v, w, _ = INNER
     for x in range(w):
-        put(image, u + x, v, mix(STONE[2], SOOT[2], 0.55 + 0.2 * rng.random()))
+        put(image, u + x, v, mix(STONE[2], SOOT[1], 0.5 + 0.2 * rng.random()))
         glow = 0.35 if 3 <= x <= 8 else 0.18
         put(image, u + x, v + 1, mix(SOOT[1 + int(rng.random() < 0.3)], CRYSTAL[1], glow))
-        for y in range(2, h):
-            put(image, u + x, v + y, SOOT[1 + int(rng.random() < 0.25)])
 
     # The soul crystal in the bowl, brightest at its tip.
     u, v, _, _ = SHARD_SIDE
@@ -198,22 +201,39 @@ def seal_hearth_sides():
     return image
 
 
+def seal_hearth_glow():
+    """The light of the seal_hearth.png grooves and vein, pixel for pixel on the same layout; transparent elsewhere."""
+    rng = rng_for("seal_hearth_glow")
+    image = canvas(16, 16)
+    u, v, _, _ = BAND
+    for row, line in enumerate(RUNES):
+        for x, cell in enumerate(line):
+            if cell == "g":
+                level = RUNE_GLOW[1] if row == 1 else RUNE_GLOW[0]
+                put(image, u + x, v + 1 + row, mix(STONE[1], RUNE, level + 0.1 * (rng.random() - 0.5)))
+    for (u, v, _, h), west, bottom in CRACKED:
+        for x, y in VEIN:
+            if bottom <= y < bottom + h:
+                put(image, u + x - west, v + h - 1 - (y - bottom), VEIN_LIGHT)
+    return image
+
+
 def seal_hearth_top():
-    """Top view in block pixels: rim (and the foot under it) on the ring 2..14, the ash bed on 4..12."""
+    """Top view in block pixels: plinth (ring 1..2), foot (2..3) and rim (2..4) share one worn surface; the ash bed
+    lies on 4..12."""
     rng = rng_for("seal_hearth_top")
     image = canvas(16, 16)
     stone_field(image, 0, 0, 16, 16, rng, 4)
     for i in range(2, 14):
-        for x, y in ((i, 2), (i, 13), (2, i), (13, i)):  # the outer arris, worn smooth
-            if rng.random() > 0.3:
+        for x, y in ((i, 2), (i, 13), (2, i), (13, i)):  # the rim's outer arris, worn smooth
+            if rng.random() > 0.35:
                 image[y, x, :3] = STONE[5]
         for x, y in ((i, 3), (i, 12), (3, i), (12, i)):  # the inner arris, black from the flame
             if 3 <= i <= 12:
-                image[y, x, :3] = mix(image[y, x, :3], SOOT[2], 0.5 + 0.2 * rng.random())
-    for x, y in ((7, 2), (2, 8), (13, 7), (8, 13)):
-        put(image, x, y, mix(CRYSTAL[1], STONE[2], 0.35))  # a faint rune mark on each side of the rim
-    chip(image, 13, 7, 2)
-    chip(image, 4, 2, 2)
+                image[y, x, :3] = mix(image[y, x, :3], SOOT[1], 0.5 + 0.2 * rng.random())
+    # The vein comes out on the plinth top, south and (mirrored) north.
+    for x, y in ((7, 14), (8, 1)):
+        put(image, x, y, VEIN_LIGHT)
 
     # The ash bed: white-blue under the crystal, cooling to grey ash with a few live embers.
     for y in range(4, 12):
@@ -384,13 +404,14 @@ def veil_lamp_flicker():
 # ---------------------------------------------------------------- veil mist
 
 MIST_FRAMES = 32
-# The veil a little cooler, so that the blue light of the lamps does not turn the mist mauve.
-MIST = [mix(c, rgb("#DDE3E8"), 0.4) for c in VEIL]
+# The veil taken cold: a breath of white-blue instead of grey-brown.
+MIST = [rgb(c) for c in ("#8296A8", "#98AFC2", "#AFC5D6", "#C4D8E6", "#D8E8F1", "#EAF4F9")]
 
 
 def veil_mist_barrier():
     """Seamless (period 16 in x, y and the loop) wisps, wider than tall, drifting up and across; white where dense,
-    never clear: even the thin spots hold more than half the light back."""
+    never clear: even the thin spots hold more than half the light back. No gradient over the block height: in a gate
+    of stacked blocks it repeats as stripes (a gate-wide gradient needs a blockstate, docs/backlog.md)."""
     rng = rng_for("veil_mist_barrier")
     big = value_noise(rng, 2, 4)
     mid = value_noise(rng, 4, 8)
@@ -405,9 +426,9 @@ def veil_mist_barrier():
                 d = (0.5 * big(px + warp, py + 16.0 * t)
                      + 0.32 * mid(px + 16.0 * t, py + 16.0 * t)
                      + 0.18 * fine(px - 16.0 * t + warp, py))
-                d = min(1.0, max(0.0, (d - 0.2) / 0.6))
+                d = min(1.0, max(0.0, (d - 0.22) / 0.5))
                 shade = 2 + min(3, int(d * 4))
-                alpha = 8 * round((160 + 64 * d) / 8)
+                alpha = 8 * round((148 + 84 * d) / 8)
                 put(image, x, frame * 16 + y, MIST[shade], alpha)
     return image
 
@@ -447,43 +468,59 @@ def sides(texture, region, size, skip=()):
 
 
 def seal_hearth_model():
+    """Plinth 14 x 1 (the wide bottom rim, a pixel past the 12 x 12 outline), foot 12 x 2, neck 10 x 1, bowl 12 x 4:
+    a solid base whose top is the ash bed (glowing) and walls 2 thick and 2 high round it; crystal and flame inside."""
     s, t = "side", "top"
-    band_w = {"north": (0, 0, 2, 4), "south": (10, 0, 12, 4)}  # the bowl's west face, as seen from the west
-    band_e = {"south": (0, 0, 2, 4), "north": (10, 0, 12, 4)}
-    north_wall = {
-        "north": face(s, (0, 0, 12, 4)), "south": face(s, (0, 10, 12, 14)),
-        "west": face(s, band_w["north"]), "east": face(s, band_e["north"]),
-        "up": face(t, (2, 2, 14, 4)), "down": face(t, (2, 2, 14, 4)),
-    }
-    south_wall = {
-        "south": face(s, (0, 0, 12, 4)), "north": face(s, (0, 10, 12, 14)),
-        "west": face(s, band_w["south"]), "east": face(s, band_e["south"]),
-        "up": face(t, (2, 12, 14, 14)), "down": face(t, (2, 12, 14, 14)),
-    }
-    west_wall = {"west": face(s, (2, 0, 10, 4)), "east": face(s, (2, 10, 10, 14)),
-                 "up": face(t, (2, 4, 4, 12)), "down": face(t, (2, 4, 4, 12))}
-    east_wall = {"east": face(s, (2, 0, 10, 4)), "west": face(s, (2, 10, 10, 14)),
-                 "up": face(t, (12, 4, 14, 12)), "down": face(t, (12, 4, 14, 12))}
-    foot = {side: face(s, uv(FOOT, (12, 2))) for side in ("north", "west", "east")}
-    foot["south"] = face(s, uv(FOOT_CRACKED, (12, 2)))
+    inner = (INNER[0], INNER[1], INNER[0] + INNER[2], INNER[1] + INNER[3])
+    inner_short = (inner[0] + 2, inner[1], inner[2] - 2, inner[3])
+
+    def ring(region, size):
+        cracked = {"north": face(s, uv(region[1], size)), "south": face(s, uv(region[1], size))}
+        return dict(cracked, west=face(s, uv(region[0], size)), east=face(s, uv(region[0], size)))
+
+    plinth = ring((PLINTH, PLINTH_CRACKED), (14, 1))
+    plinth["up"] = face(t, (1, 1, 15, 15))
+    plinth["down"] = face(t, (1, 1, 15, 15), "down")
+    foot = ring((FOOT, FOOT_CRACKED), (12, 2))
     foot["up"] = face(t, (2, 2, 14, 14))
-    foot["down"] = face(t, (2, 2, 14, 14), "down")
-    stem = {side: face(s, uv(STEM, (8, 2))) for side in ("north", "west", "east")}
-    stem["south"] = face(s, uv(STEM_CRACKED, (8, 2)))
+    neck = ring((NECK, NECK_CRACKED), (10, 1))
+    base = sides(s, (0, 2), (12, 2))
+    base["up"] = dict(face(t, (2, 2, 14, 14)), neoforge_data=dict(EMISSIVE))
+    base["down"] = face(t, (2, 2, 14, 14))
+    lip = (0, 0, 12, 2)
+    north_wall = {"north": face(s, lip), "south": face(s, inner), "west": face(s, (0, 0, 2, 2)),
+                  "east": face(s, (10, 0, 12, 2)), "up": face(t, (2, 2, 14, 4))}
+    south_wall = {"south": face(s, lip), "north": face(s, inner), "west": face(s, (10, 0, 12, 2)),
+                  "east": face(s, (0, 0, 2, 2)), "up": face(t, (2, 12, 14, 14))}
+    west_wall = {"west": face(s, (2, 0, 10, 2)), "east": face(s, inner_short), "up": face(t, (2, 4, 4, 12))}
+    east_wall = {"east": face(s, (2, 0, 10, 2)), "west": face(s, inner_short), "up": face(t, (12, 4, 14, 12))}
     flame = {"texture": "#flame", "uv": [3, 6, 13, 16]}
+    g = "glow"
+    # The glow overlays repeat the faces they light (like vanilla's grass overlay): coplanar, drawn after, cut out
+    # except where a groove or the vein shines.
+    glow_band = {side: face(g, (0, 0, 12, 4)) for side in ("north", "south", "west", "east")}
+
+    def glow_crack(region, size):
+        return {side: face(g, uv(region, size)) for side in ("north", "south")}
+
     return {
         "parent": "minecraft:block/block",
         "render_type": "minecraft:cutout",
         "textures": {"particle": NS + "seal_hearth", s: NS + "seal_hearth", t: NS + "seal_hearth_top",
-                     "flame": NS + "seal_hearth_flame"},
+                     g: NS + "seal_hearth_glow", "flame": NS + "seal_hearth_flame"},
         "elements": [
-            element((2, 0, 2), (14, 2, 14), foot),
-            element((4, 2, 4), (12, 4, 12), stem),
-            element((2, 4, 2), (14, 8, 4), north_wall),
-            element((2, 4, 12), (14, 8, 14), south_wall),
-            element((2, 4, 4), (4, 8, 12), west_wall),
-            element((12, 4, 4), (14, 8, 12), east_wall),
-            element((4, 4, 4), (12, 6, 12), {"up": face(t, (4, 4, 12, 12))}, emissive=True),
+            element((1, 0, 1), (15, 1, 15), plinth),
+            element((2, 1, 2), (14, 3, 14), foot),
+            element((3, 3, 3), (13, 4, 13), neck),
+            element((2, 4, 2), (14, 6, 14), base),
+            element((2, 6, 2), (14, 8, 4), north_wall),
+            element((2, 6, 12), (14, 8, 14), south_wall),
+            element((2, 6, 4), (4, 8, 12), west_wall),
+            element((12, 6, 4), (14, 8, 12), east_wall),
+            element((2, 4, 2), (14, 8, 14), glow_band, shade=False, emissive=True),
+            element((1, 0, 1), (15, 1, 15), glow_crack(PLINTH_CRACKED, (14, 1)), shade=False, emissive=True),
+            element((2, 1, 2), (14, 3, 14), glow_crack(FOOT_CRACKED, (12, 2)), shade=False, emissive=True),
+            element((3, 3, 3), (13, 4, 13), glow_crack(NECK_CRACKED, (10, 1)), shade=False, emissive=True),
             element((7, 6, 7), (9, 10, 9), dict(sides(s, SHARD_SIDE, (2, 4)), up=face(s, uv(SHARD_TOP, (2, 2)))),
                     rotate=True, shade=False, emissive=True),
             element((3, 6, 8), (13, 16, 8), {"north": dict(flame), "south": dict(flame)},
@@ -586,6 +623,7 @@ def main(args):
     textures = {
         "seal_hearth": seal_hearth_sides(),
         "seal_hearth_top": seal_hearth_top(),
+        "seal_hearth_glow": seal_hearth_glow(),
         "seal_hearth_flame": seal_hearth_flame(),
         "veil_lamp_off": veil_lamp(0.0),
         "veil_lamp_on": veil_lamp(1.0),
