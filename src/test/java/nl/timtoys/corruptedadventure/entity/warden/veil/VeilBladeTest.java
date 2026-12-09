@@ -44,20 +44,31 @@ class VeilBladeTest {
 
     @Test
     void theMeasuredBlowsReachWhereItStopsWalking() {
-        // It stops 4.5 blocks off (middle to middle): its blows must hit a fighter standing there.
-        for (VeilBlade blade : VeilWardenMotion.SWEEP_BLADE) {
-            float middle = (blade.fromDeg() + blade.toDeg()) / 2.0F;
-            double left = Math.sin(Math.toRadians(middle)) * 4.5;
-            double forward = Math.cos(Math.toRadians(middle)) * 4.5;
-            assertTrue(blade.hits(left, forward, 0.0, 1.8), "sweep " + blade);
+        // It stops 4.5 blocks off (middle to middle) and steps 0.8 into a sweep: the blade crosses a fighter there.
+        for (double distance : new double[]{4.5 - 0.8, 4.5}) {
+            for (VeilBlade blade : VeilWardenMotion.SWEEP_BLADE) {
+                assertTrue(hitsInTheMiddle(blade, distance), "sweep at " + distance + ": " + blade);
+            }
         }
+        // Out of the mist it lunges onto its prey.
+        double struck = VeilMist.APPEARS_AT - VeilWardenMotion.STRIKE_LUNGE;
         for (VeilBlade blade : VeilWardenMotion.STRIKE_BLADE) {
-            float middle = (blade.fromDeg() + blade.toDeg()) / 2.0F;
-            double left = Math.sin(Math.toRadians(middle)) * 4.0;
-            double forward = Math.cos(Math.toRadians(middle)) * 4.0;
-            assertTrue(blade.hits(left, forward, 0.0, 1.8), "strike " + blade);
+            assertTrue(hitsInTheMiddle(blade, struck), "strike " + blade);
         }
-        assertTrue(VeilWardenMotion.THRUST_STAFF.getLast().hitsLane(0.0, 4.5 + VeilWardenMotion.THRUST_LUNGE, 0.0, 1.8,
-                VeilWardenMotion.THRUST_HALF_WIDTH), "thrust");
+        // Behind it, at the distance from which a fighter hits its back.
+        for (VeilBlade blade : VeilWardenMotion.REAR_BLADE) {
+            assertTrue(hitsInTheMiddle(blade, 4.5), "rear sweep " + blade);
+        }
+        // It thrusts only beyond the sweep's range; the lunge brings it in.
+        VeilBlade staff = VeilWardenMotion.THRUST_STAFF.getLast();
+        for (double from : new double[]{VeilRhythm.SWEEP_RANGE + 0.1, VeilRhythm.THRUST_RANGE}) {
+            double at = from - VeilWardenMotion.THRUST_LUNGE;
+            assertTrue(staff.hitsLane(0.0, at, 0.0, 1.8, VeilWardenMotion.THRUST_HALF_WIDTH), "thrust from " + from);
+        }
+    }
+
+    private static boolean hitsInTheMiddle(VeilBlade blade, double distance) {
+        double middle = Math.toRadians((blade.fromDeg() + blade.toDeg()) / 2.0F);
+        return blade.hits(Math.sin(middle) * distance, Math.cos(middle) * distance, 0.0, 1.8);
     }
 }

@@ -3,12 +3,16 @@ package nl.timtoys.corruptedadventure.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -20,6 +24,7 @@ import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.veil.TheVeilWarden;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAction;
 import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAttack;
 import nl.timtoys.corruptedadventure.entity.warden.veil.VeilBlade;
 import nl.timtoys.corruptedadventure.entity.warden.veil.VeilWardenMotion;
@@ -236,6 +241,163 @@ public final class VeilWardenGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A reload in phase 3 (a new entity from its saved data) misses the break frame on which the strip falls; it still
+     * knows the pit is open and holds its height over it.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_reload", timeoutTicks = 3000)
+    public static void afterAReloadInPhaseThreeItStillHoldsOverThePit(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_reload", 4);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[2];
+        BlockPos strip = setup.site.world(0, -1, 5);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> warden[0].setHealth(warden[0].getMaxHealth() * 0.25F))
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].phase() == 3 && !warden[0].isChangingPhase()
+                        && setup.level.getBlockState(strip).isAir(), "phase 3, the strip fallen"))
+                .thenExecute(() -> {
+                    Vec3 over = setup.site.world(new Vec3(0.5, 0.0, 5.5));
+                    warden[0].teleportTo(over.x, over.y, over.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].isNoGravity(), "it holds over the pit"))
+                .thenExecute(() -> {
+                    CompoundTag tag = new CompoundTag();
+                    helper.assertTrue(warden[0].save(tag), "saved");
+                    warden[0].discard();
+                    warden[1] = (TheVeilWarden) EntityType.create(tag, setup.level).orElseThrow();
+                    helper.assertTrue(setup.level.addFreshEntity(warden[1]), "loaded back");
+                    helper.assertValueEqual(warden[1].phase(), 3, "phase after the load");
+                })
+                .thenIdle(20)
+                .thenExecute(() -> {
+                    helper.assertTrue(warden[1].isNoGravity(), "after the load it still holds over the pit");
+                    helper.assertTrue(warden[1].coreOpen(), "and its core is open");
+                    setup.done(warden[1], player);
+                })
+                .thenSucceed();
+    }
+
+    /** The arena resets while it is stunned over the pit: the next fight starts on its feet, solid, in phase 1. */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_reset", timeoutTicks = 3000)
+    public static void aResetDuringAStunLeavesNothingForTheNextFight(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_reset", 5);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        BlockPos strip = setup.site.world(0, -1, 5);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> warden[0].setHealth(warden[0].getMaxHealth() * 0.25F))
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].phase() == 3 && !warden[0].isChangingPhase()
+                        && setup.level.getBlockState(strip).isAir(), "phase 3, the strip fallen"))
+                .thenExecute(() -> {
+                    Vec3 over = setup.site.world(new Vec3(0.5, 0.0, 5.5));
+                    warden[0].teleportTo(over.x, over.y, over.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].isNoGravity(), "it holds over the pit"))
+                .thenExecute(() -> warden[0].stun(200))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(warden[0].isStunned(), "stunned");
+                    setup.arena.reset(setup.level);
+                    Vec3 at = setup.site.world(new Vec3(-9.0, 0.0, 8.0));
+                    player.teleportTo(at.x, at.y, at.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(setup.arena.wake(setup.level, false), "wakes again"))
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertValueEqual(warden[0].phase(), 1, "phase");
+                    helper.assertTrue(warden[0].mayStrike(), "it may strike at once");
+                    helper.assertFalse(warden[0].isNoGravity(), "it stands on the floor");
+                    helper.assertFalse(warden[0].isVeiled(), "it is not in the mist");
+                    helper.assertValueEqual(warden[0].action(), VeilAction.NONE, "what it shows");
+                    setup.done(warden[0], player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The fight goal leaves the turning to the attack. The rear sweep does not track, so it must not turn at all. Vanilla
+     * still ticks an every-tick goal on the odd tick after a blow started on a full tick (by {@code tickCount + id}),
+     * which turned it before the guard. Its rear sweeps come in cycles of even length, so one tick at its side shifts
+     * the next one; two sweeps of each parity are checked.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_goal", timeoutTicks = 6000)
+    public static void theFightGoalDoesNotTurnItDuringItsAttack(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_goal", 6);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        int[] parities = {0, 0};
+        int[] last = {-1};
+        float[] yaw = {Float.NaN};
+        // started, finished, shift the next sweep
+        boolean[] state = {false, false, false};
+        helper.onEachTick(() -> {
+            if (warden[0] == null) {
+                if (ticking(setup.level, setup.site)) {
+                    warden[0] = setup.wake();
+                    warden[0].setNoAi(false);
+                }
+                return;
+            }
+            TheVeilWarden veil = warden[0];
+            if (state[1] || veil.state() != WardenState.ACTIVE) {
+                return;
+            }
+            if (!state[0]) {
+                if (veil.phase() < 2) {
+                    veil.setHealth(veil.getMaxHealth() * 0.5F);
+                    return;
+                }
+                if (!veil.mayStrike()) {
+                    return;
+                }
+                state[0] = true;
+            }
+            var runner = veil.attackRunner();
+            if (runner.isRunning() && runner.current() == VeilWardenMotion.REAR_SWEEP) {
+                if (Float.isNaN(yaw[0])) {
+                    last[0] = (veil.tickCount + veil.getId()) & 1;
+                    parities[last[0]]++;
+                    // Shift the next sweep by a tick when this parity is done and the other is not.
+                    state[2] = parities[last[0]] >= 2 && parities[1 - last[0]] < 2;
+                } else {
+                    float turned = Math.abs(Mth.wrapDegrees(veil.getYRot() - yaw[0]));
+                    helper.assertTrue(turned < 0.01F, "it turned " + turned + " on tick " + runner.ticks()
+                            + " of a rear sweep (parity " + last[0] + ")");
+                }
+                yaw[0] = veil.getYRot();
+                return;
+            }
+            yaw[0] = Float.NaN;
+            if (parities[0] >= 2 && parities[1] >= 2) {
+                state[1] = true;
+                setup.done(veil, player);
+                helper.succeed();
+                return;
+            }
+            if (veil.isVeiled()) {
+                return;
+            }
+            if (state[2]) {
+                // One tick at its side (90 to 120 degrees off): its count of ticks behind holds, the sweep comes a tick later.
+                state[2] = false;
+                setup.around(veil, player, 105.0F, 5.0);
+                return;
+            }
+            // Keep behind it, so it answers with the rear sweep.
+            setup.around(veil, player, 180.0F, 5.0);
+        });
+    }
+
     private static float middle(VeilBlade blade) {
         return (blade.fromDeg() + blade.toDeg()) / 2.0F;
     }
@@ -301,6 +463,12 @@ public final class VeilWardenGameTests {
             warden.discard();
             for (ServerPlayer player : players) {
                 GameTestPlayers.remove(helper, player);
+            }
+            // The cloister stands above the test grid, where the grid's clean-up does not reach: a later test there
+            // would lose its sky.
+            BoundingBox box = site.world(WardenKind.VEIL.temple().layout().bounds());
+            for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
             force(level, site, false);
         }

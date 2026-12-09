@@ -60,15 +60,15 @@ public class TheVeilWarden extends SealWarden {
     private static final double CORE_FORWARD = 1.0;
     private static final double CORE_UP = 5.7;
     private static final double CORE_LOW_FORWARD = 1.7;
-    private static final double CORE_LOW_UP = 2.6;
+    private static final double CORE_LOW_UP = 3.3;
     /** Ticks the core takes to go down into the slam and up again. */
     private static final int CORE_BEND = 4;
     private static final int CORE_RISE = 10;
     /** How far from the middle of the courtyard it goes: its own width short of the arches. */
     static final double ROAM = VeilCloisterLayout.COURT - 2.5;
     /** Blocks a tick the walk clips' feet cover at speed 1 (stride over loop length). */
-    private static final double WALK_STRIDE = 0.16;
-    private static final double WALK_RAGE_STRIDE = 0.22;
+    private static final double WALK_STRIDE = 0.10;
+    private static final double WALK_RAGE_STRIDE = 0.16;
     /** A fighter more than this far off its facing is behind it; back within {@link #FRONT_DEG} it starts over. */
     private static final float BEHIND_DEG = 120.0F;
     private static final float FRONT_DEG = 90.0F;
@@ -205,6 +205,10 @@ public class TheVeilWarden extends SealWarden {
      */
     public int shownPhase() {
         int phase = phase();
+        if (seenPhase != -1 && phase > seenPhase) {
+            // Client: the new phase came in with a packet, its age starts on the next tick.
+            return seenPhase;
+        }
         return phase <= 1 || phaseAge >= phaseBreakTick() ? phase : phase - 1;
     }
 
@@ -326,6 +330,8 @@ public class TheVeilWarden extends SealWarden {
 
     @Override
     protected void onWakeStart() {
+        // A reset in the middle of something (the mist, a string, over the pit) leaves nothing for this fight.
+        clearFight();
         entityData.set(DATA_CENTRE, site().origin());
         VeilEffects.wakeStart((ServerLevel) level(), this);
     }
@@ -367,6 +373,9 @@ public class TheVeilWarden extends SealWarden {
     /** The phase clip (the base triggers it as the interrupt clip) plays; the break waits for its frame. */
     @Override
     protected void onPhaseStart(int phase) {
+        // Counted from this tick, so the break lands on the clip's break frame (the client counts from the packet).
+        seenPhase = phase;
+        phaseAge = 0;
         mist.reset();
         followUp = null;
         stillUntil = 0;
@@ -423,6 +432,11 @@ public class TheVeilWarden extends SealWarden {
 
     @Override
     protected void onSleep() {
+        clearFight();
+    }
+
+    /** Back to standing still and solid, with no blow, string, mist or fallen strip of a fight before. */
+    private void clearFight() {
         mist.reset();
         collapse.reset();
         followUp = null;
@@ -491,10 +505,12 @@ public class TheVeilWarden extends SealWarden {
 
     /** Starts {@code attack} at {@code target} on the runner; false when one already runs. Public for the GameTests. */
     public boolean strike(VeilAttack attack, LivingEntity target) {
-        if (attack == VeilAttack.FLASH) {
+        boolean started = attackRunner().start(this, attack.spec, attack, target);
+        if (started && attack == VeilAttack.FLASH) {
+            // From its start, not its plan: a plan can still be dropped (stun, re-plan).
             nextFlashTime = level().getGameTime() + flashCooldown();
         }
-        return attackRunner().start(this, attack.spec, attack, target);
+        return started;
     }
 
     /** The blow after the pause, by its rhythm; null when its prey is out of reach. */

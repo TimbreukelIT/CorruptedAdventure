@@ -54,7 +54,7 @@ public final class VeilWardenMotion {
     public static final WardenAttackSpec STRIKE_STRING = new WardenAttackSpec(STRIKE_CLIP, 40, STRIKE.lockTick(), 24,
             25, STRIKE_HANDOVER, WardenAttackSpec.TRACK_DEG_PER_TICK, 0, 0.0F);
     /** Blocks the strike carries it forward out of the mist, over ticks 21 to 24. */
-    public static final double STRIKE_LUNGE = 1.5;
+    public static final double STRIKE_LUNGE = 1.0;
     /**
      * Phase 3: the two-handed blow that leaves the core low and open; the shock runs out from where the sword lands
      * over three ticks. It stays bent over (the punish window) until {@link #SLAM_UP_AGAIN}.
@@ -96,31 +96,31 @@ public final class VeilWardenMotion {
 
     /** {@link #SWEEP}, ticks 24, 25 and 26. */
     public static final List<VeilBlade> SWEEP_BLADE = List.of(
-            new VeilBlade(105.0F, 45.0F, 2.6F, 4.4F, 8.4F, 1.4F),
-            new VeilBlade(45.0F, -20.0F, 2.6F, 4.4F, 8.6F, 1.2F),
-            new VeilBlade(-20.0F, -80.0F, 2.6F, 4.4F, 8.4F, 1.4F));
+            new VeilBlade(109.1F, 45.4F, 2.96F, 2.27F, 6.39F, 0.42F),
+            new VeilBlade(45.4F, -19.6F, 2.91F, 2.61F, 6.39F, 0.36F),
+            new VeilBlade(-19.6F, -78.0F, 2.43F, 2.87F, 6.24F, 0.53F));
     /** {@link #SWEEP_RAGE}: the same blow on a shorter clock, so the same path. */
     public static final List<VeilBlade> SWEEP_RAGE_BLADE = SWEEP_BLADE;
     /** {@link #STRIKE}, ticks 24 and 25: a cut down from its left shoulder across to its right. */
     public static final List<VeilBlade> STRIKE_BLADE = List.of(
-            new VeilBlade(45.0F, 5.0F, 2.6F, 4.6F, 7.6F, 2.2F),
-            new VeilBlade(5.0F, -35.0F, 2.6F, 4.0F, 7.6F, 0.8F));
-    /** {@link #REAR_SWEEP}, ticks 14 and 15: behind it, from its right round to its left. */
+            new VeilBlade(40.6F, 15.7F, 3.07F, 2.50F, 6.12F, 0.48F),
+            new VeilBlade(15.7F, -19.7F, 2.96F, 2.74F, 6.12F, 0.28F));
+    /** {@link #REAR_SWEEP}, ticks 14 and 15: behind it, from its left round to its right. */
     public static final List<VeilBlade> REAR_BLADE = List.of(
-            new VeilBlade(-120.0F, -180.0F, 2.4F, 4.2F, 7.6F, 1.2F),
-            new VeilBlade(-180.0F, -240.0F, 2.4F, 4.2F, 7.6F, 1.2F));
+            new VeilBlade(109.5F, 179.4F, 3.19F, 3.31F, 6.12F, 0.52F),
+            new VeilBlade(179.4F, 249.2F, 2.59F, 3.32F, 6.12F, 0.90F));
     /** {@link #THRUST}, ticks 20 and 21: the staff's foot along the aim, hand to tip. */
     public static final List<VeilBlade> THRUST_STAFF = List.of(
-            new VeilBlade(0.0F, 0.0F, 3.0F, 4.4F, 8.6F, 1.6F),
-            new VeilBlade(0.0F, 0.0F, 3.4F, 4.2F, 9.4F, 1.2F));
+            new VeilBlade(0.0F, 0.0F, 2.74F, 2.74F, 6.19F, 1.00F),
+            new VeilBlade(0.0F, 0.0F, 3.05F, 2.36F, 6.68F, 0.70F));
     /** Half the width of the thrust's lane. */
     public static final double THRUST_HALF_WIDTH = 1.5;
     /** Where the slam's sword lands, blocks ahead of its feet. */
-    public static final double SLAM_AHEAD = 5.0;
+    public static final double SLAM_AHEAD = 5.6;
     /** Where the lantern hangs at the flash, blocks to its right, up and forward. */
-    public static final double LANTERN_RIGHT = 2.6;
-    public static final double LANTERN_UP = 9.0;
-    public static final double LANTERN_FORWARD = 1.0;
+    public static final double LANTERN_RIGHT = 1.9;
+    public static final double LANTERN_UP = 11.8;
+    public static final double LANTERN_FORWARD = 2.1;
 
     private VeilWardenMotion() {
     }

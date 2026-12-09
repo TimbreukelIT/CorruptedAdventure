@@ -16,8 +16,8 @@ import org.jetbrains.annotations.Nullable;
  * The strike opens a string on the attack runner; then it lingers ({@code lingerTicks}) and dissolves again. Server.
  */
 final class VeilMist {
-    /** It comes out of the mist this far from its prey. */
-    private static final double APPEARS_AT = 4.0;
+    /** It comes out of the mist this far from its prey; the strike's lunge brings the blade onto them. */
+    static final double APPEARS_AT = 5.0;
     /** Turning while unseen before it comes out: a ghost turns at once. */
     private static final float GHOST_TURN = 30.0F;
 

@@ -73,7 +73,8 @@ final class VeilFightGoal extends Goal {
     @Override
     public void tick() {
         LivingEntity target = warden.getTarget();
-        if (target == null) {
+        // Vanilla ticks an every-tick goal on odd ticks without the flag check: not while its own attack runs.
+        if (target == null || warden.attackRunner().isRunning() || !warden.mayStrike()) {
             return;
         }
         warden.getLookControl().setLookAt(target, 30.0F, 30.0F);
