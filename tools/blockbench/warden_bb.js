@@ -13,6 +13,9 @@
     const ASSETS = 'src/main/resources/assets/corruptedadventure/';
     /** Keyframe snapping of every clip: Minecraft ticks, so a key never lands between two server ticks. */
     const TICKS_PER_SECOND = 20;
+    /** Project format of the GeckoLib Blockbench plugin (id `geckolib`, "GeckoLib Models & Animations"). */
+    const GECKOLIB_FORMAT = 'geckolib_model';
+    const MOD_ID = 'corruptedadventure';
 
     function slashes(path) {
         return String(path).replace(/\\/g, '/').replace(/\/+$/, '');
@@ -60,7 +63,7 @@
             cubes: Cube.all.length,
             textures: Texture.all.map(t => ({name: t.name, width: t.width, height: t.height, path: t.path || null})),
             animations: Animation.all.map(a => ({name: a.name, length: a.length, loop: a.loop, snapping: a.snapping})),
-            gecko_plugin: !!Formats.geckolib_model,
+            gecko_plugin: (Plugins.installed.find(plugin => plugin.id === 'geckolib') || {}).version || null,
         };
     }
 
@@ -85,7 +88,8 @@
         Animation.all.forEach(animation => { animation.path = ''; });
         let content;
         try {
-            content = compileJSON(Codecs.project.compile({raw: true})) + '\n';   // readable diffs, whatever the user's minify setting
+            // pretty-printed whatever the user's minify setting, so diffs stay readable
+            content = compileJSON(Codecs.project.compile({raw: true})) + '\n';
         } finally {
             Animation.all.forEach((animation, i) => { animation.path = kept[i]; });
         }
@@ -94,7 +98,32 @@
         return {written: p.bbmodel, bytes: content.length};
     }
 
-    /** Opens art/blockbench/<name>.bbmodel in its own tab (or selects the tab when it is already open). */
+    /** Two animation frames: Blockbench finishes a tab switch or a new scene on its next frames. */
+    function frames() {
+        return new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }
+
+    /**
+     * Waits until the project is the active tab and stays so over two frames, selecting it again when Blockbench
+     * switched away (or showed the start screen, or had the project locked while loading).
+     */
+    function settle(project, tries = 20) {
+        return frames().then(() => {
+            if (Project === project) {
+                return null;
+            }
+            if (tries <= 0) {
+                throw new Error('Blockbench does not keep the tab of ' + project.name + ' active');
+            }
+            project.select();
+            return settle(project, tries - 1);
+        });
+    }
+
+    /**
+     * Opens art/blockbench/<name>.bbmodel in its own tab (or selects the tab when it is already open). Returns a
+     * Promise: Blockbench may switch to another tab a frame after loading, so it settles on this one first.
+     */
     function open(repo, name) {
         const p = paths(repo, name);
         requireFile(p.bbmodel);
@@ -106,13 +135,15 @@
             Project.name = name;
         }
         bindAnimations(p);
-        return summary();
+        const project = Project;
+        return settle(project).then(summary);
     }
 
     /**
      * One-time start (MOTION §5.0 Q8): a new tab from the current geo, texture and animation JSON, saved as the
-     * .bbmodel.
-     * Refuses to overwrite an existing .bbmodel unless options.overwrite. Returns a Promise (the texture loads async).
+     * .bbmodel. The project becomes a GeckoLib Animated Model (options.format to override); the clips are loaded after
+     * the conversion, so the plugin reads their easing. Refuses to overwrite an existing .bbmodel unless
+     * options.overwrite. Returns a Promise (the texture loads async).
      */
     function importModel(repo, name, options = {}) {
         const p = paths(repo, name);
@@ -123,16 +154,24 @@
         if (ModelProject.all.some(project => slashes(project.save_path || '') === p.bbmodel)) {
             throw new Error('close the open tab of ' + p.bbmodel + ' first (export its clips before, see §5)');
         }
+        const format = options.format || GECKOLIB_FORMAT;
+        if (!Formats[format]) {
+            throw new Error(`format ${format} is unknown; install the GeckoLib plugin (id geckolib) from the store`);
+        }
         loadModelFile({name: name + '.geo.json', path: p.geo, content: fs.readFileSync(p.geo, 'utf8')});
         const project = Project;
+        if (Format.id !== format) {
+            Formats[format].convertTo();
+        }
         project.name = name;
+        if (format === GECKOLIB_FORMAT) {
+            project.geckolib_modid = MOD_ID;
+            project.geckolib_model_type = 'Entity';
+        }
         const texture = new Texture().fromPath(p.texture).add(false);
         Animator.loadFile({path: p.animation, content: fs.readFileSync(p.animation, 'utf8')});
         bindAnimations(p);
-        return whenLoaded(texture).then(() => {
-            if (Project !== project) {
-                project.select();       // Blockbench may switch tabs while the texture loads
-            }
+        return whenLoaded(texture).then(() => settle(project)).then(() => {
             const written = save(repo, name);
             return Object.assign(summary(), {written});
         });
@@ -153,9 +192,12 @@
         });
     }
 
-    /** The clips of the open project as GeckoLib/Bedrock animation JSON (an object). */
+    /**
+     * The clips of the open project as GeckoLib/Bedrock animation JSON (an object). The GeckoLib plugin patches
+     * buildFile and reads arguments[1][0], so it needs a (here empty = all clips) name filter.
+     */
     function animationJson() {
-        return Animator.buildFile();
+        return Animator.buildFile(undefined, []);
     }
 
     /**
@@ -178,8 +220,8 @@
     /** The geometry of the open project as geo JSON, for the roundtrip check (the geo itself is not exported). */
     function exportGeo(repo, name, path) {
         requireProject(name);
-        const codec = Format.codec || Codecs.bedrock;
-        const json = codec.compile({raw: true});
+        // GeckoLib geo = Bedrock geometry 1.12; the geckolib_model format's own codec is the .bbmodel one
+        const json = Codecs.bedrock.compile({raw: true});
         const out = slashes(path);
         fs.mkdirSync(PathModule.dirname(out), {recursive: true});
         fs.writeFileSync(out, typeof json === 'string' ? json : compileJSON(json) + '\n');
@@ -198,9 +240,15 @@
     /**
      * Renders the open project in a private offscreen preview (the user's camera does not move) and writes a PNG.
      * options: width, height, yaw/pitch in degrees (0 = looking at the model's face), margin (1.2), clip + time
-     * (seconds) for a pose.
+     * (seconds) for a pose. Returns a Promise.
      */
     function screenshot(path, options = {}) {
+        // Blockbench builds a new scene on its next frames: render after them, on the tab that was active at the call,
+        // or the shot holds just the grid.
+        return settle(Project).then(() => renderShot(path, options));
+    }
+
+    function renderShot(path, options) {
         const width = options.width || 1024;
         const height = options.height || 1024;
         if (options.clip) {
