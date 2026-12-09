@@ -2,9 +2,12 @@ package nl.timtoys.corruptedadventure;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.IceBlock;
 import net.minecraft.world.level.block.WetSpongeBlock;
 import net.minecraft.world.level.levelgen.carver.WorldCarver;
+import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.material.FlowingFluid;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -31,7 +34,7 @@ class CommonMixinsTest {
         assertEquals("nl.timtoys.corruptedadventure.mixin", config.get("package").getAsString());
         assertFalse(config.has("client"));
         assertFalse(config.has("server"));
-        assertEquals(3, config.getAsJsonArray("mixins").size());
+        assertEquals(6, config.getAsJsonArray("mixins").size());
         // The client config stays client-only.
         JsonObject client = read("/corruptedadventure.mixins.json");
         assertEquals(0, client.getAsJsonArray("mixins").size());
@@ -42,6 +45,9 @@ class CommonMixinsTest {
         assertTrue(hasHandler(IceBlock.class, "meltInTheHeat"), "IceBlockMeltMixin not applied");
         assertTrue(hasHandler(WetSpongeBlock.class, "dryInTheHeat"), "WetSpongeBlockDryMixin not applied");
         assertTrue(hasHandler(WorldCarver.class, "ringLava"), "WorldCarverLavaMixin not applied");
+        assertTrue(hasHandler(FlowingFluid.class, "stayOutOfTemples"), "TempleFluidMixin not applied");
+        assertTrue(hasHandler(DispenserBlock.class, "keepOutOfTemples"), "TempleDispenserMixin not applied");
+        assertTrue(hasHandler(ConfiguredFeature.class, "noTreesAtTemples"), "TempleTreeMixin not applied");
     }
 
     private static boolean hasHandler(Class<?> target, String name) {

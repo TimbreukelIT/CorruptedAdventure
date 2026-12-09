@@ -7,6 +7,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementContext;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
 import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
 import nl.timtoys.corruptedadventure.registry.ModPlacementModifierTypes;
+import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.worldgen.densityfunction.IslandField;
 
 import java.util.stream.Stream;
@@ -32,7 +33,10 @@ public final class GiantTreePlacement extends PlacementModifier {
         }
         int minX = pos.getX() & ~15;
         int minZ = pos.getZ() & ~15;
+        long seed = context.getLevel().getSeed();
         return VerdantGiantTrees.near(field, minX, minZ, minX + 15, minZ + 15, 0).stream()
+                // A giant beside a temple is left out whole: its crown would be cut by the temple.
+                .filter(spot -> !WardenSites.keptClear(seed, spot.x(), spot.z(), VerdantGiantTrees.FALL_CLEARANCE))
                 .map(spot -> new BlockPos(spot.x(), pos.getY(), spot.z()));
     }
 

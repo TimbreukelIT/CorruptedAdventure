@@ -1,0 +1,28 @@
+{
+  "variants": {
+    "layers=1": {
+      "model": "corruptedadventure:block/dune_sand_2"
+    },
+    "layers=2": {
+      "model": "corruptedadventure:block/dune_sand_4"
+    },
+    "layers=3": {
+      "model": "corruptedadventure:block/dune_sand_6"
+    },
+    "layers=4": {
+      "model": "corruptedadventure:block/dune_sand_8"
+    },
+    "layers=5": {
+      "model": "corruptedadventure:block/dune_sand_10"
+    },
+    "layers=6": {
+      "model": "corruptedadventure:block/dune_sand_12"
+    },
+    "layers=7": {
+      "model": "corruptedadventure:block/dune_sand_14"
+    },
+    "layers=8": {
+      "model": "minecraft:block/sand"
+    }
+  }
+}

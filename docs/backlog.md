@@ -658,3 +658,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] `fleeAnimals` staat drie keer bijna gelijk in de komst van De Holle, De Herrijzende en De Gelaagde; één gedeelde helper in `entity/nightmare/`. (bron: INT2-review A2)
 - [mobs] `LayeredClawMarks.count` scant alle entities van het level per zwerfstap (net als `RisenTrace`); per type tellen of zelf bijhouden. (bron: INT2-review A2)
 - [mobs] De Gelaagde: de wallTurn-overgang en de yaw-naar-doelwit-berekening staan dubbel (`TheLayered`, `LayeredArrival`, de goals); samenvoegen. (bron: INT2-review A2)
+- [textures] De zegelsokkel heeft een placeholder-model met vanilla-textures; een eigen look per tempel (subclass `SealPedestalBlock`) of een gedeelde texture. (bron: W0)
+- [structures] Tempelbescherming dekt geen van buiten vallend zand/grind. (bron: W0)
+
+- `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
+- [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
+- [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)

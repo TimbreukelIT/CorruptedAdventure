@@ -17,8 +17,12 @@ import nl.timtoys.corruptedadventure.datagen.lang.ArrowText;
 import nl.timtoys.corruptedadventure.datagen.lang.LensText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareDirectorText;
 import nl.timtoys.corruptedadventure.datagen.lang.NightmareText;
+import nl.timtoys.corruptedadventure.datagen.lang.AshswornText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
+import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
+import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
+import nl.timtoys.corruptedadventure.datagen.lang.SunWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.ConsumableText;
 import nl.timtoys.corruptedadventure.datagen.lang.GearNames;
 import nl.timtoys.corruptedadventure.datagen.lang.LangOutput;
@@ -275,6 +279,9 @@ final class DutchLanguageProvider extends LanguageProvider implements LangOutput
         Ring5ConditionText.addDutch(this);
         Ring5WeatherText.addDutch(this);
         Ring5SignText.addDutch(this);
+        WardenText.addDutch(this);
+        SunWardenText.addDutch(this);
+        UnboundWardenText.addDutch(this);
 
         // Phase 2 golf 1: one helper per stream.
         Golf1MaterialNames.addDutch(this);
@@ -301,6 +308,7 @@ final class DutchLanguageProvider extends LanguageProvider implements LangOutput
         WeaknessText.addDutch(this);
         // Phase 4 (stream R3): The Risen.
         RisenText.addDutch(this);
+        AshswornText.addDutch(this);
 
         // Death messages of the conditions (damage types: ConditionDamageTypes).
         add("death.attack.corruptedadventure.dehydration", "%1$s is uitgedroogd");
