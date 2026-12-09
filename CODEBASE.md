@@ -1662,6 +1662,40 @@ Plan `docs/plans/fase-4/W4.md` ("Voorlopig (bevestigen bij de teststop)"); bouwt
 - **structures:** package `temple/unbound/`: `ChainedPitLayout` (pure plattegrond; `columnAt`/`partAt` gebruikt door generator én gevecht), `ChainedPitShape` (gebouwde blokken per positie: platforms met zegel, kettingbruggen, ankermasten met kettingen, galerijen in de wand, poortgebouw, ophaalbrug, voorhof; muren krijgen hun verbindingen zelf), `ChainedPitTerrain` (snijdt de grillige put en de scheuren uit het echte terrein, brokken, overhang, corruptie, ruïnes), `ChainedPitTemple` (`TempleDesign`, overgang met `temple/blend`). Alle maten volgen uit `ChainedPitLayout.ARENA_RADIUS` (31,5). Unit test `ChainedPitLayoutTest`.
 - **textures:** `tools/textures/unbound_warden_model.py` (leent helpers van `lost_keeper_model.py`; geo + `unbound_warden{,_glowmask,_mantle,_stone}.png`, `unbound_plate*`), `unbound_warden_animations.py`, `unbound_warden_preview.py` (offline render). Client `client/entity/warden/unbound/` (`UnboundWardenClient`, `UnboundWardenRenderer`, `UnboundPitAtmosphere`). Geen nieuwe payloads.
 
+### Fase 4 — dungeons: Dungeon-engine (D1)
+Plan `docs/plans/dungeons/D1.md`, contract `D-overzicht.md` §4, voorlopige keuzes `voorlopig-dungeons.md` ("D1 — engine-kern").
+Een dungeon is één extra `DungeonPiece` (piece type `corruptedadventure:dungeon`, `registry/ModDungeons`) naast het
+`WardenTemplePiece` in dezelfde structure start, alleen als de soort een blueprint heeft (`DungeonBlueprints.register`) of
+`[dungeons] devSample` (common config) de soort noemt; anders verandert worldgen niets. Alle plancoördinaten zijn lokaal t.o.v.
+de `WardenSite` van de tempel (voorkant = lokaal +Z).
+- **plan (`dungeon/plan/`):** contractrecords (`DungeonPlan`, `Element`, `Shape`, `MissionGraph`/`Node`/`Edge`, specs, `Port`,
+  `DungeonSite`, `TerrainProbe`, `DungeonBlueprint` met `style()`), `DungeonPlans` (plan per soort, gecachet per seed zoals
+  `WardenSites`, voorberekend bij `ServerStartedEvent`; `guardVolumes(seed)` voor de feature-guard; `embedIsolated` voor sweeps),
+  `DungeonPresence` (staat er een dungeon-piece in de start?), `GeneratorProbe` (terrein uit de generator, via
+  `WardenSites.sampled`), `Embedder` (generate-and-test, fallbackteller), `PlanChecks` (graaf, plan, sleutel-vóór-slot).
+- **bouw (`dungeon/gen/`):** `ChunkIndex` (elementen per chunk, bereik = extent + marge, + blend voor de trapmond),
+  `RoleBuffer` (rollen per chunk + marge 4, prioriteit, verbindingsbits; `sink()` voor modules), `DungeonBuilder`
+  (`build(plan, canvas, style)`, `roles(plan, chunk)` voor kaarten/tests), passes `CarvePass` → `StructurePass` → `ShellPass` →
+  `LightPass` → `ConnectPass` → `BlendPass` → `WritePass`, `DungeonPiece` (NBT: soort, versie, site; debugregel
+  `"<soort> dungeon, chunk [x, z]: N us"` per chunk, D2 leest die).
+- **modules (`dungeon/module/`):** `Module`, `SurfaceModule` (met blendvoetafdruk), `ModuleContext`, `Transform`, `FrameSink`
+  (module-frame → plan, geclipt), `Hall`, `Vault`, `Corridor`, `Stair`, `SpiralStair`, `SwitchbackStair`, `Shaft`,
+  `GateOpening` (+ `Rooms`, gedeelde hal-opbouw).
+- **stijl (`dungeon/style/`, `dungeon/field/`):** `Role` (`solid()`/`open()`), `Form`, `Voxel` (gedeelde instanties, 12 bits
+  gepakt), `Family`, `Weighted` (vers/versleten), `Palette` (rollen lenen langs een vaste keten), `DungeonStyle` (binnen/buiten,
+  verloop naar de uitgang, verval, `Strata`, blend); `Field`, `DungeonNoise`, `Strata`.
+- **sample (`dungeon/sample/`):** `SampleBlueprint` (5 knopen met lus: trap, voorhal met haard, twee gangen, gewelfhal met
+  hendel-shortcut, wenteltrap om een put, poortkamer achter tralies; regio `veil_mist`, `swap`/`lever`/`zone`, encounter met
+  roster `sample`), `SampleStyle` (vanilla blokken).
+- **commando's:** `command/dungeon/DungeonCommand` (`/ca dungeon`), `DungeonBuildCommand` (`build <wachter|sample> [here]`,
+  `tp <wachter> <knoop>`, `sweep <wachter> <n>`); `map`/`scan`/`state` zijn stubs voor D2/D3/D4.
+- **haken in bestaande code:** `WardenTempleStructure` (voegt het piece toe), `TempleCanvas` (constructor met lokale bounds,
+  `lootChest`, `clip()`), `WardenSites.sampled` publiek, `TempleDesign.ports()`, `CommonConfig` `[dungeons] devSample`.
+- **runtime-contract (infra, D1·0):** `dungeon/runtime/` (`DungeonContext`, `DungeonSystem(s)`, `Mechanism(s)`,
+  `DungeonSignals`), payloads `network/DungeonRegionsPayload`, `DungeonStatePayload` (nog niet geregistreerd; D4).
+- **tests:** `src/test/java/.../dungeon/` (`SamplePlans` + determinisme, chunkindex, rollenbuffer, connect, schil, loper,
+  planchecks, modulegrenzen, embedder); GameTest `gametest/DungeonGenGameTests` (batch `dungeon_d1`).
+
 ## Netwerk en persistente staat
 
 | Naam | Soort (payload / SavedData / attachment) | Richting / scope | Doel |
