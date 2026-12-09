@@ -1,27 +1,42 @@
 package nl.timtoys.corruptedadventure.gametest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.entity.warden.WardenDefinition;
+import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
+import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
+import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornAttack;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornMotion;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornWarden;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.SwordArc;
 import nl.timtoys.corruptedadventure.registry.ModAshsworn;
+import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.temple.TempleCanvas;
+import nl.timtoys.corruptedadventure.temple.TempleDesign;
+import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import nl.timtoys.corruptedadventure.temple.WardenSite;
+import nl.timtoys.corruptedadventure.temple.ashsworn.AshswornTemple;
 
+import java.util.List;
 import java.util.function.IntPredicate;
 
 /**
@@ -41,6 +56,11 @@ public final class AshswornGameTests {
     private static final int HEIGHT = 50;
     private static final int COURT = 16;
     private static final int HEADROOM = 13;
+    /** The arena stage of the regression tests (M2 review lessons): floor and pedestals of the real temple's arena. */
+    private static final int STAGE_HALF = 30;
+    private static final TempleDesign STAGE = new Stage();
+    private static final WardenDefinition DEFINITION =
+            new WardenDefinition(() -> ModAshsworn.ASHSWORN.get(), () -> STAGE);
 
     private AshswornGameTests() {
     }
@@ -206,6 +226,153 @@ public final class AshswornGameTests {
         helper.succeed();
     }
 
+    // ---------------------------------------------------------------------------------- regressions (M2 review lessons)
+
+    /**
+     * Reloaded in phase 2 before the plant frame: the new entity plays no phase clip, so the channels open at once
+     * instead of waiting for a frame that never comes (they did, 43 ticks later, when the phase age started at 0).
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_ash_reload", timeoutTicks = 2000)
+    public static void afterAReloadInPhaseTwoTheChannelsOpenAtOnce(GameTestHelper helper) {
+        Temple temple = Temple.create(helper, "motion_ash_reload");
+        ServerPlayer player = temple.player(0.5, 14.5);
+        player.setInvulnerable(true);
+        AshswornWarden warden = temple.wake();
+        warden.setNoAi(true);
+        AshswornWarden[] loaded = {null};
+        long[] at = {0L};
+        helper.startSequence()
+                .thenWaitUntil(() -> temple.awake(warden))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.6F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2, "phase 2"))
+                .thenExecute(() -> {
+                    helper.assertFalse(warden.channelsOpen(), "the plant frame is still to come");
+                    CompoundTag tag = new CompoundTag();
+                    helper.assertTrue(warden.save(tag), "saved");
+                    warden.discard();
+                    loaded[0] = (AshswornWarden) EntityType.create(tag, temple.level).orElseThrow();
+                    helper.assertTrue(temple.level.addFreshEntity(loaded[0]), "loaded back");
+                    helper.assertValueEqual(loaded[0].phase(), 2, "phase after the load");
+                    at[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(loaded[0].channelsOpen(), "the channels open"))
+                .thenExecute(() -> {
+                    long waited = helper.getTick() - at[0];
+                    helper.assertTrue(waited <= 20, "the channels waited " + waited + " ticks after the load");
+                    temple.done(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The arena resets while he is stunned out of a grip string just before its handover: the next fight starts fresh,
+     * without the slam that was due, a pause or a stand-still left over.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_ash_reset", timeoutTicks = 2000)
+    public static void aResetDuringAStringLeavesNothingForTheNextFight(GameTestHelper helper) {
+        Temple temple = Temple.create(helper, "motion_ash_reset");
+        ServerPlayer player = temple.player(0.5, 14.5);
+        player.setInvulnerable(true);
+        AshswornWarden warden = temple.wake();
+        warden.setNoAi(true);
+        helper.startSequence()
+                .thenWaitUntil(() -> temple.awake(warden))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.6F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2 && warden.mayStrike(), "phase 2"))
+                .thenExecute(() -> {
+                    warden.setTarget(player);
+                    helper.assertTrue(warden.strike(AshswornAttack.GRAB_STRING, player), "the string starts");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        warden.attackRunner().ticks() >= AshswornMotion.GRAB_HANDOVER - 1, "just before the handover"))
+                .thenExecute(() -> warden.stun(200))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(warden.isStunned(), "stunned");
+                    temple.arena.reset(temple.level);
+                    Vec3 back = temple.arena.site().world(new Vec3(0.5, 0.0, 14.5));
+                    player.teleportTo(back.x, back.y, back.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(temple.arena.wake(temple.level, false), "wakes again"))
+                .thenWaitUntil(() -> temple.awake(warden))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertFalse(warden.isStunned(), "the stun is over");
+                    helper.assertFalse(warden.attackRunner().isRunning(), "no slam left over from the string");
+                    helper.assertTrue(warden.mayStrike(), "it may strike at once");
+                    helper.assertFalse(warden.isSealOpen(), "the seal is shut");
+                    helper.assertValueEqual(warden.phase(), 1, "phase");
+                    temple.done(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The fight goal leaves the turning to the attack. The backhand does not track, so he must not turn at all while it
+     * runs. Vanilla still ticks an every-tick goal on the odd tick after a strike made on a full tick (by
+     * {@code tickCount + id}); without the guard the goal turned him there. Two backhands of each parity are checked:
+     * one tick at his side (90 to 120 degrees off) holds his count of ticks behind and shifts the next one by a tick.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_ash_goal", timeoutTicks = 4000)
+    public static void theFightGoalDoesNotTurnHimDuringHisBackhand(GameTestHelper helper) {
+        Temple temple = Temple.create(helper, "motion_ash_goal");
+        ServerPlayer player = temple.player(0.5, 14.5);
+        player.setInvulnerable(true);
+        AshswornWarden warden = temple.wake();
+        int[] parities = {0, 0};
+        int[] last = {-1};
+        float[] yaw = {Float.NaN};
+        boolean[] state = {false, false, false};
+        helper.onEachTick(() -> {
+            if (state[1] || warden.state() != WardenState.ACTIVE) {
+                return;
+            }
+            if (!state[0]) {
+                if (warden.phase() < 2) {
+                    warden.setHealth(warden.getMaxHealth() * 0.6F);
+                    return;
+                }
+                if (!warden.mayStrike()) {
+                    return;
+                }
+                state[0] = true;
+            }
+            warden.setTarget(player);
+            var runner = warden.attackRunner();
+            if (runner.isRunning() && runner.current() == AshswornMotion.BACKHAND) {
+                if (Float.isNaN(yaw[0])) {
+                    last[0] = (warden.tickCount + warden.getId()) & 1;
+                    parities[last[0]]++;
+                    state[2] = parities[last[0]] >= 2 && parities[1 - last[0]] < 2;
+                } else {
+                    float turned = Math.abs(Mth.wrapDegrees(warden.getYRot() - yaw[0]));
+                    helper.assertTrue(turned < 0.01F, "he turned " + turned + " on tick " + runner.ticks()
+                            + " of a backhand (parity " + last[0] + ")");
+                }
+                yaw[0] = warden.getYRot();
+                return;
+            }
+            yaw[0] = Float.NaN;
+            if (runner.isRunning()) {
+                // Another attack (a sweep at whoever stands at his side): let it run out.
+                return;
+            }
+            if (parities[0] >= 2 && parities[1] >= 2) {
+                state[1] = true;
+                temple.done(player);
+                helper.succeed();
+                return;
+            }
+            if (state[2]) {
+                state[2] = false;
+                around(warden, player, 105.0F, 6.0);
+                return;
+            }
+            // Keep behind him, so he answers with the backhand.
+            around(warden, player, 180.0F, 6.0);
+        });
+    }
+
     /** A stone court of its own, high above the test position, with a woken Ashsworn in the middle facing +z. */
     private record Court(GameTestHelper helper, ServerLevel level, BlockPos middle) {
         static Court create(GameTestHelper helper) {
@@ -256,8 +423,7 @@ public final class AshswornGameTests {
 
         /** Puts {@code player} {@code distance} out at {@code angle} degrees from his facing (positive: his left). */
         void around(AshswornWarden warden, ServerPlayer player, float angle, double distance) {
-            float yaw = (warden.getYRot() - angle) * Mth.DEG_TO_RAD;
-            player.teleportTo(warden.getX() - Mth.sin(yaw) * distance, warden.getY(), warden.getZ() + Mth.cos(yaw) * distance);
+            AshswornGameTests.around(warden, player, angle, distance);
         }
 
         /** The point {@code distance} straight ahead of him, at his feet. */
@@ -300,6 +466,103 @@ public final class AshswornGameTests {
             // The court must not stay as a roof over the tests beside it.
             fill(Blocks.AIR.defaultBlockState(), -1, HEADROOM);
             force(false);
+        }
+    }
+
+    /** Puts {@code player} {@code distance} out at {@code angle} degrees from his facing (positive: his left). */
+    private static void around(AshswornWarden warden, ServerPlayer player, float angle, double distance) {
+        float yaw = (warden.getYRot() - angle) * Mth.DEG_TO_RAD;
+        player.teleportTo(warden.getX() - Mth.sin(yaw) * distance, warden.getY(), warden.getZ() + Mth.cos(yaw) * distance);
+    }
+
+    private static void clear(ServerLevel level, BoundingBox box) {
+        for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+    }
+
+    /** A registered arena on the stage, high above the test position, with the warden as its statue. */
+    private record Temple(GameTestHelper helper, ServerLevel level, WardenArena arena) {
+        static Temple create(GameTestHelper helper, String name) {
+            ServerLevel level = helper.getLevel();
+            WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
+            STAGE.build(new TempleCanvas(level, site, STAGE.layout(), site.world(STAGE.layout().bounds()),
+                    level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
+            WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.ASH, DEFINITION, site);
+            Temple temple = new Temple(helper, level, arena);
+            // The arena reaches past the test's own chunks; without a ticket the warden there may not tick for a while.
+            temple.force(true);
+            return temple;
+        }
+
+        private void force(boolean forced) {
+            BlockPos middle = arena.site().origin();
+            for (int x = -2; x <= 2; x++) {
+                for (int z = -2; z <= 2; z++) {
+                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
+                }
+            }
+        }
+
+        ServerPlayer player(double x, double z) {
+            ServerPlayer player = GameTestPlayers.survival(helper);
+            Vec3 at = arena.site().world(new Vec3(x, 0.0, z));
+            player.teleportTo(at.x, at.y, at.z);
+            // A mock player is never ticked by a connection, so its spawn protection would never run out.
+            for (int i = 0; i <= 60; i++) {
+                player.tick();
+            }
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            player.setHealth(400.0F);
+            return player;
+        }
+
+        AshswornWarden wake() {
+            helper.assertTrue(arena.wake(level, false), "wakes");
+            return (AshswornWarden) arena.warden(level);
+        }
+
+        void awake(AshswornWarden warden) {
+            helper.assertTrue(warden.state() == WardenState.ACTIVE, "not awake: " + warden.state());
+        }
+
+        void done(ServerPlayer... players) {
+            arena.reset(level);
+            var warden = arena.warden(level);
+            WardenArenas.of(level).remove(level, arena.id());
+            if (warden != null) {
+                warden.discard();
+            }
+            for (ServerPlayer player : players) {
+                GameTestPlayers.remove(helper, player);
+            }
+            // The stage must not stay as a roof over the tests beside it.
+            clear(level, arena.site().world(STAGE.layout().bounds()));
+            force(false);
+        }
+    }
+
+    /** The arena of the temple without its walls: a basalt floor with a bed for the channels, and the four pedestals. */
+    private static final class Stage implements TempleDesign {
+        private final TempleLayout real = new AshswornTemple().layout();
+        private final TempleLayout layout = new TempleLayout(
+                new BoundingBox(-STAGE_HALF, -2, -STAGE_HALF, STAGE_HALF, 16, STAGE_HALF),
+                real.arena(), real.statue(), real.pedestals(), List.of(), real.restore(), List.of(), real.exit());
+
+        @Override
+        public TempleLayout layout() {
+            return layout;
+        }
+
+        @Override
+        public void build(TempleCanvas canvas) {
+            canvas.fill(-STAGE_HALF, 0, -STAGE_HALF, STAGE_HALF, 16, STAGE_HALF, Blocks.AIR.defaultBlockState());
+            // Two layers: the channels break the top one open, and their lava must not fall onto the tests below.
+            canvas.fill(-STAGE_HALF, -2, -STAGE_HALF, STAGE_HALF, -1, STAGE_HALF, Blocks.SMOOTH_BASALT.defaultBlockState());
+            for (BlockPos pedestal : layout.pedestals()) {
+                canvas.set(pedestal.getX(), pedestal.getY(), pedestal.getZ(),
+                        ModWardens.SEAL_PEDESTAL.get().defaultBlockState());
+            }
         }
     }
 }

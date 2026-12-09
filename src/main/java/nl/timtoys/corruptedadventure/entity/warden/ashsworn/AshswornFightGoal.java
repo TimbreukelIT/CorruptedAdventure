@@ -64,6 +64,11 @@ final class AshswornFightGoal extends Goal {
 
     @Override
     public void tick() {
+        // Vanilla also ticks an every-tick goal on the odd tick after its own strike started (no flag check there):
+        // the attack owns the turning while it runs.
+        if (warden.attackRunner().isRunning() || !warden.mayStrike()) {
+            return;
+        }
         LivingEntity target = warden.getTarget();
         if (target == null) {
             return;

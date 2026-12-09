@@ -61,13 +61,18 @@ public class AshswornWarden extends SealWarden {
     /** His steps sound once a stride of his (3.4 blocks), not vanilla's 1.7 ({@code moveDist} grows by 0.6 a block). */
     private static final float STEP_SPACING = 3.4F * 0.6F;
 
+    private static final int PHASE_LONG_AGO = Integer.MAX_VALUE / 2;
+
     private static final EntityDataAccessor<Boolean> DATA_SEAL_OPEN =
             SynchedEntityData.defineId(AshswornWarden.class, EntityDataSerializers.BOOLEAN);
 
     private final AshswornStrikes strikes;
     private int sealTicks;
-    /** Ticks since the phase changed: 0 on the change's own tick, so clip tick c of the phase clip is blend + c. */
-    private int phaseAge;
+    /**
+     * Ticks since the phase changed: 0 on the change's own tick, so clip tick c of the phase clip is blend + c. A loaded
+     * or reset warden starts far past every frame, so the arena catches up with its phase at once.
+     */
+    private int phaseAge = PHASE_LONG_AGO;
     /** Rings of the channels opened so far; {@link #CHANNEL_WAVE} when all are open. */
     private int channelRings;
     private boolean flooded;
@@ -176,6 +181,8 @@ public class AshswornWarden extends SealWarden {
 
     @Override
     protected void onWakeStart() {
+        // Also here: a fight state that outlived a reset (say a string due on the next tick) must not carry over.
+        forgetFight();
         playSound(SoundEvents.WARDEN_EMERGE, 4.0F, 0.6F);
         if (level() instanceof ServerLevel level) {
             // The crust of ash bursts off him.
@@ -207,7 +214,9 @@ public class AshswornWarden extends SealWarden {
         if (phase() >= 3 && !isSealOpen()) {
             openSeal(1);
         }
-        phaseAge++;
+        if (phaseAge < PHASE_LONG_AGO) {
+            phaseAge++;
+        }
         tickBehind();
         tickArena(level, arena);
         startFollowUp();
@@ -367,19 +376,34 @@ public class AshswornWarden extends SealWarden {
 
     @Override
     protected void onSleep() {
-        strikes.reset();
-        sealTicks = 0;
-        phaseAge = 0;
+        forgetFight();
         channelRings = 0;
         flooded = false;
         steamSpot = null;
+        entityData.set(DATA_SEAL_OPEN, false);
+    }
+
+    /** The attack state of the fight: strings, pauses, cooldowns, the shock's struck list and the seal's timer. */
+    private void forgetFight() {
+        strikes.reset();
+        sealTicks = 0;
+        phaseAge = PHASE_LONG_AGO;
         followUp = null;
         stringBlows = 0;
         nextAttackTime = 0L;
         gripReadyAt = 0L;
         stillUntil = 0;
         behindTicks = 0;
-        entityData.set(DATA_SEAL_OPEN, false);
+    }
+
+    /** Whether all lava channels are open (phase 2 on), for the checks. */
+    public boolean channelsOpen() {
+        return channelRings >= CHANNEL_WAVE;
+    }
+
+    /** Whether the water came in (phase 3), for the checks. */
+    public boolean flooded() {
+        return flooded;
     }
 
     // A fight can resume after a reload: without these the lava would be laid into the flooded floor again.
