@@ -1,7 +1,6 @@
 package nl.timtoys.corruptedadventure.dungeon.protect;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -11,10 +10,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonInstance;
 import nl.timtoys.corruptedadventure.dungeon.runtime.Dungeons;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
+import nl.timtoys.corruptedadventure.registry.ModTags;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -23,8 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * at its reset. Everything else stays forbidden, breaking too. Temples without a dungeon keep decision 15 as it was.
  */
 public final class LightPlacing {
-    public static final TagKey<Block> LIGHT_SOURCES = TagKey.create(Registries.BLOCK,
-            CorruptedAdventure.id("dungeon_light_sources"));
+    public static final TagKey<Block> LIGHT_SOURCES = ModTags.Blocks.DUNGEON_LIGHT_SOURCES;
 
     private LightPlacing() {
     }
