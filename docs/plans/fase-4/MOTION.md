@@ -493,6 +493,11 @@ public record SpringChain(List<String> bones, float stiffness, float damping, fl
 
 ### MB-T — Generator-bibliotheek (tools)
 
+> **Vervallen door §5.0 Q8 (alles in Blockbench).** MB-T leverde in plaats daarvan de Blockbench-werkwijze: `.bbmodel`'s in
+> `art/blockbench/`, de helper `tools/blockbench/warden_bb.js`, `tools/blockbench/roundtrip_check.py` en de lint
+> `tools/textures/anim_lint.py` op de geëxporteerde JSON. Bindend voor M1–M4: **`MOTION-blockbench.md`**. Het plan hieronder is alleen
+> nog historie.
+
 - **`tools/textures/geckoanim.py`:**
   - `key(t, v, easing=None)`, `hold(t0, t1, v, tremor=0)`, `loop_catmull(...)`;
   - `unwrap_euler(track)`, `bake_slerp(seg, step=1)`;
