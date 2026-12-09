@@ -13,12 +13,12 @@ import java.util.List;
  */
 public final class GuardVolumes {
     /**
-     * The rock shell round what the elements build (ShellPass, D1): 2 blocks, 3 for shell below local y
-     * {@link #DEEP_BELOW}.
+     * The rock shell round what the elements build (ShellPass, D1): 2 blocks, 3 for a shell block below local y
+     * {@link #DEEP_SHELL_BELOW}, so air below local y -9 has 3 all round, upwards too.
      */
     public static final int SHELL = 2;
     public static final int SHELL_DEEP = 3;
-    public static final int DEEP_BELOW = -9;
+    public static final int DEEP_SHELL_BELOW = -9 + SHELL_DEEP;
     /** Round an element: the deepest shell and the block its connections may set beyond it (as D1's guardVolumes). */
     public static final int ROUND = SHELL_DEEP + 1;
     /** How far a feature reaches from its origin: at most 3 x 3 chunks wide, and less high. */

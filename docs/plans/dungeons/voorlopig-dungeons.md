@@ -59,6 +59,8 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
   `bash tools/test/dungeon-scan.sh d3scan the_veil_warden --seeds 20260930,<s2>,<s3> --dev-sample`. Kies één seed met
   de sluier laag (oorsprong Y ≈ 40) via `/ca dungeon sweep`. Doel: 0 `fluid`, 0 `cave`, 0 `missing`; rapporten in
   `build/test/d3-report/`. Vindt de scan iets wat de schil niet oplost, dan komt er een backlog-regel "D3b aquifer-masker".
+  Volgens D1 ligt de sample op seed 20260930 bij de toegang (1144, 88, −1035), poortkamer (1214, 49, −1055), ~40
+  dungeonchunks (x 1104–1247, z −1072…−1009); `open` (lucht onder open hemel bij de trapmond) is daar te verwachten.
 
 ## D4 — runtime
 - Zegelhaard activeert **automatisch** bij betreden van zijn activatiebox (geluid `respawn_anchor.set_spawn`, zielvlammen, actiebalk

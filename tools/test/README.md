@@ -275,7 +275,8 @@ Per seed: `run/<level>-<seed>` with that seed (`CA_SEED`), `/ca dungeon export <
 coordinates, shell rule, temple openings, guard boxes, chunks), the chunks of the guard boxes with margin (settled),
 then the scan. Faults: `fluid` (water, lava, sludge or waterlogged inside an underground element), `cave` (air or fluid
 outside every element and opening within the shell of underground air: 2 blocks along an axis, 3 for a block below
-local y −9, as D1's `ShellPass`) and `missing` chunks; `lava` under the dungeon is information. `--dev-sample` sets D1's `[dungeons] devSample`
+local y −6, as D1's `ShellPass`; air with nothing above it counts as `open`, information: D1 writes no shell above the
+natural ground, e.g. at a stair mouth) and `missing` chunks; `lava` under the dungeon is information. `--dev-sample` sets D1's `[dungeons] devSample`
 to the kind for the run (the sample blueprint under that temple).
 
 ### Determinism and feature index

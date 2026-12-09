@@ -36,7 +36,7 @@ public final class DungeonExport {
         JsonObject shell = new JsonObject();
         shell.addProperty("thickness", GuardVolumes.SHELL);
         shell.addProperty("deep_thickness", GuardVolumes.SHELL_DEEP);
-        shell.addProperty("deep_below_local_y", GuardVolumes.DEEP_BELOW);
+        shell.addProperty("deep_shell_below_local_y", GuardVolumes.DEEP_SHELL_BELOW);
         out.add("shell", shell);
         JsonArray elements = new JsonArray();
         for (Element element : plan.elements()) {
