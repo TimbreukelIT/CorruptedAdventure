@@ -72,6 +72,14 @@ def timestamp(key):
     return float(key)
 
 
+def is_time(key):
+    try:
+        timestamp(key)
+        return True
+    except ValueError:
+        return False
+
+
 def channel_keys(channel):
     """The keys of one bone channel as GeckoLib 4.9.3 bakes them (BakedAnimationsAdapter): (time, vector, easing,
     easing_args). A pre/post key becomes two keys (pre at t - 0.001), a lerp_mode becomes the easing, a bare value or
@@ -392,13 +400,13 @@ def lint_easing(report, clip, where, value, easings):
 def lint_channel(report, clip, bone, channel_name, channel, easings):
     if not isinstance(channel, dict) or 'vector' in channel:
         return
+    bad = [key for key in channel if not is_time(key)]
+    if bad:
+        report.error(clip, '%s.%s: keys %s are no times (GeckoLib fails to load the file)' % (bone, channel_name, bad))
+        return
     previous = None
     for key in sorted(channel, key=timestamp):
-        try:
-            time = timestamp(key)
-        except ValueError:
-            report.error(clip, '%s.%s: key "%s" is no time' % (bone, channel_name, key))
-            continue
+        time = timestamp(key)
         where = '%s.%s @%s' % (bone, channel_name, key)
         if off_tick(time):
             report.warn(clip, '%s: key off the tick grid (%.2f ticks)' % (where, time * TICKS_PER_SECOND))
@@ -422,6 +430,9 @@ def lint_channel(report, clip, bone, channel_name, channel, easings):
 def lint_timeline(report, clip, timeline, length, is_attack, spec):
     contacts = []
     for key, value in (timeline or {}).items():
+        if not is_time(key):
+            report.error(clip, 'timeline key "%s" is no time' % key)
+            continue
         time = timestamp(key)
         if isinstance(value, list):
             report.error(clip, 'timeline @%s is a list; GeckoLib reads it as "%s" - write one line, tokens separated '

@@ -120,6 +120,9 @@
         if (fs.existsSync(p.bbmodel) && !options.overwrite) {
             throw new Error(p.bbmodel + ' exists: open it with WardenBB.open, or pass {overwrite: true}');
         }
+        if (ModelProject.all.some(project => slashes(project.save_path || '') === p.bbmodel)) {
+            throw new Error('close the open tab of ' + p.bbmodel + ' first (export its clips before, see §5)');
+        }
         loadModelFile({name: name + '.geo.json', path: p.geo, content: fs.readFileSync(p.geo, 'utf8')});
         const project = Project;
         project.name = name;
