@@ -244,6 +244,8 @@ def main():
     p.add_argument("--keep", action="store_true")
     p.add_argument("--max-wait", type=float, default=25.0)
     a = p.parse_args()
+    if a.facing and not (a.command == "dungeon" and a.here):
+        p.error("--facing only turns a dungeon placed with --here")
     if a.command == "sheet":
         if not a.id:
             sys.exit("studio: sheet needs a shot folder")

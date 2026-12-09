@@ -14,6 +14,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +33,8 @@ public final class GraphMap {
     static final int HEADER = 28;
     /** About the width of a character of the 11 pt monospaced label font. */
     private static final int LABEL_CHAR = 7;
+    /** Pixels between the middles of two edges of the same pair. */
+    static final int BEND = 18;
     static final int UNPLACED_ROW = 40;
     static final int NODE_RADIUS = 7;
     static final int BACKGROUND = 0x15151A;
@@ -83,8 +86,10 @@ public final class GraphMap {
                 g.fillRect(MARGIN + PlanMap.px(bounds, box.minX(), scale), HEADER + MARGIN + PlanMap.pz(bounds, box.minZ(), scale),
                         box.getXSpan() * scale, box.getZSpan() * scale);
             }
-            for (Edge edge : graph.edges()) {
-                edge(g, edge, points.get(edge.from()), points.get(edge.to()));
+            int[] bends = bends(graph);
+            for (int i = 0; i < graph.edges().size(); i++) {
+                Edge edge = graph.edges().get(i);
+                edge(g, edge, points.get(edge.from()), points.get(edge.to()), bends[i]);
             }
             for (Node node : graph.nodes()) {
                 Point at = points.get(node.id());
@@ -104,7 +109,27 @@ public final class GraphMap {
         return image;
     }
 
-    private static void edge(Graphics2D g, Edge edge, Point from, Point to) {
+    /**
+     * How far each edge bends away from the straight line, in pixels, by its place among the edges between the same
+     * pair of nodes (either way): the first straight, then alternately to one side and the other, so twins (a loop
+     * back, two ways in) never cover each other. Signed in the from-to direction of each edge.
+     */
+    static int[] bends(MissionGraph graph) {
+        Map<String, Integer> seen = new HashMap<>();
+        int[] bends = new int[graph.edges().size()];
+        for (int i = 0; i < bends.length; i++) {
+            Edge edge = graph.edges().get(i);
+            boolean forward = edge.from().compareTo(edge.to()) <= 0;
+            String pair = forward ? edge.from() + "|" + edge.to() : edge.to() + "|" + edge.from();
+            int k = seen.merge(pair, 1, Integer::sum) - 1;
+            int side = k == 0 ? 0 : (k % 2 == 1 ? 1 : -1) * ((k + 1) / 2) * BEND;
+            // The perpendicular turns round with the direction: keep every twin on its side of the pair.
+            bends[i] = forward ? side : -side;
+        }
+        return bends;
+    }
+
+    private static void edge(Graphics2D g, Edge edge, Point from, Point to, int bend) {
         if (from == null || to == null) {
             return;
         }
@@ -112,11 +137,9 @@ public final class GraphMap {
         g.setStroke(edge.oneWay()
                 ? new BasicStroke(2.0F, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 10.0F, new float[]{6.0F, 5.0F}, 0.0F)
                 : new BasicStroke(2.0F));
-        // Two edges between the same pair (a loop back) bend apart instead of covering each other.
         double dx = to.x - from.x;
         double dy = to.y - from.y;
         double length = Math.max(1.0, Math.hypot(dx, dy));
-        int bend = edge.oneWay() ? 18 : 0;
         int mx = (int) Math.round((from.x + to.x) / 2.0 - dy / length * bend);
         int my = (int) Math.round((from.y + to.y) / 2.0 + dx / length * bend);
         g.drawLine(from.x, from.y, mx, my);
@@ -127,8 +150,8 @@ public final class GraphMap {
         String label = edge.kind().name().toLowerCase(Locale.ROOT) + (edge.lock() != null ? " [" + edge.lock() + "]" : "");
         // A bent edge is labelled on the outside of its bend (left: right-aligned) and a line lower, so it does not
         // cover the label of a straight twin; a straight one right of its middle.
-        boolean bendsLeft = bend != 0 && -dy / length < 0;
-        int lx = bendsLeft ? mx - LABEL_CHAR * label.length() - 6 : mx + 6;
+        boolean bendsLeft = bend != 0 && -dy / length * bend < 0;
+        int lx = bendsLeft ? Math.max(2, mx - LABEL_CHAR * label.length() - 6) : mx + 6;
         PlanMap.text(g, label, lx, my + (bend != 0 ? 16 : 4), edge.lock() != null ? LOCKED : EDGE);
     }
 
