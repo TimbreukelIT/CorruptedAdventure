@@ -69,7 +69,7 @@ public final class WardenSites {
     }
 
     /** The generator's height of a column, asked once per world ({@code OCEAN_FLOOR_WG} apart from the surface). */
-    static int sampled(Heightmap.Types type, int x, int z, IntSupplier generator) {
+    public static int sampled(Heightmap.Types type, int x, int z, IntSupplier generator) {
         Map<Long, Integer> cache = type == Heightmap.Types.OCEAN_FLOOR_WG ? FLOOR : SURFACE;
         long key = ChunkPos.asLong(x, z);
         Integer known = cache.get(key);
