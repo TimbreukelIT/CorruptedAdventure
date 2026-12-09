@@ -34,7 +34,7 @@ class CommonMixinsTest {
         assertEquals("nl.timtoys.corruptedadventure.mixin", config.get("package").getAsString());
         assertFalse(config.has("client"));
         assertFalse(config.has("server"));
-        assertEquals(6, config.getAsJsonArray("mixins").size());
+        assertEquals(7, config.getAsJsonArray("mixins").size());
         // The client config stays client-only.
         JsonObject client = read("/corruptedadventure.mixins.json");
         assertEquals(0, client.getAsJsonArray("mixins").size());
@@ -48,6 +48,8 @@ class CommonMixinsTest {
         assertTrue(hasHandler(FlowingFluid.class, "stayOutOfTemples"), "TempleFluidMixin not applied");
         assertTrue(hasHandler(DispenserBlock.class, "keepOutOfTemples"), "TempleDispenserMixin not applied");
         assertTrue(hasHandler(ConfiguredFeature.class, "noTreesAtTemples"), "TempleTreeMixin not applied");
+        // dungeons (D3)
+        assertTrue(hasHandler(ConfiguredFeature.class, "noFeaturesInDungeons"), "DungeonFeatureGuardMixin not applied");
     }
 
     private static boolean hasHandler(Class<?> target, String name) {

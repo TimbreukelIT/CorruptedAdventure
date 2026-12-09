@@ -235,6 +235,23 @@ dry areas: every area except `--wet` ones (default: names starting with `z45`, t
 85). Lava leaks (the dam of ring 5's lava layer) come from `lavascan.py` on the same world: `lek` must be 0. Golf 0:
 `voidscan.py` on `ring5.txt` gives 0 faults (only the castle belt and the void edge have void).
 
+### Dungeon scan (D3)
+
+Fluid and cave contact round a dungeon's underground, per seed in a fresh world (`docs/plans/dungeons/D3.md`):
+
+```bash
+bash tools/test/dungeon-scan.sh <level> <kind> [--seeds s1,s2,...] [--dev-sample] [--settle 10]   # -> build/test/d3-report/
+python tools/test/py/dungeonscan.py <world> <world>/ca_dungeon_<kind>.json [--list 10] [--json out.json] [--strict]
+python tools/test/py/dungeonscan.py --selftest
+```
+
+Per seed: `run/<level>-<seed>` with that seed (`CA_SEED`), `/ca dungeon export <kind>` (the plan's shapes in world
+coordinates, shell rule, temple openings, guard boxes, chunks), the chunks of the guard boxes with margin (settled),
+then the scan. Faults: `fluid` (water, lava, sludge or waterlogged inside an underground element), `cave` (air or fluid
+outside every element and opening within the shell of underground air: 2 blocks along an axis, 3 for a block below
+local y −9, as D1's `ShellPass`) and `missing` chunks; `lava` under the dungeon is information. `--dev-sample` sets D1's `[dungeons] devSample`
+to the kind for the run (the sample blueprint under that temple).
+
 ### Determinism and feature index
 
 - `det.sh` makes `run/<name>-a` (areas forward) and `run/<name>-b` (everything reversed, the Nether first) and runs
@@ -321,6 +338,7 @@ callees. Shares are of the samples, not of the time `perf.sh` compares: a fresh 
 | `slots.sh`, `selftest-slots.sh` | lock + JVM slots, their self-test (scratch lock dir, no JVM) |
 | `server.sh`, `client.sh`, `win.ps1` | server, client, window helper (own PID only) |
 | `world.sh`, `det.sh`, `perf.sh`, `waterscan.sh`, `jfr-prof.sh` | fresh world + areas, determinism, performance, ring 4 waterscan, hot methods |
+| `dungeon-scan.sh`, `py/dungeonscan.py` | (D3) fluid and cave contact round a dungeon's underground, per seed |
 | `perfpack/` | datapack with the vanilla dimensions for perf |
 | `../structures/studio.sh`, `studio.py`, `studio-datapack/` | photo studio for structures (see Studio) |
 | `areas/` | area files |

@@ -4,6 +4,7 @@
   "package": "nl.timtoys.corruptedadventure.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DungeonFeatureGuardMixin",
     "IceBlockMeltMixin",
     "TempleFluidMixin",
     "TempleDispenserMixin",
