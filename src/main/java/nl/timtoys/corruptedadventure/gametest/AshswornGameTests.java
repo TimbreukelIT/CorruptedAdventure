@@ -19,6 +19,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.entity.warden.WardenDefinition;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
@@ -116,8 +117,8 @@ public final class AshswornGameTests {
             int blow = AshswornMotion.SWEEP.activeStart();
             if (t == blow - 1) {
                 helper.assertTrue(right.getHealth() == full && left.getHealth() == full, "no hit before " + blow);
-                // Placed after his step forward, where the sword will pass.
-                // Just beyond the tip, where the blade is lowest (he still steps 0.25 closer on the blow).
+                // Where the sword will pass: the blow lands before the last quarter of his step (land, then step).
+                // Just beyond the tip, where the blade is lowest.
                 court.around(warden, right, first.middleDeg(), first.tipDist() + 0.4);
                 court.around(warden, left, last.middleDeg(), last.tipDist() + 0.4);
             } else if (t == blow) {
@@ -144,13 +145,14 @@ public final class AshswornGameTests {
         ServerPlayer aloft = court.player();
         float full = near.getMaxHealth();
         int count = AshswornMotion.SLAM.activeTicks();
-        double reach = AshswornMotion.waveRadius(count - 1, count, AshswornMotion.WAVE_START, 11.0);
+        double reach = AshswornMotion.waveRadius(count - 1, count, AshswornMotion.WAVE_START,
+                ServerConfig.ASHSWORN.slamRadius.get());
         court.fight(warden, () -> {
             Vec3 blade = court.ahead(warden, AshswornMotion.SLAM_FORWARD);
-            // Straight ahead, so his aim does not turn: 1.5 short of the blade (0.5 once he has stepped).
+            // Straight ahead, so his aim does not turn: 1.5 short of the blade, 0.75 on the blow (3 of his 4 steps).
             Vec3 before = court.ahead(warden, AshswornMotion.SLAM_FORWARD - 1.5);
             near.teleportTo(before.x, before.y, before.z);
-            // Just inside the shock's last ring (he steps one block toward the blade on the way).
+            // Just inside the shock's last ring, square to his facing (his step moves the blade along it, not toward this).
             far.teleportTo(blade.x + reach - 0.5, blade.y, blade.z);
             aloft.teleportTo(blade.x - 2.0, blade.y + 1.5, blade.z);
             aloft.setNoGravity(true);
@@ -212,9 +214,9 @@ public final class AshswornGameTests {
                 .thenSucceed();
     }
 
-    /** The wet basalt of phase 3 is slick for the fighters, not for a warden. */
+    /** The friction of the wet basalt of phase 3: slick for the fighters, as plain stone for a warden. */
     @GameTest(template = "gametest/empty", batch = "motion_ash_floor", timeoutTicks = 100)
-    public static void theWetFloorDoesNotLetHimSlide(GameTestHelper helper) {
+    public static void theWetFloorIsSlickOnlyForTheFighters(GameTestHelper helper) {
         AshswornWarden warden = helper.spawn(ModAshsworn.ASHSWORN.get(), new BlockPos(1, 2, 1));
         Pig pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(1, 2, 1));
         BlockState wet = ModAshsworn.WET_BASALT.get().defaultBlockState();

@@ -66,7 +66,8 @@ final class AshswornRhythm {
 
     /**
      * What follows {@code done} at once, without a pause: the slam out of a string's grip; in phase 3 the backhand after
-     * the sweep and the slam after the backhand, up to {@link #MAX_STRING} blows. Null: the string is over.
+     * the sweep and the slam after that backhand, up to {@link #MAX_STRING} blows. A backhand on its own (at a fighter
+     * behind him) ends there: the slam would swing round after him. Null: the string is over.
      *
      * @param blows blows of the string so far, {@code done} included
      */
@@ -80,7 +81,7 @@ final class AshswornRhythm {
         }
         return switch (done) {
             case SWEEP -> AshswornAttack.BACKHAND;
-            case BACKHAND -> AshswornAttack.SLAM;
+            case BACKHAND -> blows >= 2 ? AshswornAttack.SLAM : null;
             default -> null;
         };
     }

@@ -68,6 +68,7 @@ class AshswornRhythmTest {
     void phaseThreeStringsUpToThree() {
         assertEquals(AshswornAttack.BACKHAND, AshswornRhythm.followUp(3, AshswornAttack.SWEEP, 1));
         assertEquals(AshswornAttack.SLAM, AshswornRhythm.followUp(3, AshswornAttack.BACKHAND, 2));
+        assertNull(AshswornRhythm.followUp(3, AshswornAttack.BACKHAND, 1), "a backhand on its own ends there");
         assertNull(AshswornRhythm.followUp(3, AshswornAttack.SLAM, 3));
         assertNull(AshswornRhythm.followUp(3, AshswornAttack.BACKHAND, AshswornRhythm.MAX_STRING), "three at most");
     }

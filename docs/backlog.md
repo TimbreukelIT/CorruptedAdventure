@@ -676,4 +676,5 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [textures] Geen vonken of gloed van de zwaardpunt van de Asgezworene: de geo heeft geen `sword_tip`-bot (een particle-locator valt terug op het gevest). Een lege bot aan de punt toevoegen. (bron: M3)
 - [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3)
 - [mobs] De Asgezworene loopt even snel door lava als over basalt; een tragere pas (0,9×) in lava zou zijn gewicht laten voelen. (bron: M3)
+- [mobs] `SealWarden` slaat `transitionTicks` niet op: een wachter die midden in een fasewissel herladen wordt, vecht meteen door en zijn faseclip speelt niet. Opslaan, of de wissel na het laden bewust afbreken. (bron: review M3)
 - [textures] De wachter-geo's hebben geen enkelbot: zakt een wachter door de knieën, dan komen de hielen los of zakt de achterste voet licht weg (Asgezworene `slam`, `walk`). Een `foot_*`-bot per been lost dat op. (bron: M3)

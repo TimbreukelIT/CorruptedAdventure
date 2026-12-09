@@ -78,8 +78,14 @@ final class AshswornFightGoal extends Goal {
         // The backhand answers a fighter who keeps behind him, even before the pause is over (but not straight away).
         boolean rearDue = warden.phase() >= 2 && warden.behindTicks() >= ServerConfig.ASHSWORN.rearTicks.get()
                 && warden.ticksSinceAttack() >= REAR_REST && distance <= AshswornRhythm.BACKHAND_REACH;
-        if (rearDue && warden.strike(AshswornAttack.BACKHAND, target)) {
-            return;
+        if (rearDue) {
+            if (warden.walkShare() > PLANTED) {
+                // From his stance, like every attack: without a walk order his stride runs out first.
+                return;
+            }
+            if (warden.strike(AshswornAttack.BACKHAND, target)) {
+                return;
+            }
         }
         if (!warden.restedEnough()) {
             stalk(target, distance);
@@ -97,8 +103,11 @@ final class AshswornFightGoal extends Goal {
             return;
         }
         if (planned == AshswornAttack.BACKHAND) {
-            warden.strike(planned, target);
-            planned = null;
+            // It needs no facing, only his stance.
+            if (warden.walkShare() <= PLANTED) {
+                warden.strike(planned, target);
+                planned = null;
+            }
             return;
         }
         // Plant and face, then strike: an attack starts from his stance, never out of a stride or a turn.
