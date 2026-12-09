@@ -67,6 +67,8 @@ import nl.timtoys.corruptedadventure.client.entity.warden.ashsworn.AshswornFog;
 import nl.timtoys.corruptedadventure.client.entity.warden.ashsworn.AshswornRenderer;
 import nl.timtoys.corruptedadventure.client.entity.warden.sun.SunWardenRenderer;
 import nl.timtoys.corruptedadventure.client.entity.warden.veil.VeilWardenClient;
+import nl.timtoys.corruptedadventure.client.entity.warden.WardenMotionClient;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenFx;
 import nl.timtoys.corruptedadventure.network.VolcanoPlumesPayload;
 import nl.timtoys.corruptedadventure.network.WindGustPayload;
 import nl.timtoys.corruptedadventure.registry.ModParticleTypes;
@@ -126,6 +128,8 @@ public final class CorruptedAdventureClient {
         UnboundWardenClient.register(modEventBus);
         // Seal warden of ring 1 to 2 (W1): its renderer and the mist of phase 2.
         VeilWardenClient.register(modEventBus, NeoForge.EVENT_BUS);
+        // Warden motion (MOTION MB-C): keyframe events to shake, dust and particles; head, springs and flinch per pose.
+        WardenFx.set(WardenMotionClient.register(NeoForge.EVENT_BUS));
         NeoForge.EVENT_BUS.addListener(ClientRingLayout::onLoggingOut);
         NeoForge.EVENT_BUS.addListener(RingDebugOverlay::onDebugText);
         NeoForge.EVENT_BUS.addListener(SingingSandAmbience::onClientTick);
