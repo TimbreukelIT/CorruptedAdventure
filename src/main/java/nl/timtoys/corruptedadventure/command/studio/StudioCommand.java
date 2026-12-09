@@ -18,6 +18,7 @@ import net.minecraft.commands.arguments.TemplateMirrorArgument;
 import net.minecraft.commands.arguments.TemplateRotationArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -48,6 +49,11 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.bus.api.IEventBus;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.dungeon.dev.DevPlans;
+import nl.timtoys.corruptedadventure.dungeon.dev.PlanMap;
+import nl.timtoys.corruptedadventure.dungeon.dev.PreviewBuild;
+import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
+import nl.timtoys.corruptedadventure.temple.WardenSite;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -65,6 +71,7 @@ import java.util.function.Function;
  * <pre>
  * /ca studio template &lt;id&gt; [studio|here|&lt;pos&gt;] [rotation] [mirror]
  * /ca studio structure &lt;id&gt; [studio|here|&lt;pos&gt;] [seed]
+ * /ca studio dungeon &lt;kind|sample&gt; [studio|here|&lt;pos&gt;]   the plan of this world's seed (D2); here faces the way you look
  * /ca studio shots [floors]      poses of the current placement; floors "y,y,..." overrides the detected ones
  * /ca studio cut &lt;y&gt; | restore   remove everything above y in the box (cut-away) / put it back
  * /ca studio clear | info
@@ -97,6 +104,9 @@ public final class StudioCommand {
                         .suggests(TEMPLATES))))
                 .then(Commands.literal("structure").then(structureLocations(Commands.argument("structure",
                         ResourceKeyArgument.key(Registries.STRUCTURE)))))
+                .then(Commands.literal("dungeon").then(locations(Commands.argument("dungeon", StringArgumentType.word())
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(DevPlans.names(), builder)),
+                        StudioCommand::dungeon, where -> List.of())))
                 .then(Commands.literal("shots")
                         .executes(context -> shots(context.getSource(), null))
                         .then(Commands.argument("floors", StringArgumentType.greedyString())
@@ -242,6 +252,44 @@ public final class StudioCommand {
                 }
             };
         });
+        return placed(source, session);
+    }
+
+    /**
+     * A dungeon plan (D2): in the studio hung so its lowest layer stands on the studio ground, facing south; in situ
+     * with local 0 at the position, facing the way the source looks. Built from its roles with the debug palette of
+     * {@link PreviewBuild} until the engine core's builder is merged; the cut-aways use the plan's own floors.
+     */
+    private static int dungeon(CommandContext<CommandSourceStack> context, Where where) throws CommandSyntaxException {
+        CommandSourceStack source = context.getSource();
+        String target = StringArgumentType.getString(context, "dungeon");
+        DevPlans.Target dungeon;
+        try {
+            dungeon = DevPlans.resolve(target, source.getServer().overworld());
+        } catch (IllegalArgumentException e) {
+            throw StudioSession.fail(e.getMessage());
+        }
+        BoundingBox bounds = dungeon.plan().bounds();
+        WardenSite site = where.studio()
+                ? new WardenSite(new BlockPos(-(bounds.minX() + bounds.maxX()) / 2, STUDIO_GROUND_Y - bounds.minY(),
+                        -(bounds.minZ() + bounds.maxZ()) / 2), Direction.SOUTH)
+                : new WardenSite(where.pos(), Direction.fromYRot(source.getRotation().y));
+        DungeonPlan plan = DevPlans.anchored(dungeon.plan(), site);
+        List<Integer> floors = PlanMap.worldFloors(plan);
+        String what = "dungeon " + target + " " + dungeon.name();
+        StudioSession session = StudioSession.place(source.getServer(), what, where.studio(), levels(source, where), level -> new StudioSession.Prepared() {
+            @Override
+            public BoundingBox box() {
+                return site.world(plan.bounds());
+            }
+
+            @Override
+            public void place() throws CommandSyntaxException {
+                if (PreviewBuild.build(plan, (pos, state) -> BlockSnapshot.set(level, pos, state)) == 0) {
+                    throw StudioSession.fail("Dungeon " + target + " placed nothing");
+                }
+            }
+        }, floors);
         return placed(source, session);
     }
 
