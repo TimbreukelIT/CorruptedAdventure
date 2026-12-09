@@ -5,8 +5,12 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import nl.timtoys.corruptedadventure.dungeon.gen.DungeonPiece;
+import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
+import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlans;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
+import nl.timtoys.corruptedadventure.temple.HeightContext;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.worldgen.chunk.RingChunkGenerator;
@@ -37,8 +41,17 @@ public final class WardenTempleStructure extends Structure {
             return Optional.empty();
         }
         WardenSite site = WardenSites.site(kind, context.seed(), generator, context.randomState(), context.heightAccessor());
-        return Optional.of(new GenerationStub(site.origin(),
-                builder -> builder.addPiece(new WardenTemplePiece(kind, site))));
+        // dungeons: the temple's dungeon, when its boundary has a blueprint; it builds after the temple
+        Optional<DungeonPlan> dungeon = DungeonPlans.plan(kind, context.seed(), new HeightContext(
+                WardenSites.spot(kind, context.seed()), generator, context.randomState(), context.heightAccessor()));
+        return Optional.of(new GenerationStub(site.origin(), builder -> {
+            builder.addPiece(new WardenTemplePiece(kind, site));
+            dungeon.ifPresent(plan -> builder.addPiece(new DungeonPiece(plan)));
+        }));
+    }
+
+    public WardenKind kind() {
+        return kind;
     }
 
     @Override

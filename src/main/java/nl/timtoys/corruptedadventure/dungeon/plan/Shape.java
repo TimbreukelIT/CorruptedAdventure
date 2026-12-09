@@ -45,8 +45,9 @@ public sealed interface Shape permits Shape.Box, Shape.Cylinder, Shape.Prism, Sh
     /**
      * A tunnel that climbs (or with a negative {@code rise}, falls) as it goes: {@code length} cross-sections of
      * {@code width} by {@code height} along a horizontal {@code along}. Section i starts at {@code start} moved i
-     * blocks along and {@code floorDiv(i * rise, length)} blocks up; {@code start} is the bottom middle of section 0
-     * (for an even width the middle is the block left of the centre line, looking along).
+     * blocks along and {@code floorDiv(i * rise, length - 1)} blocks up, so the last section starts {@code rise} above
+     * the first; {@code start} is the bottom middle of section 0 (for an even width the middle is the block left of the
+     * centre line, looking along).
      */
     record Prism(BlockPos start, Direction along, int length, int width, int height, int rise) implements Shape {
         public Prism {
@@ -58,7 +59,7 @@ public sealed interface Shape permits Shape.Box, Shape.Cylinder, Shape.Prism, Sh
 
         /** The bottom y of section {@code i}. */
         public int base(int i) {
-            return start.getY() + Math.floorDiv(i * rise, length);
+            return length == 1 ? start.getY() : start.getY() + Math.floorDiv(i * rise, length - 1);
         }
 
         @Override

@@ -22,6 +22,7 @@ import nl.timtoys.corruptedadventure.config.CommonConfig;
 import nl.timtoys.corruptedadventure.config.RingSettingsSnapshot;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.datagen.DataGenerators;
+import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlans;
 import nl.timtoys.corruptedadventure.effect.WeakenedTargeting;
 import nl.timtoys.corruptedadventure.entity.hollow.HollowArrival;
 import nl.timtoys.corruptedadventure.entity.layered.LayeredArrival;
@@ -194,6 +195,7 @@ public final class CorruptedAdventure {
         ModVeilWarden.register(modEventBus);
         // dungeons: the seal dungeon engine (docs/plans/dungeons/D-overzicht.md); one line per stream.
         ModDungeons.register(modEventBus);
+        DungeonPlans.register(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {
