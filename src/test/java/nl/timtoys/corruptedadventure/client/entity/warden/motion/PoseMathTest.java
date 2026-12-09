@@ -1,11 +1,13 @@
 package nl.timtoys.corruptedadventure.client.entity.warden.motion;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The small pure parts of the client motion: model space, the flinch and the step smoothing. */
+/** The small pure parts of the client motion: model space, the head's pitch, the flinch and the step smoothing. */
 class PoseMathTest {
     @Test
     void modelSpaceHasItsFrontAtMinusZAndItsRightAtPlusX() {
@@ -56,5 +58,18 @@ class PoseMathTest {
         // In the air or far away: at once.
         assertEquals(65.0, StepSmoother.follow(64.0, 65.0, 1.0, false), 1.0E-9);
         assertEquals(70.0, StepSmoother.follow(64.0, 70.0, 1.0, true), 1.0E-9);
+    }
+
+    @Test
+    void aTargetBelowTipsTheHeadDown() {
+        // A player below: the warden's xRot is positive (vanilla: down), GeckoLib passes -xRot as the head pitch.
+        float xRot = 20.0F;
+        float rotX = WardenPose.pitchTarget(-xRot, 35.0F) * (float) (Math.PI / 180.0);
+        // GeckoLib turns a bone with rotationX(rotX); the model's front is -z.
+        Vector3f face = new Quaternionf().rotationX(rotX).transform(new Vector3f(0.0F, 0.0F, -1.0F));
+        assertTrue(face.y < -0.3F, "the face points down: " + face);
+        // Above it the head stays level, and far below it stops at its limit.
+        assertEquals(0.0F, WardenPose.pitchTarget(15.0F, 35.0F), 0.0F);
+        assertEquals(-35.0F, WardenPose.pitchTarget(-60.0F, 35.0F), 0.0F);
     }
 }

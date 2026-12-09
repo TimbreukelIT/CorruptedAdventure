@@ -70,6 +70,24 @@ die hij keyt **absoluut** (`initial + keyframewaarde`). De laatst geregistreerde
   voetstap van een slam achter je). → backlog.
 - Locator-matrix is per soort wachter gedeeld (één wachter per soort per arena: geen probleem in de praktijk).
 - Flinchrichting = dichtstbijzijnde speler, niet de echte aanvaller.
+- Locator van een particle-keyframe = een botnaam: GeckoLib 4.9.3 bakt Blockbench-`locators` niet tot bones. Een
+  onbekende naam valt stil terug op het midden van het lijf. → backlog (lint).
+
+## Review (`/code-review low`, 2026-12-09) en verwerking
+
+- Offsets stapelden op bones die geen clip keyt: `GeoBone.setRot*/setPos*` zet GeckoLib's wijzig-vlag en de resetlus van
+  `AnimationProcessor.tickAnimation` slaat gemarkeerde bones over (gecontroleerd in de 4.9.3-bytecode; alleen die lus
+  leest de vlaggen). Fix: `WardenGeoModel.settle` wist de vlaggen na de pose. Test `BoneSettleTest` draait GeckoLib's
+  eigen processor: premisse (zonder settle blijft de waarde staan), 200 frames zonder drift, twee wachters van één soort
+  delen geen offset.
+- Teleport: een verplaatsing > 1 blok/tick geeft geen versnelling (ook niet het stoppen erna).
+- Herstart alleen bij > 1 tick terug in de tijd; een render iets achter de vorige (preview op partialTick 1) laat geen tijd
+  verstrijken.
+- Een frame over meer ticks pusht de drive voor elke tick (vertraging blijft in ticks); `yawRate` niet meer op 0 bij een
+  overgeslagen tick.
+- `WardenShake.kick` weigert NaN.
+- Head pitch: GeckoLib geeft `-xRot` door (negatief = omlaag) en draait met `rotationX`; het hoofd kijkt dus omlaag naar
+  een speler onder hem en niet omhoog (ontwerp). Vastgelegd in `PoseMathTest.aTargetBelowTipsTheHeadDown`.
 
 ## Tests
 

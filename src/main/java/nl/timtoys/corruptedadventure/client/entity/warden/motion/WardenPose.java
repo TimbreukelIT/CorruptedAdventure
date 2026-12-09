@@ -17,7 +17,8 @@ import java.util.List;
  * warden in {@link WardenPoseCache}: the baked model is shared by all wardens of a kind.
  * <p>
  * Everything is added on top of the bones as the clips left them this frame. GeckoLib sets every bone again before the
- * next frame (a keyed bone to its clip, any other back to its rest), so nothing piles up.
+ * next frame (a keyed bone to its clip, any other back to its rest) once {@link WardenGeoModel#settle} has cleared the
+ * marks our writes leave, so nothing piles up.
  */
 final class WardenPose {
     /** Rate of the head's critically damped follow, 1/tick: within 5 % of a new look in about 6 ticks. */
@@ -28,6 +29,13 @@ final class WardenPose {
     static final float PARENT_GAIN = 0.8F;
     /** More ticks between two frames than this (out of sight, paused, a lag spike): start again from rest. */
     private static final double MAX_GAP = 5.0;
+    /**
+     * A render further back in time than this (ticks) is a new warden on a reused id or a jump in time: start again. A
+     * render a little behind the last one (a preview drawn at the tick's end, then the world mid-tick) just passes no time.
+     */
+    private static final double MAX_BACK = 1.0;
+    /** Faster than this (blocks/tick) is a teleport the client glides over a few ticks, not a run: it gives no push. */
+    private static final double MAX_MOVE = 1.0;
     private static final float DEG = Mth.DEG_TO_RAD;
     private static final float RAD = Mth.RAD_TO_DEG;
 
@@ -82,7 +90,7 @@ final class WardenPose {
      */
     void frame(SealWarden warden, float partialTick, float netHeadYaw, float headPitch, PoseBones bones) {
         double time = warden.tickCount + partialTick;
-        if (Double.isNaN(lastTime) || time - lastTime > MAX_GAP || time < lastTime - 1.0E-3) {
+        if (Double.isNaN(lastTime) || time - lastTime > MAX_GAP || time < lastTime - MAX_BACK) {
             restart(warden, partialTick, bones);
         }
         float dt = (float) Math.max(0.0, time - lastTime);
@@ -94,7 +102,7 @@ final class WardenPose {
         float lookWeight = fighting && !warden.isStunned()
                 ? rig.headWeight() * bones.control(WardenRig.CTRL_HEAD) : 0.0F;
         float yaw = lookYaw.step(Mth.clamp(Mth.wrapDegrees(netHeadYaw), -rig.headYawMax(), rig.headYawMax()) * lookWeight, dt);
-        float pitch = lookPitch.step(Mth.clamp(headPitch, -rig.headPitchMax(), 0.0F) * lookWeight, dt);
+        float pitch = lookPitch.step(pitchTarget(headPitch, rig.headPitchMax()) * lookWeight, dt);
         look(bones, yaw, pitch);
 
         for (int i = 0; i < chains.length; i++) {
@@ -115,7 +123,16 @@ final class WardenPose {
         double actualY = Mth.lerp(partialTick, warden.yOld, warden.getY());
         drawnY = StepSmoother.follow(drawnY, actualY, dt, warden.onGround());
         lift(bones, (float) (drawnY - actualY));
-        lastTime = time;
+        lastTime = Math.max(lastTime, time);
+    }
+
+    /**
+     * Where the head pitches to, degrees as the bone takes it. GeckoLib passes {@code -xRot}, so a target below gives a
+     * negative pitch, and a negative x rotation tips the head's front (-z) down. It looks down only: a warden towers over
+     * whoever it fights.
+     */
+    static float pitchTarget(float headPitch, float pitchMax) {
+        return Mth.clamp(headPitch, -pitchMax, 0.0F);
     }
 
     private void restart(SealWarden warden, float partialTick, PoseBones bones) {
@@ -133,18 +150,23 @@ final class WardenPose {
         sampleParents(bones);
     }
 
-    /** Once per tick: the drive of every chain from how the warden moved in it. */
+    /**
+     * Once per new tick: the drive of every chain from how the warden moved in it. A frame that spans more ticks (a low
+     * frame rate) gives that drive to each of them, so the delays down the chain stay in ticks.
+     */
     private void newTick(SealWarden warden, double time, PoseBones bones) {
-        boolean next = warden.tickCount == lastTick + 1;
+        int ticks = Math.clamp(warden.tickCount - lastTick, 1, (int) MAX_GAP + 1);
         lastTick = warden.tickCount;
         double moveX = warden.getX() - warden.xo;
         double moveZ = warden.getZ() - warden.zo;
-        double accelX = next && hasVelocity ? moveX - velocityX : 0.0;
-        double accelZ = next && hasVelocity ? moveZ - velocityZ : 0.0;
+        // A teleport pushes nothing, and neither does coming to rest after it.
+        boolean jumped = moveX * moveX + moveZ * moveZ > MAX_MOVE * MAX_MOVE;
+        double accelX = hasVelocity && !jumped ? (moveX - velocityX) / ticks : 0.0;
+        double accelZ = hasVelocity && !jumped ? (moveZ - velocityZ) / ticks : 0.0;
         velocityX = moveX;
         velocityZ = moveZ;
-        hasVelocity = true;
-        float yawRate = next ? Mth.wrapDegrees(warden.yBodyRot - warden.yBodyRotO) : 0.0F;
+        hasVelocity = !jumped;
+        float yawRate = Mth.wrapDegrees(warden.yBodyRot - warden.yBodyRotO);
         double[] accel = ModelSpace.toModel(accelX, accelZ, warden.yBodyRot);
 
         float span = Double.isNaN(parentTime) ? 0.0F : (float) (time - parentTime);
@@ -160,8 +182,11 @@ final class WardenPose {
             }
             float rateX = span > 0.05F ? Mth.wrapDegrees(parentX[i] - oldX[i]) / span : 0.0F;
             float rateZ = span > 0.05F ? Mth.wrapDegrees(parentZ[i] - oldZ[i]) / span : 0.0F;
-            chains[i].push(warden.tickCount, SpringChainState.drive(chain, yawRate, (float) accel[0], (float) accel[1],
-                    root.getPivotX() / 16.0F, root.getPivotZ() / 16.0F, rateX, rateZ, PARENT_GAIN));
+            SpringChainState.Swing drive = SpringChainState.drive(chain, yawRate, (float) accel[0], (float) accel[1],
+                    root.getPivotX() / 16.0F, root.getPivotZ() / 16.0F, rateX, rateZ, PARENT_GAIN);
+            for (int back = ticks - 1; back >= 0; back--) {
+                chains[i].push(warden.tickCount - back, drive);
+            }
         }
     }
 

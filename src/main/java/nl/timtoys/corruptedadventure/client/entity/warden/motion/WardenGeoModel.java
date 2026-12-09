@@ -44,6 +44,19 @@ public class WardenGeoModel<T extends SealWarden> extends DefaultedEntityGeoMode
         WardenPoseCache.pose(warden, rig).frame(warden, state.getPartialTick(),
                 data == null ? 0.0F : data.netHeadYaw(), data == null ? 0.0F : data.headPitch(),
                 new Bones(getAnimationProcessor(), snapshots));
+        settle(getAnimationProcessor().getRegisteredBones());
+    }
+
+    /**
+     * Clears the change marks our writes left on the bones. GeckoLib only sets a bone again next frame (to its clip, or
+     * back toward rest from this warden's snapshot) when it is unmarked; a marked bone would keep this frame's offset and
+     * get the next one on top, and pass it on to the next warden of the kind (they share the baked bones). At this point
+     * the clips' own marks are already cleared, so only ours go.
+     */
+    static void settle(Iterable<GeoBone> bones) {
+        for (GeoBone bone : bones) {
+            bone.resetStateChanges();
+        }
     }
 
     /** The processor's bones; a controller bone counts only while a clip keys its position this frame. */

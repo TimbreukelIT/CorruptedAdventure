@@ -43,7 +43,8 @@ public final class WardenShake {
     public static void kick(Vec3 origin, float degrees, float radius) {
         float strength = Math.min(degrees, MAX_DEGREES);
         float reach = Math.min(radius, MAX_RADIUS);
-        if (strength <= 0.0F || reach <= 0.0F) {
+        // Written this way round so a NaN from a clip ("shake:1:nan") is refused too.
+        if (!(strength > 0.0F) || !(reach > 0.0F)) {
             return;
         }
         if (SHAKES.size() >= MAX_SHAKES) {
