@@ -31,6 +31,7 @@ import nl.timtoys.corruptedadventure.block.GiantLilyPadBlock;
 import nl.timtoys.corruptedadventure.block.ReedsBlock;
 import nl.timtoys.corruptedadventure.block.SlimeTrailBlock;
 import nl.timtoys.corruptedadventure.block.StalactiteBlock;
+import nl.timtoys.corruptedadventure.datagen.model.DungeonBlockModels;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
 
 import java.util.ArrayList;
@@ -89,6 +90,8 @@ final class ModBlockStateProvider extends BlockStateProvider {
         golf3Ring3();
         golf4Materials();
         golf5SkyGlass();
+        // dungeons (D5b): the dungeon blocks.
+        DungeonBlockModels.states(this);
     }
 
     /**

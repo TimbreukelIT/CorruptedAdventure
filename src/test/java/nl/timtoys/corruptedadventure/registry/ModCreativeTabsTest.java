@@ -82,4 +82,15 @@ class ModCreativeTabsTest {
         assertTrue(ring2.indexOf(ModBlocks.DEW_CRYSTAL_CLUSTER.asItem()) < ring2.indexOf(ModItems.RAW_SUNSTONE.get()));
         assertEquals(ModItems.TURQUOISE.get(), ring2.get(ring2.indexOf(ModItems.SUNSTONE_INGOT.get()) + 1));
     }
+
+    /** dungeons (D5b): the dungeon blocks in a tab of their own, in no ring tab. */
+    @Test
+    void theDungeonTabShowsTheDungeonBlocksOnly() {
+        CreativeModeTab tab = ModCreativeTabs.DUNGEON.get();
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(
+                FeatureFlags.DEFAULT_FLAGS, false, RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)));
+        assertEquals(List.of(ModDungeonBlocks.SEAL_HEARTH_ITEM.get(), ModDungeonBlocks.VEIL_LAMP_ITEM.get(),
+                ModDungeonBlocks.VEIL_MIST_BARRIER_ITEM.get()), tab.getDisplayItems().stream().map(ItemStack::getItem).toList());
+        assertEquals(0, ringOf(ModDungeonBlocks.VEIL_LAMP_ITEM.get()));
+    }
 }

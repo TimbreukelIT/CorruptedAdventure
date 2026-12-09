@@ -58,6 +58,7 @@ import nl.timtoys.corruptedadventure.registry.ModCreativeTabs;
 import nl.timtoys.corruptedadventure.registry.ModDataComponents;
 import nl.timtoys.corruptedadventure.registry.ModDataMaps;
 import nl.timtoys.corruptedadventure.registry.ModDensityFunctionTypes;
+import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import nl.timtoys.corruptedadventure.registry.ModDungeons;
 import nl.timtoys.corruptedadventure.dungeon.runtime.Dungeons;
 import nl.timtoys.corruptedadventure.registry.ModEntityTypes;
@@ -197,6 +198,8 @@ public final class CorruptedAdventure {
         ModDungeons.register(modEventBus);
         // dungeons (D4): the runtime (state, mechanisms, hearths, protection, sync).
         Dungeons.register(modEventBus, NeoForge.EVENT_BUS);
+        // dungeons (D5b): seal hearth, veil lamp, veil mist.
+        ModDungeonBlocks.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {

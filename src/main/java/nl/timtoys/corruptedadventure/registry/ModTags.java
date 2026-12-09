@@ -135,6 +135,10 @@ public final class ModTags {
         public static final TagKey<Block> INCORRECT_FOR_TIDESILVER_TOOL = TagKey.create(Registries.BLOCK, CorruptedAdventure.id("incorrect_for_tidesilver_tool"));
         public static final TagKey<Block> INCORRECT_FOR_NULLITE_TOOL = TagKey.create(Registries.BLOCK, CorruptedAdventure.id("incorrect_for_nullite_tool"));
 
+        // dungeons (D5b)
+        /** The light sources a player may place in a temple or seal dungeon (decision 35); not candles, they stack. */
+        public static final TagKey<Block> DUNGEON_LIGHT_SOURCES = TagKey.create(Registries.BLOCK, CorruptedAdventure.id("dungeon_light_sources"));
+
         private Blocks() {
         }
     }
