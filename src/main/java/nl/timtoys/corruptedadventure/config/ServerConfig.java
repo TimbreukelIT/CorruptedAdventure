@@ -67,6 +67,8 @@ public final class ServerConfig {
     public static final AshswornConfig ASHSWORN;
     /** {@code [unbound_warden]}: the attacks and arena of the seal warden of boundary 4-5. */
     public static final UnboundWardenConfig UNBOUND_WARDEN;
+    /** {@code [veilWarden]}: the attacks and arena of the seal warden of ring 1 to 2. */
+    public static final VeilWardenConfig VEIL_WARDEN;
     /** {@code [weakness_items]}: the sunstone flash and the volcanite horn (phase 4, stream I). */
     public static final WeaknessItemsConfig WEAKNESS_ITEMS;
     /** {@code [nightmares.layered]}: the ring 2 Nightmare (phase 4). */
@@ -119,6 +121,7 @@ public final class ServerConfig {
         ASHSWORN = new AshswornConfig(builder);
         SunWardenConfig.define(builder);
         UNBOUND_WARDEN = new UnboundWardenConfig(builder);
+        VEIL_WARDEN = new VeilWardenConfig(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

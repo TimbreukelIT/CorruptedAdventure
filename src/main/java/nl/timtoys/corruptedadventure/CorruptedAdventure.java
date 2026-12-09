@@ -37,6 +37,7 @@ import nl.timtoys.corruptedadventure.entity.risen.RisenArrival;
 import nl.timtoys.corruptedadventure.entity.unfinished.UnfinishedTraces;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenContent;
+import nl.timtoys.corruptedadventure.registry.ModVeilWarden;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.registry.ModAshsworn;
 import nl.timtoys.corruptedadventure.registry.ModUnboundWarden;
@@ -188,6 +189,8 @@ public final class CorruptedAdventure {
         SunWardenContent.register(modEventBus);
         // W4: The Unbound Warden and The Chained Pit (boundary 4-5).
         ModUnboundWarden.register(modEventBus);
+        // Seal warden of ring 1 to 2 (W1): entity, config-driven fight and the Veil Cloister.
+        ModVeilWarden.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {
