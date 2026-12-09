@@ -140,6 +140,31 @@ running server, so clear before a restart). A studio placement first empties the
 session never show. The studio dimensions only exist in a world started with `--studio`; the datapack never goes
 into the jar.
 
+## Dungeons: map, studio, budget
+
+The view loop of the seal dungeons (D2, `docs/plans/dungeons/D2.md`), fastest first:
+
+```bash
+./gradlew test --tests '*PlanMap*' --no-daemon          # seconds: the sample's maps -> build/test/dungeon-maps/
+/ca dungeon map <kind|sample> [y]                       # in game (OP): same maps for this world's seed -> run/dungeon-maps/
+bash tools/structures/studio.sh dungeon sample          # minutes: built in the studio -> build/studio/dungeon-sample/sheet.png
+bash tools/structures/studio.sh dungeon <kind> --here X Y Z --facing north   # in situ (local 0 at X Y Z)
+python tools/test/py/dungeon_chunks.py run/logs/debug.log                     # budget per chunk from the piece debug lines
+python -m unittest discover -s tools/test/py -p "test_dungeon_chunks.py"      # the parser's own test
+```
+
+- Maps: per floor (the layer under each `node.<id>` mark) `<name>-y<y>.png` (1 block = 4 px, local +Z down, legend
+  right) and `.txt` (a character per block, digits = node marks, legend under it), plus `<name>-graph.png` (the
+  mission graph on the footprint: red = locked, dashed + arrow = one way, colour = floor). A floor is drawn at the
+  feet layer: walls and pillars as they stand, open floor as a tint of its block's role, a drop black. Specs are
+  outlined: mechanisms red, hearths orange, encounter triggers and spawns magenta, fog regions cyan.
+- `sample` is the engine's sample dungeon (until D1 is merged a stub, `dungeon/dev/StubSample`); a kind needs its
+  blueprint and a ring world. The studio builds from the roles with a debug palette until the engine core's builder
+  is merged, without terrain: the interior, not the fit to the land (that is in situ, D5).
+- `dungeon_chunks.py`: per kind the dungeon piece, the temple piece and both per chunk: chunks, total, mean, p50, p99,
+  max (ms, nearest rank). Budget (30-engine-voorstel §5): dungeon median <= 5 ms and max <= 20 ms; temple + dungeon
+  mean <= 10 ms and max <= 50 ms. Over budget: marked, exit 1. The lines are debug level: `run/logs/debug.log`.
+
 ## Worlds and offline scans
 
 Area files (`areas/*.txt`): `name cx0 cz0 cx1 cz1 [ow|nether]` in chunks, inclusive.
@@ -331,6 +356,7 @@ callees. Shares are of the samples, not of the time `perf.sh` compares: a fresh 
 | `py/perf.py`, `py/perfsum.py` | one perf round, the table |
 | `py/jfrprof.py`, `py/jfrhot.py` | one profile per area, hot methods of a recording |
 | `py/sheet.py` | contact sheet of screenshots |
+| `py/dungeon_chunks.py`, `py/test_dungeon_chunks.py` | (D2) generation time per chunk of the dungeons against the budget, and its unit test |
 | `py/walk.py` | photo walk: a pose file (`label ow\|nether day\|night x y z yaw pitch`) shot with the running server + client 1 |
 | `py/ringspots.py` | (change 100) spots from `/ca tpring` / `/ca tpboundary` with the player (`label:ring<n>\|boundary<n>[:nether][:heading°]`): landing, `/ca ring`, biome, written as `walk.py` poses |
 | `py/portal.py` | (change 100) portal test per ring: `/ca tpring <n>`, obsidian frame + fire via RCON, the player (creative) to the Nether and back; `/ca ring` at the arrival must give the same ring, the return must land at its own frame |

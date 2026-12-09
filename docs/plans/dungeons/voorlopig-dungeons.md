@@ -9,6 +9,14 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D1 — engine-kern
 
 ## D2 — kijklus
+- Kaart toont een verdieping op voethoogte (laag boven de `node.<id>`-vloer): muren/zuilen zoals ze staan, open vloer als
+  lichte tint van zijn rol, lucht onder lucht zwart; ×4 bij export, lokaal +Z omlaag. `dungeon/dev/PlanMap`.
+- Kleurlegenda per rol (muur grijs, zuil wit, trap blauw, mechanisme rood, haard oranje, encounter magenta, regio cyaan):
+  gekozen voor leesbaarheid, niet voor de blokken. `PlanMap` static-blok.
+- Studio-doel bouwt tot INT-E met een debugpalet (stone/deepslate bricks, vloeistof = blauw glas) en zonder D1's
+  shell/connect-passes; na INT-E via `DungeonBuilder` met de echte stijl. `dungeon/dev/PreviewBuild`.
+- Tekenen met een stub-sample (`dungeon/dev/StubSample`) zolang D1's `SampleBlueprint` niet gemerged is; INT-E wisselt
+  `DevPlans.sampleBlueprint()` (1 regel) en `PlanRaster.fill` naar `ChunkIndex` + de echte passes.
 
 ## D3 — ondergrond
 

@@ -1,6 +1,6 @@
 """Photo studio driver (S0): run through tools/structures/studio.sh, which sets STUDIO_BASH and STUDIO_ROOT.
 
-Places a template or structure with /ca studio over RCON, photographs every pose of /ca studio shots with
+Places a template, structure or dungeon plan (D2) with /ca studio over RCON, photographs every pose of /ca studio shots with
 tools/test/client.sh shot (after waiting until the picture stops changing: chunks loaded and rendered), and builds the
 contact sheet build/studio/<name>/sheet.png: one row per group (iso by day, elevations, top + cut-aways, iso by night),
 every tile labelled. See studio.sh for the options.
@@ -24,6 +24,8 @@ POSE = re.compile(r"^pose (\S+) (\S+) (day|night) (\S+) (\S+) (\S+) (\S+) (\S+) 
 TILE_W = 480
 LABEL_H = 20
 COLS = 4
+# Yaw per facing (Minecraft: 0 looks south).
+FACINGS = {"south": 0, "west": 90, "north": 180, "east": 270}
 # Mean absolute difference (0-255, on a small grey copy) below which two shots in a row count as the same picture.
 STABLE_DIFF = 1.5
 
@@ -220,18 +222,21 @@ def photograph(rcon, args, name):
 
 def default_name(kind, ident, here):
     base = re.sub(r"[^A-Za-z0-9]+", "_", ident.split(":", 1)[-1]).strip("_")
+    if kind == "dungeon":
+        base = "dungeon-" + base
     return base + ("_insitu" if here else "")
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=["template", "structure", "shots", "sheet"])
+    p.add_argument("command", choices=["template", "structure", "dungeon", "shots", "sheet"])
     p.add_argument("id", nargs="?")
     p.add_argument("--rot", default="none")
     p.add_argument("--mirror", default="none")
     p.add_argument("--seed", type=int)
     p.add_argument("--here", nargs=3, metavar=("X", "Y", "Z"))
     p.add_argument("--dim", default="minecraft:overworld")
+    p.add_argument("--facing", choices=list(FACINGS), help="dungeon --here: the way the plan's +Z faces (default south)")
     p.add_argument("--name")
     p.add_argument("--floors")
     p.add_argument("--client", default="1", choices=["1", "2"])
@@ -249,7 +254,7 @@ def main():
     if a.command == "shots":
         info = rcon.cmd("ca studio info")
         parts = info.split()
-        if len(parts) < 2 or parts[0] not in ("template", "structure"):
+        if len(parts) < 2 or parts[0] not in ("template", "structure", "dungeon"):
             sys.exit("studio: " + info.strip())
         name = a.name or default_name(parts[0], parts[1], " in situ " in info)
         photograph(rcon, a, name)
@@ -259,12 +264,17 @@ def main():
     where = "here" if a.here else "studio"
     if a.command == "template":
         cmd = "ca studio template %s %s %s %s" % (a.id, where, a.rot, a.mirror)
+    elif a.command == "dungeon":
+        cmd = "ca studio dungeon %s %s" % (a.id, where)
     else:
         cmd = "ca studio structure %s %s" % (a.id, where) + ("" if a.seed is None else " %d" % a.seed)
     if a.here:
         x, y, z = a.here
         # Y "surface": the first free block above the ground (vanilla's heightmap, leaves don't count).
         at = "positioned %s 0 %s positioned over motion_blocking_no_leaves" % (x, z) if y == "surface" else "positioned %s %s %s" % (x, y, z)
+        if a.facing:
+            # A dungeon in situ faces the way the command source looks.
+            at += " rotated %d 0" % FACINGS[a.facing]
         cmd = "execute in %s %s run %s" % (a.dim, at, cmd)
     surface = a.here and a.here[1] == "surface"
     if surface:
