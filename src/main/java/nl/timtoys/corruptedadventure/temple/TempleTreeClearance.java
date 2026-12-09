@@ -42,7 +42,7 @@ public final class TempleTreeClearance {
         return config instanceof DeadTreeConfiguration || config instanceof FallenTreeConfiguration;
     }
 
-    static boolean isTree(Feature<?> feature, FeatureConfiguration config) {
+    public static boolean isTree(Feature<?> feature, FeatureConfiguration config) {
         return config instanceof TreeConfiguration || config instanceof HugeMushroomFeatureConfiguration
                 || config instanceof AncientSwampTreeConfiguration || config instanceof DeadTreeConfiguration
                 || config instanceof FallenTreeConfiguration || config instanceof GiantFungusConfiguration
