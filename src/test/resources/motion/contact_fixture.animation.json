@@ -1,0 +1,21 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "animation.fixture.attack": {
+      "animation_length": 1.2,
+      "bones": {
+        "arm": {"rotation": {"0.0": {"vector": [0, 0, 0]}, "0.6": {"vector": [-80, 0, 0], "easing": "easeInExpo"}, "1.2": {"vector": [0, 0, 0], "easing": "easeInOutSine"}}}
+      },
+      "timeline": {"0.6": "contact;shake:1.5:16;"}
+    },
+    "animation.fixture.no_marker": {
+      "animation_length": 1.2,
+      "bones": {"arm": {"rotation": {"0.0": [0, 0, 0], "1.2": [0, 0, 0]}}}
+    },
+    "animation.fixture.hatch": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {"hatch": {"rotation": {"0.0": [0, 0, 0], "2.0": [0, 0, 0]}}}
+    }
+  }
+}

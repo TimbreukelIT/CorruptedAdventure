@@ -26,11 +26,12 @@ public final class WardenTurn {
             omega = 0.0F;
             return distance <= max ? Mth.wrapDegrees(targetYaw) : currentYaw;
         }
-        // The fastest speed from which it can still stop on the target with this acceleration.
-        float stoppable = (float) Math.sqrt(2.0 * accel * distance);
+        // The fastest speed from which it still stops on the target, slowing by accel a tick (v + (v - a) + ... = d).
+        float stoppable = (float) (accel * (Math.sqrt(0.25 + 2.0 * distance / accel) - 0.5));
         float desired = Math.copySign(Math.min(Math.min(max, stoppable), distance), delta);
         float next = Mth.clamp(omega + Mth.clamp(desired - omega, -accel, accel), -max, max);
-        if (Math.signum(next) == Math.signum(delta) && Math.abs(next) > distance) {
+        // Never past the target: a step that would cross it lands on it.
+        if (delta >= 0.0F ? next > delta && next > 0.0F : next < delta && next < 0.0F) {
             next = delta;
         }
         omega = next;

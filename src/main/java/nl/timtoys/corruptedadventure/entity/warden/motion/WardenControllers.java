@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.entity.warden.motion;
 
 import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.RawAnimation;
 
@@ -42,12 +43,13 @@ public final class WardenControllers {
 
     /**
      * A controller of triggered clips only, on top of a separate base controller (the layout before the M streams): it
-     * stops when no clip is triggered, and a death stops any clip it plays. Same clock and blends as {@link #body}.
+     * stops when no clip is triggered, and a death stops any clip it plays except {@code deathClip}. Same clock and
+     * blends as {@link #body}.
      */
     public static <W extends SealWarden> WardenBodyController<W> action(W warden, String name,
-            Map<String, RawAnimation> clips, Map<String, Integer> interruptBlend) {
-        WardenBodyController<W> controller = new WardenBodyController<>(warden, name, 0, w -> null, null,
-                interruptBlend);
+            Map<String, RawAnimation> clips, Map<String, Integer> interruptBlend, @Nullable String deathClip) {
+        WardenBodyController<W> controller = new WardenBodyController<>(warden, name, 0, w -> null,
+                deathClip == null ? null : clips.get(deathClip), interruptBlend);
         clips.forEach(controller::triggerableAnim);
         return controller;
     }

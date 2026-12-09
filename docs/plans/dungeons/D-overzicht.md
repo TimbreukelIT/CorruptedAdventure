@@ -163,3 +163,15 @@ sectie-reset terugvalt.
 ## 9. Schatting
 ~7.000–8.000 regels incl. tests tot en met D8 (30 §4 schatte ~6k; de mistgeboren-regel, de miniboss-placeholder en de
 Veil-mechanismen komen erbij). Doorlooptijd hangt aan de beeldrondes van D5 en de teststop, niet aan de code.
+
+## 4b. Aanvullingen op het contract door D1·0 (90b225a0 + 528469bf, op main)
+- `Form` heeft extra `STAIR_TOP`, `SLAB_TOP` (omgekeerde trap / bovenste slab voor lijsten en gewelven).
+- `RoleBuffer.View { Voxel get(x,y,z) }`; `Sink extends View` + `put(...)`. Niets gezet = `Voxel.KEEP`. RoleBuffer zelf is nog een stub (D1).
+- `ModuleContext` (final class): `plan()`, `area()` (lokale box die de sink nu houdt), `priority()`, `random(x,y,z)` (per lokale positie).
+  `Transform(offset, rotation, mirror)` met `apply/invert/then`.
+- `DungeonPresence.isGenerated(overworld, kind)` bestaat als stub (false tot D1), zodat D4 ertegen kan bouwen.
+- Lookups voor D4: `Mechanisms.of(type)`, `DungeonSystems.create(kind)`.
+- `Shape.Prism` = schuin oplopende tunnel (start, along, length, width, height, rise). Marks: `node.<id>` = sta-plek van een knoop
+  (D2-graafkaart, `/ca dungeon tp`).
+- Commandobouwers: elke stroom vult `static void attach(LiteralArgumentBuilder<CommandSourceStack> root)` in zijn eigen klasse in
+  `command/dungeon/`.

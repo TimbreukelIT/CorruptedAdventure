@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.entity.warden;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -17,11 +18,13 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
@@ -32,9 +35,13 @@ import nl.timtoys.corruptedadventure.entity.UncappedHealth;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.motion.CancelReason;
+import nl.timtoys.corruptedadventure.entity.warden.motion.GaitTracker;
 import nl.timtoys.corruptedadventure.entity.warden.motion.TurnRates;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenAttackRunner;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenBodyControl;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenGait;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenMoveControl;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenTurn;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
@@ -79,6 +86,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
     private final Set<ServerPlayer> watchers = new HashSet<>();
     private final WardenAttackRunner attacks = new WardenAttackRunner(this);
     private final WardenTurn turn = new WardenTurn();
+    private final GaitTracker gaitTracker = new GaitTracker();
     private int lastTurnTick = Integer.MIN_VALUE;
     @Nullable
     private String arenaId;
@@ -162,15 +170,18 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         breakOffAttacks(CancelReason.STUN);
     }
 
-    /** Stops the running attack (its follow clip plays at once, see {@link #interruptClip}) and every running goal. */
+    /**
+     * Stops every running goal and the running attack. The attack's follow clip ({@link #interruptClip}) is triggered
+     * last, after any stop a goal sends in the same tick, so it is never stopped and nothing pops in between.
+     */
     private void breakOffAttacks(CancelReason reason) {
-        attacks.cancel(reason, interruptClip(reason));
         getNavigation().stop();
         for (WrappedGoal goal : goalSelector.getAvailableGoals()) {
             if (goal.isRunning()) {
                 goal.stop();
             }
         }
+        attacks.cancel(reason, interruptClip(reason));
         updateControlFlags();
     }
 
@@ -249,6 +260,9 @@ public abstract class SealWarden extends Monster implements GeoEntity {
             return;
         }
         super.tick();
+        if (level().isClientSide()) {
+            gaitTracker.update(this);
+        }
         if (level().isClientSide() || !isAlive()) {
             return;
         }
@@ -370,7 +384,11 @@ public abstract class SealWarden extends Monster implements GeoEntity {
                 && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             amount = modifyDamage(source, amount);
         }
-        return amount > 0.0F && super.hurt(source, amount);
+        boolean hurt = amount > 0.0F && super.hurt(source, amount);
+        if (hurt && !level().isClientSide() && isAlive()) {
+            attacks.hurtBy(amount, interruptClip(CancelReason.STUN));
+        }
+        return hurt;
     }
 
     /** Scales a hit to the health cap only after armor and effects (see the Nightmares). */
@@ -484,6 +502,62 @@ public abstract class SealWarden extends Monster implements GeoEntity {
 
     // ------------------------------------------------------------------------------------------------ motion
 
+    /** How it walks now: the config's; a warden may change it per phase (MOTION MB-4). */
+    public WardenGait gait() {
+        return config().gait();
+    }
+
+    /** Client: the gait its legs show (walk, turn on the spot, still), with hysteresis (MOTION MB-5). */
+    public final GaitTracker gaitTracker() {
+        return gaitTracker;
+    }
+
+    /**
+     * Server: walks with weight from now on ({@link WardenMoveControl}); a warden calls it in its constructor once its
+     * goals steer by wanted positions.
+     */
+    protected final void useWardenMoveControl() {
+        moveControl = new WardenMoveControl(this);
+    }
+
+    /** Whether its clips carry the footsteps (sound and dust keyframes); then vanilla's step sound is left out. */
+    protected boolean stepsFromClips() {
+        return false;
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pos, BlockState state) {
+        if (!stepsFromClips()) {
+            super.playStepSound(pos, state);
+        }
+    }
+
+    /** The body is the yaw on both sides (MOTION MB-3); see {@link #tickHeadTurn}. */
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new WardenBodyControl(this);
+    }
+
+    /**
+     * Replaces vanilla's body turning: the body takes the yaw (on the client the interpolated server yaw), the head keeps
+     * the synced look of its {@code LookControl}, limited to {@link #getMaxHeadYRot} beside the body; the client's head
+     * tracking starts from it (MOTION MB-9).
+     */
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        yBodyRot = getYRot();
+        float relative = Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -getMaxHeadYRot(), getMaxHeadYRot());
+        yHeadRot = yBodyRot + relative;
+        // After the look control, so a lock started from a goal holds the head in its own tick too.
+        attacks.holdHead();
+        return animStep;
+    }
+
+    @Override
+    public int getMaxHeadYRot() {
+        return 30;
+    }
+
     /** Its attacks (server): one at a time, timed on server ticks (MOTION MB-1). */
     public final WardenAttackRunner attackRunner() {
         return attacks;
@@ -494,9 +568,9 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         return WardenControllers.BODY;
     }
 
-    /** How fast it turns now; a warden may change them per phase (MOTION MB-2). */
+    /** How fast it turns now: the config's; a warden may change them per phase (MOTION MB-2). */
     public TurnRates turnRates() {
-        return TurnRates.STANDARD;
+        return config().turnRates();
     }
 
     /**
