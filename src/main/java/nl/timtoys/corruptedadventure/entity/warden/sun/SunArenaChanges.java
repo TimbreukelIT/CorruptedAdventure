@@ -27,6 +27,8 @@ final class SunArenaChanges {
     private static final int DUNE_PERIOD = 5;
     private static final int COLLAPSE_WARNING = 50;
     private static final int FLOOR = (int) SunTempleShape.FLOOR_RADIUS;
+    /** Blocks around its feet that the dunes leave alone. */
+    private static final double FOOTPRINT = 2.5;
     private static final DustParticleOptions DEW = new DustParticleOptions(new Vector3f(0.55F, 0.85F, 0.95F), 2.5F);
 
     private final SunWarden warden;
@@ -39,6 +41,8 @@ final class SunArenaChanges {
     private int spent;
     private int waveTicks = -1;
     private Vec3 waveFrom = Vec3.ZERO;
+    /** The phase the arena is in: it follows the warden's on the break frame of the phase clip. */
+    private int arenaPhase = 1;
 
     SunArenaChanges(SunWarden warden) {
         this.warden = warden;
@@ -52,9 +56,12 @@ final class SunArenaChanges {
         stormTicks = 0;
         spent = 0;
         waveTicks = -1;
+        arenaPhase = 1;
     }
 
+    /** The break frame of phase {@code phase}'s clip: the pillars start to fall, or the dunes go and the storm comes. */
     void startPhase(ServerLevel level, int phase) {
+        arenaPhase = phase;
         if (phase == 2) {
             collapse = 0;
         } else if (phase == 3) {
@@ -73,9 +80,9 @@ final class SunArenaChanges {
         if (waveTicks >= 0) {
             tickWave(level);
         }
-        if (warden.phase() == 2) {
+        if (arenaPhase == 2) {
             tickDunes(level);
-        } else if (warden.phase() >= 3) {
+        } else if (arenaPhase >= 3) {
             tickStorm(level);
         }
     }
@@ -109,6 +116,12 @@ final class SunArenaChanges {
             return;
         }
         BlockPos pos = warden.arenaBlock(x, 0, z);
+        // Its footprint stays as it is: no sand that lifts it by an eighth of a block every few ticks.
+        double dx = pos.getX() + 0.5 - warden.getX();
+        double dz = pos.getZ() + 0.5 - warden.getZ();
+        if (dx * dx + dz * dz <= FOOTPRINT * FOOTPRINT) {
+            return;
+        }
         BlockState current = level.getBlockState(pos);
         if (!current.isAir() && !current.is(dune)) {
             return;

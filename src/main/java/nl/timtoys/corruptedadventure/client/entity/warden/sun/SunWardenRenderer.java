@@ -17,8 +17,8 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
 
 /**
  * Draws the Sun Warden: the statue under its sand crust while it sleeps, then one texture per phase (the white cracks
- * run further), each with its glowmask. The seal runes light per filled pedestal, and in phase 3 half the sun disc is
- * gone.
+ * run further), each with its glowmask, switched on the break frame of the phase clip. The seal runes light per filled
+ * pedestal, and in phase 3 half the sun disc is gone (its shards fly off in the clip first).
  */
 public final class SunWardenRenderer extends GeoEntityRenderer<SunWarden> {
     private static final ResourceLocation STATUE = texture("sun_warden_statue");
@@ -45,7 +45,7 @@ public final class SunWardenRenderer extends GeoEntityRenderer<SunWarden> {
         if (warden.looksAsleep()) {
             return STATUE;
         }
-        return switch (warden.phase()) {
+        return switch (warden.shownPhase()) {
             case 1 -> PHASE_1;
             case 2 -> PHASE_2;
             default -> PHASE_3;
@@ -60,7 +60,7 @@ public final class SunWardenRenderer extends GeoEntityRenderer<SunWarden> {
         for (int i = 0; i < 4; i++) {
             hide(model, "rune_lit_" + (i + 1), (warden.runes() & 1 << i) == 0);
         }
-        hide(model, "disc_break", warden.phase() >= 3 && !warden.looksAsleep());
+        hide(model, "disc_break", warden.shownPhase() >= 3 && !warden.looksAsleep());
         super.preRender(poseStack, warden, model, bufferSource, buffer, isReRender, partialTick, packedLight,
                 packedOverlay, colour);
     }

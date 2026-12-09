@@ -3,6 +3,7 @@ package nl.timtoys.corruptedadventure.entity.warden.motion;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenMotion;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -21,8 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Keeps the clips (exported from Blockbench) and the server's attack specs together (MOTION MB-8): every attack clip
  * exists, is {@code length} ticks long and has exactly one {@code contact} marker on its first damage tick (± half a
- * tick), and the lock lies at least 6 ticks before it. Per warden also: no two controllers key the same bone (the last
- * one would win, MB-8).
+ * tick), and the lock lies at least 6 ticks before it. Per warden also: no two controllers key the same channel of a
+ * bone (the last one would win, MB-8; GeckoLib applies rotation, position and scale of a bone separately, so an overlay
+ * may spin a bone the body scales).
  */
 class AnimationContactTest {
     private static final String ANIMATIONS = "src/main/resources/assets/corruptedadventure/animations/entity/";
@@ -36,7 +38,11 @@ class AnimationContactTest {
     }
 
     /** M1–M4 add their warden here, one entry each, with the specs of their attacks. */
-    static final List<WardenClips> WARDENS = List.of();
+    static final List<WardenClips> WARDENS = List.of(
+            new WardenClips("sun_warden.animation.json", "", SunWardenMotion.SPECS, Map.of(
+                    "ambient", SunWardenMotion.AMBIENT_CLIPS,
+                    "guard", SunWardenMotion.GUARD_CLIPS,
+                    "body", SunWardenMotion.BODY_CLIPS)));
 
     @Test
     void everyAttackClipMatchesItsSpec() throws IOException {
@@ -110,17 +116,21 @@ class AnimationContactTest {
         Map<String, String> owner = new HashMap<>();
         Set<String> problems = new TreeSet<>();
         for (Map.Entry<String, List<String>> controller : controllers.entrySet()) {
-            Set<String> bones = new TreeSet<>();
+            Set<String> channels = new TreeSet<>();
             for (String name : controller.getValue()) {
                 JsonObject clip = animations.getAsJsonObject(prefix + name);
                 if (clip != null && clip.has("bones")) {
-                    bones.addAll(clip.getAsJsonObject("bones").keySet());
+                    for (Map.Entry<String, JsonElement> bone : clip.getAsJsonObject("bones").entrySet()) {
+                        for (String channel : bone.getValue().getAsJsonObject().keySet()) {
+                            channels.add(bone.getKey() + "." + channel);
+                        }
+                    }
                 }
             }
-            for (String bone : bones) {
-                String other = owner.putIfAbsent(bone, controller.getKey());
+            for (String channel : channels) {
+                String other = owner.putIfAbsent(channel, controller.getKey());
                 if (other != null && !other.equals(controller.getKey())) {
-                    problems.add("bone " + bone + " keyed by both " + other + " and " + controller.getKey());
+                    problems.add("bone channel " + channel + " keyed by both " + other + " and " + controller.getKey());
                 }
             }
         }

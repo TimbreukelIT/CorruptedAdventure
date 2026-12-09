@@ -37,6 +37,8 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
     landt achter poort Z. Poorten sluiten als traliehek met zand erachter.
 19. Aantal en plek van de zandpieken (12) en bereik van zwaai (14) en windstoot (0,9 × vloerstraal) zijn meegeschaald met
     de grotere arena.
+    Sinds M2 volgt de zwaai de gemeten glaivebaan (punt ~9–11 blok) in plaats van een vast bereik; de motion-keuzes van
+    de Zon (string, pauzes, achterwaartse stoot, raakmodel) staan in `M2.md` onder "Voorlopig".
 
 ## De Asgezworene (3→4, W3)
 20. Lavaring 2 breed, kruis 1 breed (de plaat tekent 1; te makkelijk te springen).
