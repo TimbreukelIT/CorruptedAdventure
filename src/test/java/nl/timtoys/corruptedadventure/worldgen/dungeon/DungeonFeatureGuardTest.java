@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** D3: the feature guard keeps every feature but trees out of a dungeon's underground, and nothing else. */
@@ -39,7 +41,7 @@ class DungeonFeatureGuardTest {
 
     @Test
     void withoutDungeonsNothingIsBlocked() {
-        GuardIndex none = new GuardIndex(7L, List.of());
+        GuardIndex none = new GuardIndex(List.of());
         Random random = new Random(3);
         for (int i = 0; i < 10_000; i++) {
             BlockPos at = new BlockPos(random.nextInt(-30_000_000, 30_000_000), random.nextInt(-64, 320),
@@ -57,7 +59,7 @@ class DungeonFeatureGuardTest {
 
     @Test
     void everyFeatureButATreeIsBlockedInAGuardedBox() {
-        GuardIndex guard = new GuardIndex(7L, List.of(new BoundingBox(0, 0, 0, 10, 20, 10)));
+        GuardIndex guard = new GuardIndex(List.of(new BoundingBox(0, 0, 0, 10, 20, 10)));
         assertTrue(DungeonFeatureGuard.blocks(guard, LAKE, INSIDE));
         assertTrue(DungeonFeatureGuard.blocks(guard, NOTHING, INSIDE));
         assertFalse(DungeonFeatureGuard.blocks(guard, TREE, INSIDE), "trees stay with TempleTreeClearance");
@@ -69,7 +71,7 @@ class DungeonFeatureGuardTest {
     void theIndexAnswersLikeTheBoxesAcrossChunkEdges() {
         List<BoundingBox> boxes = GuardVolumes.grown(GuardVolumes.of(SamplePlans.plan(Direction.WEST)),
                 GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y);
-        GuardIndex guard = new GuardIndex(7L, boxes);
+        GuardIndex guard = new GuardIndex(boxes);
         BoundingBox around = boxes.stream().reduce(GuardVolumes::union).orElseThrow().inflatedBy(20);
         Random random = new Random(11);
         for (int i = 0; i < 200_000; i++) {
@@ -79,6 +81,20 @@ class DungeonFeatureGuardTest {
             boolean expected = boxes.stream().anyMatch(b -> b.isInside(x, y, z));
             assertTrue(expected == guard.contains(x, y, z), x + " " + y + " " + z);
         }
+    }
+
+    @Test
+    void theIndexIsBuiltAgainOnlyForANewListOfVolumes() {
+        List<BoundingBox> one = List.of(new BoundingBox(0, 0, 0, 10, 20, 10));
+        GuardIndex first = DungeonFeatureGuard.index(one);
+        assertSame(first, DungeonFeatureGuard.index(one));
+        // One more dungeon planned: DungeonPlans hands out a new list.
+        List<BoundingBox> two = List.of(one.get(0), new BoundingBox(100, 0, 100, 110, 20, 110));
+        GuardIndex second = DungeonFeatureGuard.index(two);
+        assertNotSame(first, second);
+        assertTrue(second.contains(105, 10, 105));
+        assertFalse(first.contains(105, 10, 105));
+        assertSame(second, DungeonFeatureGuard.index(two));
     }
 
     /**
@@ -98,7 +114,7 @@ class DungeonFeatureGuardTest {
                     plan.encounters(), plan.regions(), plan.hearths(), plan.protect(), plan.catchVolumes(), plan.marks());
             boxes.addAll(GuardVolumes.of(moved));
         }
-        GuardIndex guard = new GuardIndex(7L, GuardVolumes.grown(boxes, GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y));
+        List<BoundingBox> volumes = List.copyOf(boxes);
         int n = 1 << 20;
         BlockPos[] world = new BlockPos[n];
         BlockPos[] near = new BlockPos[n];
@@ -107,24 +123,25 @@ class DungeonFeatureGuardTest {
             world[i] = new BlockPos(random.nextInt(-9000, 9000), random.nextInt(-64, 200), random.nextInt(-9000, 9000));
             near[i] = new BlockPos(1500 + random.nextInt(-90, 90), random.nextInt(0, 90), random.nextInt(-90, 90));
         }
-        double far = nanosPerCall(guard, world);
-        double close = nanosPerCall(guard, near);
+        double far = nanosPerCall(volumes, world);
+        double close = nanosPerCall(volumes, near);
         System.out.printf("D3 guard: %.1f ns per feature across the world, %.1f ns round a dungeon (%d boxes)%n",
                 far, close, boxes.size());
         assertTrue(far < 1000 && close < 1000, far + " " + close);
     }
 
-    private static double nanosPerCall(GuardIndex guard, BlockPos[] at) {
+    /** As the mixin asks: the index of the volumes (compared by identity), then the feature. */
+    private static double nanosPerCall(List<BoundingBox> volumes, BlockPos[] at) {
         int hits = 0;
         for (int round = 0; round < 5; round++) {
             for (BlockPos pos : at) {
-                hits += DungeonFeatureGuard.blocks(guard, LAKE, pos) ? 1 : 0;
+                hits += DungeonFeatureGuard.blocks(DungeonFeatureGuard.index(volumes), LAKE, pos) ? 1 : 0;
             }
         }
         long start = System.nanoTime();
         for (int round = 0; round < 10; round++) {
             for (BlockPos pos : at) {
-                hits += DungeonFeatureGuard.blocks(guard, LAKE, pos) ? 1 : 0;
+                hits += DungeonFeatureGuard.blocks(DungeonFeatureGuard.index(volumes), LAKE, pos) ? 1 : 0;
             }
         }
         double nanos = (System.nanoTime() - start) / (10.0 * at.length);

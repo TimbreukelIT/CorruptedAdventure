@@ -14,7 +14,6 @@ import java.util.List;
  * share it.
  */
 final class GuardIndex {
-    final long seed;
     private final int minX;
     private final int minY;
     private final int minZ;
@@ -24,8 +23,7 @@ final class GuardIndex {
     /** Per chunk column: minX, minY, minZ, maxX, maxY, maxZ of every box that touches it. */
     private final Long2ObjectOpenHashMap<int[]> columns = new Long2ObjectOpenHashMap<>();
 
-    GuardIndex(long seed, List<BoundingBox> boxes) {
-        this.seed = seed;
+    GuardIndex(List<BoundingBox> boxes) {
         int x0 = Integer.MAX_VALUE;
         int y0 = Integer.MAX_VALUE;
         int z0 = Integer.MAX_VALUE;

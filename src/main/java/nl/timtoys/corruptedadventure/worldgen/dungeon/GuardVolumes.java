@@ -12,10 +12,15 @@ import java.util.List;
  * would write into it after the dungeon was built (lakes, springs, geodes, dripstone, monster rooms, fossils). Pure.
  */
 public final class GuardVolumes {
-    /** The rock shell round underground air (ShellPass, D1): 2 blocks, 3 round air below local y {@link #DEEP_BELOW}. */
+    /**
+     * The rock shell round what the elements build (ShellPass, D1): 2 blocks, 3 for shell below local y
+     * {@link #DEEP_BELOW}.
+     */
     public static final int SHELL = 2;
     public static final int SHELL_DEEP = 3;
     public static final int DEEP_BELOW = -9;
+    /** Round an element: the deepest shell and the block its connections may set beyond it (as D1's guardVolumes). */
+    public static final int ROUND = SHELL_DEEP + 1;
     /** How far a feature reaches from its origin: at most 3 x 3 chunks wide, and less high. */
     public static final int MARGIN = 16;
     public static final int MARGIN_Y = 8;
@@ -24,7 +29,7 @@ public final class GuardVolumes {
     }
 
     /**
-     * One world box per underground element: its shape and everything its module builds, plus the deepest shell all
+     * One world box per underground element: its shape and everything its module builds, plus {@link #ROUND} all
      * round. Surface elements meet the land by design and are left out.
      */
     public static List<BoundingBox> of(DungeonPlan plan) {
@@ -37,7 +42,7 @@ public final class GuardVolumes {
             if (element.module() != null) {
                 local = union(local, element.module().bounds());
             }
-            out.add(plan.site().world(local.inflatedBy(SHELL_DEEP)));
+            out.add(plan.site().world(local.inflatedBy(ROUND)));
         }
         return out;
     }

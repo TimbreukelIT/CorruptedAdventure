@@ -35,7 +35,7 @@ fi
 CA_WT="${CA_WT:-$CA_ROOT}"
 CA_OUT="$CA_ROOT/build/test"            # logs, state and scan output of this checkout (on P:, never C:)
 CA_PIDS="$CA_ROOT/build/$CA_STREAM.pids"
-CA_SEED=20260930
+CA_SEED="${CA_SEED:-20260930}"         # world seed of server.sh start (dungeon-scan.sh sets one per world)
 CA_USER_LOCK="$CA_LOCK_DIR/ca-user-test.lock"
 CA_MACHINE_LOCK="$CA_LOCK_DIR/ca-test.lock"
 CA_SLOTS="${CA_SLOTS:-5}"                # JVM slots on the machine (2026-10-25: 3 -> 5; ~12 GB RAM and CPU were idle)

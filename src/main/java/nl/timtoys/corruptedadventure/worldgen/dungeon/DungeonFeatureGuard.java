@@ -6,11 +6,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlans;
 import nl.timtoys.corruptedadventure.temple.TempleTreeClearance;
 import nl.timtoys.corruptedadventure.worldgen.chunk.RingChunkGenerator;
+
+import java.util.List;
 
 /**
  * No worldgen feature starts in or near a dungeon's underground: the dungeon is built in its own chunk after that chunk's
@@ -20,14 +21,13 @@ import nl.timtoys.corruptedadventure.worldgen.chunk.RingChunkGenerator;
  * ({@link GuardIndex}). Trees are left to {@link TempleTreeClearance}.
  */
 public final class DungeonFeatureGuard {
-    /** The guard of the running world; rebuilt for another seed, dropped when the server stops. */
-    private static volatile GuardIndex index;
-
-    private DungeonFeatureGuard() {
+    /** The index of the volumes it was built from; a new list (another seed, one more dungeon planned) builds anew. */
+    private record Built(List<BoundingBox> volumes, GuardIndex index) {
     }
 
-    public static void register(IEventBus gameBus) {
-        gameBus.addListener((ServerStoppedEvent event) -> index = null);
+    private static volatile Built built;
+
+    private DungeonFeatureGuard() {
     }
 
     public static boolean blocks(ConfiguredFeature<?, ?> feature, WorldGenLevel level, ChunkGenerator generator, BlockPos origin) {
@@ -35,7 +35,7 @@ public final class DungeonFeatureGuard {
                 || ring.dimension() != Level.OVERWORLD) {
             return false;
         }
-        return blocks(index(level.getSeed()), feature, origin);
+        return blocks(index(DungeonPlans.guardVolumes(level.getSeed())), feature, origin);
     }
 
     static boolean blocks(GuardIndex guard, ConfiguredFeature<?, ?> feature, BlockPos origin) {
@@ -44,16 +44,16 @@ public final class DungeonFeatureGuard {
     }
 
     /**
-     * The guard of this seed. Without a lock: two threads that build it at once build the same one, and
-     * {@link DungeonPlans#guardVolumes} is thread-safe.
+     * The index of these volumes. {@link DungeonPlans#guardVolumes} hands out the same list until a dungeon is planned
+     * or the seed changes, so comparing the list is enough. Without a lock: two threads that build at once build the
+     * same index.
      */
-    static GuardIndex index(long seed) {
-        GuardIndex known = index;
-        if (known == null || known.seed != seed) {
-            known = new GuardIndex(seed, GuardVolumes.grown(DungeonPlans.guardVolumes(seed),
-                    GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y));
-            index = known;
+    static GuardIndex index(List<BoundingBox> volumes) {
+        Built known = built;
+        if (known == null || known.volumes != volumes) {
+            known = new Built(volumes, new GuardIndex(GuardVolumes.grown(volumes, GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y)));
+            built = known;
         }
-        return known;
+        return known.index;
     }
 }

@@ -19,7 +19,7 @@ class GuardVolumesTest {
     private static final Direction[] FACINGS = {Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.EAST};
 
     @Test
-    void theBoxesHoldEveryUndergroundBlockItsModuleAndItsDeepestShell() {
+    void theBoxesHoldEveryUndergroundBlockItsModuleAndItsShell() {
         for (Direction facing : FACINGS) {
             DungeonPlan plan = SamplePlans.plan(facing);
             List<BoundingBox> boxes = GuardVolumes.of(plan);
@@ -62,13 +62,12 @@ class GuardVolumesTest {
 
     @Test
     void theMarginReachesSixteenSidewaysAndEightUpAndDownButNoFurther() {
-        int out = 64 + GuardVolumes.SHELL_DEEP + GuardVolumes.MARGIN;
-        int low = -30 - GuardVolumes.SHELL_DEEP - GuardVolumes.MARGIN_Y;
-        int high = -26 + GuardVolumes.SHELL_DEEP + GuardVolumes.MARGIN_Y;
+        int out = 64 + GuardVolumes.ROUND + GuardVolumes.MARGIN;
+        int low = -30 - GuardVolumes.ROUND - GuardVolumes.MARGIN_Y;
+        int high = -26 + GuardVolumes.ROUND + GuardVolumes.MARGIN_Y;
         for (Direction facing : FACINGS) {
             DungeonPlan plan = SamplePlans.plan(facing);
-            GuardIndex guard = new GuardIndex(1L,
-                    GuardVolumes.grown(GuardVolumes.of(plan), GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y));
+            GuardIndex guard = new GuardIndex(GuardVolumes.grown(GuardVolumes.of(plan), GuardVolumes.MARGIN, GuardVolumes.MARGIN_Y));
             assertTrue(contains(guard, plan.site().world(out, -28, 62)), facing.toString());
             assertFalse(contains(guard, plan.site().world(out + 1, -28, 62)), facing.toString());
             assertTrue(contains(guard, plan.site().world(62, -28, out)), facing.toString());
