@@ -99,3 +99,8 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
 - 18:48 compileJava + 60 unit tests (`entity.warden.*`, `*Config*`, `ClientIsolationTest`) groen. GameTests 151: alle 9
   `motion_base_*` en alle bestaande wachtertests groen. Alleen de bekende flaky `nexttobigwateritrisesoutofit` (De
   Verloren Hoeder, WINT.md) is rood.
+- 18:50–18:57 visuele check: dedicated server `mbs` (vers, seed 20260930) + client 1, Zonnewachter gewekt, F3+B,
+  `/tick freeze` + `/tick step` 6/20/8. Zes shots in `build/test/shots/mbs-report/`: statue, ontwaakt, lopend en
+  windup. Het lijf staat steeds gelijk met de kijkrichting, model en hitbox draaien samen, de windup is zichtbaar. Geen
+  excepties in de server- en clientlog.
+- 18:58 `/code-review low 00ed9707..f4/motion-base`: geen bevindingen.
