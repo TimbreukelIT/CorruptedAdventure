@@ -169,7 +169,9 @@
         const json = animationJson();
         fs.mkdirSync(PathModule.dirname(out), {recursive: true});
         fs.writeFileSync(out, compileJSON(json) + '\n');
-        Animation.all.forEach(animation => { animation.saved = true; });
+        if (out === p.animation) {
+            Animation.all.forEach(animation => { animation.saved = true; });   // a copy elsewhere is no save
+        }
         return {written: out, clips: Object.keys(json.animations || {}).length};
     }
 

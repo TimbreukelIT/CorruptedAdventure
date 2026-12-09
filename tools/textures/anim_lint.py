@@ -92,6 +92,8 @@ def channel_keys(channel):
         return [(0.0, vector3(channel['vector']), channel.get('easing'), channel.get('easingArgs'))]
     keys = []
     for key, value in channel.items():
+        if not is_time(key):
+            continue                    # reported by lint_channel; GeckoLib itself refuses the file
         time = timestamp(key)
         if isinstance(value, dict) and 'vector' not in value:
             if 'pre' in value:
@@ -313,11 +315,11 @@ def read_specs(root=WARDEN_JAVA):
             except (ValueError, SyntaxError, IndexError) as error:
                 unreadable.append('%s (clip: %s)' % (where, error))
                 continue
+            warden_specs = specs.setdefault(stem, {})
             try:
-                specs.setdefault(stem, {})[clip] = (int(constants.value(args[1])),
-                                                    int(constants.value(args[active_index])), where)
+                warden_specs[clip] = (int(constants.value(args[1])), int(constants.value(args[active_index])), where)
             except (ValueError, SyntaxError, IndexError) as error:
-                specs[stem][clip] = None
+                warden_specs[clip] = None
                 unreadable.append('%s (%s; "%s" is checked as an attack, without ticks)' % (where, error, clip))
     return specs, unreadable
 
