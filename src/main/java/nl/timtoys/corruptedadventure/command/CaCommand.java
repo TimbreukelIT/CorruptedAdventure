@@ -3,6 +3,7 @@ package nl.timtoys.corruptedadventure.command;
 import net.minecraft.commands.Commands;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import nl.timtoys.corruptedadventure.command.dungeon.DungeonCommand;
 import nl.timtoys.corruptedadventure.command.studio.StudioCommand;
 import nl.timtoys.corruptedadventure.command.terrainmap.TerrainMapCommand;
 import nl.timtoys.corruptedadventure.command.terrainmap.TerrainMapJob;
@@ -36,6 +37,8 @@ public final class CaCommand {
                 .then(CastlesCommand.build())
                 .then(StudioCommand.build())
                 .then(NightmareCommand.build())
-                .then(WardenCommand.build()));
+                .then(WardenCommand.build())
+                // dungeons
+                .then(DungeonCommand.build()));
     }
 }

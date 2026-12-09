@@ -2,6 +2,9 @@ package nl.timtoys.corruptedadventure.temple;
 
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.dungeon.plan.Port;
+
+import java.util.Map;
 
 /**
  * What one seal warden stream delivers for its temple: where it stands, its shape in local coordinates and the
@@ -44,5 +47,13 @@ public interface TempleDesign {
     /** Whether a local position is inside the arena (who fights, who is thrown out). Default: the arena box. */
     default boolean inArena(Vec3 local) {
         return layout().arenaContains(local);
+    }
+
+    /**
+     * The openings where a dungeon joins this temple, by name ({@code "entry"}, {@code "arena"}, {@code "exit"}), in
+     * local coordinates. Default none: a temple without a dungeon does not change.
+     */
+    default Map<String, Port> ports() {
+        return Map.of();
     }
 }

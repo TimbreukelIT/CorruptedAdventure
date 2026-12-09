@@ -58,6 +58,7 @@ import nl.timtoys.corruptedadventure.registry.ModCreativeTabs;
 import nl.timtoys.corruptedadventure.registry.ModDataComponents;
 import nl.timtoys.corruptedadventure.registry.ModDataMaps;
 import nl.timtoys.corruptedadventure.registry.ModDensityFunctionTypes;
+import nl.timtoys.corruptedadventure.registry.ModDungeons;
 import nl.timtoys.corruptedadventure.registry.ModEntityTypes;
 import nl.timtoys.corruptedadventure.registry.ModCarverTypes;
 import nl.timtoys.corruptedadventure.registry.ModFeatures;
@@ -191,6 +192,8 @@ public final class CorruptedAdventure {
         ModUnboundWarden.register(modEventBus);
         // Seal warden of ring 1 to 2 (W1): entity, config-driven fight and the Veil Cloister.
         ModVeilWarden.register(modEventBus);
+        // dungeons: the seal dungeon engine (docs/plans/dungeons/D-overzicht.md); one line per stream.
+        ModDungeons.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {
