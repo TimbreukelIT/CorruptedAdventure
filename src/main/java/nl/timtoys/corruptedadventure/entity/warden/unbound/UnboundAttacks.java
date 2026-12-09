@@ -359,8 +359,8 @@ final class UnboundAttacks {
 
     /** The whole sweep's path on the floor of his reach (the tell). */
     private void showSweep(ServerLevel level, ParticleOptions particle) {
-        for (int i = 0; i < UnboundWardenMotion.SWEEP_ARCS.size(); i++) {
-            showArc(level, arc(i), particle);
+        for (SwordArc arc : arcs()) {
+            showArc(level, arc, particle);
         }
     }
 
