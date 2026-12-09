@@ -664,3 +664,5 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
 - [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
 - [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)
+- [infra] `anim_lint.py`: voet-op-de-grond-check in stance-vensters (oude MB-T-lijst) vraagt geometrie + pose-evaluatie; nu alleen visueel via `WardenBB.screenshot` met `clip`/`time`. (bron: MB-T)
+- [mobs] `WardenInstruction.parseAll` robuust maken voor een timeline-waarde die een JSON-lijst was (GeckoLib geeft `"[a;, b;]"`); de lint weigert lijsten al, dit is een vangnet. (bron: MB-T)
