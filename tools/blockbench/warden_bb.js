@@ -243,6 +243,7 @@
      * (seconds) for a pose. Returns a Promise.
      */
     function screenshot(path, options = {}) {
+        if (!Project) { throw new Error('no project open'); }
         // Blockbench builds a new scene on its next frames: render after them, on the tab that was active at the call,
         // or the shot holds just the grid.
         return settle(Project).then(() => renderShot(path, options));
