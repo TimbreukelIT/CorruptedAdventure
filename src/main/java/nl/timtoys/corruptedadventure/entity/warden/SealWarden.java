@@ -548,6 +548,8 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         yBodyRot = getYRot();
         float relative = Mth.clamp(Mth.wrapDegrees(yHeadRot - yBodyRot), -getMaxHeadYRot(), getMaxHeadYRot());
         yHeadRot = yBodyRot + relative;
+        // After the look control, so a lock started from a goal holds the head in its own tick too.
+        attacks.holdHead();
         return animStep;
     }
 
