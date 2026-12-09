@@ -23,6 +23,8 @@ import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunAttack;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWarden;
+import nl.timtoys.corruptedadventure.entity.warden.veil.TheVeilWarden;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAttack;
 import nl.timtoys.corruptedadventure.ring.RingWorld;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
@@ -31,11 +33,12 @@ import nl.timtoys.corruptedadventure.temple.WardenSites;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * {@code /ca warden ...} for tests: {@code locate}, {@code tp <warden>}, {@code wake <warden>}, {@code reset <warden>},
  * {@code strike <warden> <attack>} (one attack of the awake warden at you, for the motion checks with {@code /tick step};
- * the Sun Warden's for now),
+ * the Sun and Veil Wardens' for now),
  * {@code seal <players> <warden> <broken>}, {@code build <warden>} (places the temple where you stand, its front facing
  * you, and moves the arena there) and {@code forget <warden>} (back to the natural site). Works on the arenas of the
  * dimension of the source. Texts are {@code commands.corruptedadventure.warden.*}.
@@ -57,8 +60,7 @@ final class WardenCommand {
                 .then(Commands.literal("wake").then(warden().executes(WardenCommand::wake)))
                 .then(Commands.literal("reset").then(warden().executes(WardenCommand::reset)))
                 .then(Commands.literal("strike").then(warden().then(Commands.argument("attack", StringArgumentType.word())
-                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(Arrays.stream(SunAttack.values())
-                                .map(attack -> attack.name().toLowerCase(Locale.ROOT)), builder))
+                        .suggests((context, builder) -> SharedSuggestionProvider.suggest(attackNames(context), builder))
                         .executes(WardenCommand::strike))))
                 .then(Commands.literal("build").then(warden().executes(WardenCommand::buildTemple)))
                 .then(Commands.literal("forget").then(warden().executes(WardenCommand::forget)))
@@ -123,6 +125,20 @@ final class WardenCommand {
         return woke ? 1 : 0;
     }
 
+    /** The attacks {@code strike} knows for the warden typed so far, lower case. */
+    private static Stream<String> attackNames(CommandContext<CommandSourceStack> context) {
+        String warden = StringArgumentType.getString(context, "warden");
+        Stream<? extends Enum<?>> attacks = Stream.empty();
+        if (warden.equals(WardenKind.SUN.getSerializedName())) {
+            attacks = Arrays.stream(SunAttack.values());
+        }
+        // The Veil Warden (motion M1).
+        if (warden.equals(WardenKind.VEIL.getSerializedName())) {
+            attacks = Arrays.stream(VeilAttack.values());
+        }
+        return attacks.map(attack -> attack.name().toLowerCase(Locale.ROOT));
+    }
+
     /** Starts one attack of the awake warden at the player who runs it; nothing when it is asleep, stunned or busy. */
     private static int strike(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         WardenArena arena = arena(context);
@@ -132,9 +148,16 @@ final class WardenCommand {
                 .findFirst().orElse(null);
         boolean struck = attack != null && arena.warden(context.getSource().getLevel()) instanceof SunWarden sun
                 && sun.mayStrike() && sun.strike(attack, player);
-        context.getSource().sendSuccess(() -> Component.translatable(KEY + (struck ? "struck" : "cannot_strike"),
+        // The Veil Warden (motion M1).
+        if (!struck && arena.warden(context.getSource().getLevel()) instanceof TheVeilWarden veil) {
+            VeilAttack blow = Arrays.stream(VeilAttack.values()).filter(each -> each.name().equalsIgnoreCase(name))
+                    .findFirst().orElse(null);
+            struck = blow != null && veil.mayStrike() && veil.strike(blow, player);
+        }
+        boolean done = struck;
+        context.getSource().sendSuccess(() -> Component.translatable(KEY + (done ? "struck" : "cannot_strike"),
                 arena.kind().title(), name), true);
-        return struck ? 1 : 0;
+        return done ? 1 : 0;
     }
 
     private static int reset(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {

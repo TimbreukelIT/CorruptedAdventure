@@ -6,6 +6,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -19,6 +20,9 @@ import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 import nl.timtoys.corruptedadventure.entity.warden.veil.TheVeilWarden;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAttack;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilBlade;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilWardenMotion;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
@@ -32,6 +36,8 @@ import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout;
 @PrefixGameTestTemplate(false)
 public final class VeilWardenGameTests {
     private static final int HEIGHT = 80;
+    /** Height between the cloisters of the motion tests. */
+    private static final int STOREY = 40;
 
     private VeilWardenGameTests() {
     }
@@ -112,6 +118,192 @@ public final class VeilWardenGameTests {
                     force(level, site, false);
                 })
                 .thenSucceed();
+    }
+
+    // ------------------------------------------------------------------------------------------------ motion (M1)
+
+    /** The sweep hits where the sword passes, tick by tick: its sword side first, the far side last, not under it. */
+    @GameTest(template = "gametest/empty", batch = "motion_veil", timeoutTicks = 3000)
+    public static void theSweepHitsWhereTheSwordPasses(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil", 1);
+        ServerPlayer under = setup.player();
+        ServerPlayer swordSide = setup.player();
+        ServerPlayer farSide = setup.player();
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        VeilBlade first = VeilWardenMotion.SWEEP_BLADE.getFirst();
+        VeilBlade last = VeilWardenMotion.SWEEP_BLADE.getLast();
+        float full = under.getMaxHealth();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> {
+                    setup.standClear(warden[0]);
+                    setup.around(warden[0], under, 0.0F, 2.5);
+                    setup.around(warden[0], swordSide, middle(first), first.tipDist() - 1.5);
+                    setup.around(warden[0], farSide, middle(last), last.tipDist() - 1.5);
+                    helper.assertTrue(warden[0].strike(VeilAttack.SWEEP, under), "the sweep starts");
+                })
+                .thenExecuteFor(VeilWardenMotion.SWEEP.recoveryEnd() + VeilWardenMotion.SWEEP.blendIn() + 2, () -> {
+                    int t = warden[0].attackRunner().ticks() - VeilWardenMotion.SWEEP.blendIn();
+                    int blow = VeilWardenMotion.SWEEP.activeStart();
+                    if (warden[0].attackRunner().isRunning() && t < blow) {
+                        helper.assertTrue(swordSide.getHealth() == full && farSide.getHealth() == full, "no hit before " + blow);
+                    } else if (t == blow) {
+                        helper.assertTrue(swordSide.getHealth() < full, "its sword side is hit on " + blow);
+                        helper.assertTrue(farSide.getHealth() == full, "the far side not yet on " + blow);
+                    }
+                })
+                .thenExecute(() -> {
+                    helper.assertTrue(farSide.getHealth() < full, "the far side is hit by the end");
+                    helper.assertTrue(under.getHealth() == full, "under the hand nobody is hit");
+                    setup.done(warden[0], under, swordSide, farSide);
+                })
+                .thenSucceed();
+    }
+
+    /** In phase 2 the strike out of the mist hands over to the sweep on its handover tick, without a pause. */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_string", timeoutTicks = 3000)
+    public static void inPhaseTwoTheStrikeHandsOverToTheSweep(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_string", 2);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        long[] started = {-1L};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> warden[0].setHealth(warden[0].getMaxHealth() * 0.5F))
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].phase() == 2 && warden[0].mayStrike(), "phase 2"))
+                .thenExecute(() -> {
+                    setup.standClear(warden[0]);
+                    setup.around(warden[0], player, 0.0F, 4.0);
+                    warden[0].setTarget(player);
+                    helper.assertTrue(warden[0].strike(VeilAttack.STRIKE, player), "the strike starts");
+                    started[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        warden[0].attackRunner().current() == VeilWardenMotion.SWEEP, "the sweep follows"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(helper.getTick() - started[0], (long) VeilWardenMotion.STRIKE_HANDOVER,
+                            "ticks to the sweep");
+                    helper.assertValueEqual(warden[0].attackRunner().ticks(), 0, "the sweep's first tick");
+                })
+                .thenWaitUntil(() -> helper.assertFalse(warden[0].attackRunner().isRunning(), "the string ends"))
+                .thenExecute(() -> setup.done(warden[0], player))
+                .thenSucceed();
+    }
+
+    /** In phase 3 the rage sweep hands over to the slam, which stays out of the fallen strip. */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_rage", timeoutTicks = 4000)
+    public static void inPhaseThreeTheRageSweepHandsOverToTheSlam(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_rage", 3);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        long[] started = {-1L};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> warden[0].setHealth(warden[0].getMaxHealth() * 0.25F))
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].phase() == 3 && warden[0].mayStrike(), "phase 3"))
+                .thenExecute(() -> {
+                    // On the strip's edge, its prey down in the pit across it: its steps must stop at the edge.
+                    Vec3 edge = setup.site.world(new Vec3(-5.2, 0.0, 0.0));
+                    warden[0].teleportTo(edge.x, edge.y, edge.z);
+                    Vec3 pit = setup.site.world(new Vec3(-0.2, 0.0, 3.0));
+                    player.teleportTo(pit.x, pit.y, pit.z);
+                    warden[0].setTarget(player);
+                })
+                .thenExecuteFor(30, () -> warden[0].turnToward(player.getX(), player.getZ(), 20.0F))
+                .thenExecute(() -> {
+                    helper.assertTrue(warden[0].strike(VeilAttack.SWEEP_RAGE, player), "the rage sweep starts");
+                    started[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        warden[0].attackRunner().current() == VeilWardenMotion.SLAM, "the slam follows"))
+                .thenExecute(() -> helper.assertValueEqual(helper.getTick() - started[0],
+                        (long) VeilWardenMotion.RAGE_HANDOVER, "ticks to the slam"))
+                .thenWaitUntil(() -> helper.assertFalse(warden[0].attackRunner().isRunning(), "the string ends"))
+                .thenExecute(() -> {
+                    Vec3 local = setup.site.local(warden[0].position());
+                    helper.assertTrue(Math.abs(local.x) > VeilCloisterLayout.COLLAPSE_HALF_X + 0.5,
+                            "its steps keep it off the strip: " + local);
+                    setup.done(warden[0], player);
+                })
+                .thenSucceed();
+    }
+
+    private static float middle(VeilBlade blade) {
+        return (blade.fromDeg() + blade.toDeg()) / 2.0F;
+    }
+
+    /** The real cloister, high over the test area, with its own arena and a ticking court. */
+    private record Setup(GameTestHelper helper, ServerLevel level, WardenSite site, WardenArena arena) {
+        /**
+         * {@code storey}: the cloisters are wider than the grid the batches stand on, so each test builds its own higher
+         * up; a fight left over from a failed test elsewhere then cannot throw its players out.
+         */
+        static Setup create(GameTestHelper helper, String name, int storey) {
+            ServerLevel level = helper.getLevel();
+            TempleDesign temple = WardenKind.VEIL.temple();
+            WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT + storey * STOREY, 1)),
+                    Direction.SOUTH);
+            temple.build(new TempleCanvas(level, site, temple.layout(), site.world(temple.layout().protect().get(0)),
+                    level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
+            WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.VEIL, site);
+            force(level, site, true);
+            return new Setup(helper, level, site, arena);
+        }
+
+        TheVeilWarden wake() {
+            helper.assertTrue(arena.wake(level, false), "wakes");
+            TheVeilWarden warden = (TheVeilWarden) arena.warden(level);
+            warden.setNoAi(true);
+            return warden;
+        }
+
+        void awake(TheVeilWarden warden) {
+            helper.assertTrue(warden.state() == WardenState.ACTIVE, "not awake: " + warden.state());
+        }
+
+        /** Off the plinth, beside the middle strip, where its floor is the court's. */
+        void standClear(TheVeilWarden warden) {
+            Vec3 at = site.world(new Vec3(-9.0, 0.0, 0.0));
+            warden.teleportTo(at.x, at.y, at.z);
+        }
+
+        ServerPlayer player() {
+            ServerPlayer player = GameTestPlayers.survival(helper);
+            Vec3 at = site.world(new Vec3(-9.0, 0.0, 8.0));
+            player.teleportTo(at.x, at.y, at.z);
+            // A mock player is never ticked by a connection, so its spawn protection would never run out.
+            for (int i = 0; i <= 60; i++) {
+                player.tick();
+            }
+            player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
+            player.setHealth(400.0F);
+            return player;
+        }
+
+        /** Puts {@code player} {@code distance} out at {@code angle} degrees from its facing (positive: its left). */
+        void around(TheVeilWarden warden, ServerPlayer player, float angle, double distance) {
+            float yaw = (warden.getYRot() - angle) * Mth.DEG_TO_RAD;
+            player.teleportTo(warden.getX() - Mth.sin(yaw) * distance, warden.getY(),
+                    warden.getZ() + Mth.cos(yaw) * distance);
+        }
+
+        void done(TheVeilWarden warden, ServerPlayer... players) {
+            arena.reset(level);
+            WardenArenas.of(level).remove(level, arena.id());
+            warden.discard();
+            for (ServerPlayer player : players) {
+                GameTestPlayers.remove(helper, player);
+            }
+            force(level, site, false);
+        }
     }
 
     private static boolean ticking(ServerLevel level, WardenSite site) {

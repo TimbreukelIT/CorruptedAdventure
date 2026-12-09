@@ -9,20 +9,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VeilStrikesTest {
-    private static final Vec3 SOUTH = new Vec3(0.0, 0.0, 1.0);
-
     @Test
-    void sweepHitsInFrontButNotBehind() {
-        assertTrue(VeilStrikes.inArc(Vec3.ZERO, SOUTH, new Vec3(5.0, 0.0, 1.0), 7.5, 105.0));
-        assertFalse(VeilStrikes.inArc(Vec3.ZERO, SOUTH, new Vec3(0.0, 0.0, -5.0), 7.5, 105.0));
-        assertFalse(VeilStrikes.inArc(Vec3.ZERO, SOUTH, new Vec3(0.0, 0.0, 9.0), 7.5, 105.0));
-    }
-
-    @Test
-    void thrustIsANarrowLane() {
-        assertTrue(VeilStrikes.inLane(Vec3.ZERO, SOUTH, new Vec3(1.0, 0.0, 9.0), 10.0, 1.7));
-        assertFalse(VeilStrikes.inLane(Vec3.ZERO, SOUTH, new Vec3(3.0, 0.0, 5.0), 10.0, 1.7));
-        assertFalse(VeilStrikes.inLane(Vec3.ZERO, SOUTH, new Vec3(0.0, 0.0, -2.0), 10.0, 1.7));
+    void nearIsFlat() {
+        assertTrue(VeilStrikes.near(Vec3.ZERO, new Vec3(3.0, 9.0, 4.0), 5.0));
+        assertFalse(VeilStrikes.near(Vec3.ZERO, new Vec3(3.0, 0.0, 4.1), 5.0));
     }
 
     @Test
