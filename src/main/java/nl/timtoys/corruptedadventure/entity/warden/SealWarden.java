@@ -8,6 +8,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +31,11 @@ import nl.timtoys.corruptedadventure.config.WardenConfig;
 import nl.timtoys.corruptedadventure.entity.UncappedHealth;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.entity.warden.motion.CancelReason;
+import nl.timtoys.corruptedadventure.entity.warden.motion.TurnRates;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenAttackRunner;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenTurn;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
@@ -71,6 +77,9 @@ public abstract class SealWarden extends Monster implements GeoEntity {
 
     private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
     private final Set<ServerPlayer> watchers = new HashSet<>();
+    private final WardenAttackRunner attacks = new WardenAttackRunner(this);
+    private final WardenTurn turn = new WardenTurn();
+    private int lastTurnTick = Integer.MIN_VALUE;
     @Nullable
     private String arenaId;
     private int stateTicks;
@@ -150,10 +159,12 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         }
         stunTicks = Math.max(stunTicks, ticks);
         entityData.set(DATA_STUNNED, true);
-        breakOffAttacks();
+        breakOffAttacks(CancelReason.STUN);
     }
 
-    private void breakOffAttacks() {
+    /** Stops the running attack (its follow clip plays at once, see {@link #interruptClip}) and every running goal. */
+    private void breakOffAttacks(CancelReason reason) {
+        attacks.cancel(reason, interruptClip(reason));
         getNavigation().stop();
         for (WrappedGoal goal : goalSelector.getAvailableGoals()) {
             if (goal.isRunning()) {
@@ -163,10 +174,11 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         updateControlFlags();
     }
 
+    /** Public so the attack runner can refresh the flags at an attack's start and end (vanilla does it every 5 ticks). */
     @Override
-    protected void updateControlFlags() {
+    public void updateControlFlags() {
         super.updateControlFlags();
-        if (state() != WardenState.ACTIVE || isStunned() || transitionTicks > 0) {
+        if (state() != WardenState.ACTIVE || isStunned() || transitionTicks > 0 || attacks.isRunning()) {
             goalSelector.disableControlFlag(Goal.Flag.MOVE);
             goalSelector.disableControlFlag(Goal.Flag.LOOK);
             goalSelector.disableControlFlag(Goal.Flag.JUMP);
@@ -209,7 +221,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         if (level().isClientSide()) {
             return;
         }
-        breakOffAttacks();
+        breakOffAttacks(CancelReason.SLEEP);
         setTarget(null);
         setState(WardenState.SLEEPING);
         entityData.set(DATA_PHASE, 1);
@@ -285,6 +297,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         if (arena != null && !arena.isInArena(position())) {
             leftArena(arena);
         }
+        attacks.tick();
         fightTick((ServerLevel) level(), arena);
     }
 
@@ -295,7 +308,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         if (transitionTicks == 0 && phase <= shares.size() && getHealth() <= shares.get(phase - 1) * getMaxHealth()) {
             int next = phase + 1;
             entityData.set(DATA_PHASE, next);
-            breakOffAttacks();
+            breakOffAttacks(CancelReason.PHASE);
             transitionTicks = Math.max(0, phaseTransitionTicks(next));
             updateControlFlags();
             onPhaseStart(next);
@@ -381,6 +394,7 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         super.die(source);
         if (!wasDead && dead && !level().isClientSide()) {
             entityData.set(DATA_STUNNED, false);
+            attacks.cancel(CancelReason.DEATH, interruptClip(CancelReason.DEATH));
             WardenArena arena = arena();
             if (arena != null) {
                 arena.victory((ServerLevel) level(), this);
@@ -457,6 +471,69 @@ public abstract class SealWarden extends Monster implements GeoEntity {
     /** Server: it got outside its arena while fighting; default back to the statue's place. */
     protected void leftArena(WardenArena arena) {
         arena.returnToStatue(this);
+    }
+
+    /**
+     * The clip that replaces a broken-off attack at once, with its own blend and no stop in front (no pop): a stagger,
+     * a phase clip, {@code death}. Null: the running clip just stops.
+     */
+    @Nullable
+    protected String interruptClip(CancelReason reason) {
+        return null;
+    }
+
+    // ------------------------------------------------------------------------------------------------ motion
+
+    /** Its attacks (server): one at a time, timed on server ticks (MOTION MB-1). */
+    public final WardenAttackRunner attackRunner() {
+        return attacks;
+    }
+
+    /** The controller its attack clips are triggered on: {@code body} once a warden has the MB-8 layout. */
+    public String attackController() {
+        return WardenControllers.BODY;
+    }
+
+    /** How fast it turns now; a warden may change them per phase (MOTION MB-2). */
+    public TurnRates turnRates() {
+        return TurnRates.STANDARD;
+    }
+
+    /**
+     * Turns it toward {@code targetYaw} by at most {@code maxDegPerTick}, speeding up and slowing down by
+     * {@link TurnRates#accel()}; body and yaw stay together. The only way a warden turns (server).
+     */
+    public final void turnToYaw(float targetYaw, float maxDegPerTick) {
+        if (lastTurnTick != tickCount - 1 && lastTurnTick != tickCount) {
+            turn.stop();
+        }
+        lastTurnTick = tickCount;
+        float yaw = turn.step(getYRot(), targetYaw, maxDegPerTick, turnRates().accel());
+        setYRot(yaw);
+        yBodyRot = yaw;
+    }
+
+    /** {@link #turnToYaw} toward a point. */
+    public final void turnToward(double x, double z, float maxDegPerTick) {
+        if (Mth.lengthSquared(x - getX(), z - getZ()) < 1.0E-6) {
+            return;
+        }
+        turnToYaw(yawTo(position(), new Vec3(x, getY(), z)), maxDegPerTick);
+    }
+
+    /** It stops turning; the next turn starts from rest. */
+    public final void stopTurning() {
+        turn.stop();
+    }
+
+    /** Degrees it turned in its last turning tick (signed; for turn clips and tests). */
+    public final float turnSpeed() {
+        return lastTurnTick >= tickCount - 1 ? turn.omega() : 0.0F;
+    }
+
+    /** The yaw that looks from {@code from} to {@code to}. */
+    public static float yawTo(Vec3 from, Vec3 to) {
+        return (float) (Mth.atan2(to.z - from.z, to.x - from.x) * Mth.RAD_TO_DEG) - 90.0F;
     }
 
     // ------------------------------------------------------------------------------------------------ vanilla
