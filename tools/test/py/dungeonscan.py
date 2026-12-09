@@ -6,10 +6,12 @@ to the temple, the guard boxes and the chunks to scan).
 
 Counts, blocks grouped 6-connected (the list shows the lowest block of each group):
   fluid   water, lava, toxic sludge or a waterlogged block inside an underground element (fault)
-  cave    air or fluid outside every element and opening, but within the shell of underground air: along one of the
-          six axes at most `thickness` blocks (`deep_thickness` for a block below local y `deep_below_local_y`, as
-          D1's ShellPass) from a block of air inside an underground element (fault: a cave, lake or spring reaches
-          the dungeon; the shell has a hole)
+  cave    air with something above it, or fluid, outside every element and opening, but within the shell of
+          underground air: along one of the six axes at most `thickness` blocks (`deep_thickness` for a block below
+          local y `deep_shell_below_local_y`, as D1's ShellPass) from a block of air inside an underground element
+          (fault: a cave, lake or spring reaches the dungeon; the shell has a hole)
+  open    air there with nothing above it up to the build limit (info: D1 writes no shell above the natural ground,
+          so the land surface meets a stair mouth)
   lava    lava under the dungeon: within the guard boxes with margin, below the lowest underground element (info)
   missing chunks of the area that were never saved or are not full (fault: the scan did not see them)
 Surface elements meet the land by design: their air is planned, but no shell is asked round it.
@@ -101,9 +103,10 @@ def fill_shape(grid, m, shape):
 
 
 def load(world, grid):
-    """air, fluid and lava masks, and the chunks that are missing or not full."""
+    """air, fluid, lava and sky (nothing but air above, to the build limit) masks, and the chunks that are missing or
+    not full."""
     d = areas.dim("ow")
-    air, fluid, lava = grid.mask(), grid.mask(), grid.mask()
+    air, fluid, lava, sky = grid.mask(), grid.mask(), grid.mask(), grid.mask()
     missing = []
     lo, hi = grid.y0 - d.min_y, grid.y1 - d.min_y + 1
     for cx in range(grid.cx0, grid.cx1 + 1):
@@ -122,8 +125,11 @@ def load(world, grid):
             air[sl] = is_air[block]
             fluid[sl] = is_fluid[block]
             lava[sl] = is_lava[block]
+            filled = ~is_air[ids]
+            top = np.where(filled.any(axis=0), filled.shape[0] - 1 - filled[::-1].argmax(axis=0), -1)
+            sky[sl] = np.arange(lo, hi)[:, None, None] > top[None]
     region.clear_cache()
-    return air, fluid, lava, missing
+    return air, fluid, lava, sky, missing
 
 
 def scan(world, export):
@@ -139,11 +145,11 @@ def scan(world, export):
         grid.fill_box(openings, o["box"])
     for b in export["guard_margin"]:
         grid.fill_box(margin, b)
-    air, fluid, lava, missing = load(world, grid)
+    air, fluid, lava, sky, missing = load(world, grid)
 
     shell = export["shell"]
     origin_y = export["origin"][1]
-    deep_rows = (np.arange(grid.shape[0]) + grid.y0 - origin_y) < shell["deep_below_local_y"]
+    deep_rows = (np.arange(grid.shape[0]) + grid.y0 - origin_y) < shell["deep_shell_below_local_y"]
     planned_air = air & under
     # Within reach of planned air along an axis; the thickness goes by the shell block's own height, as in ShellPass.
     near = {}
@@ -160,7 +166,8 @@ def scan(world, export):
         below[:under_rows[0]] = True
     found = {
         "fluid": fluid & under,
-        "cave": reach & ~inside & ~openings & (air | fluid),
+        "cave": reach & ~inside & ~openings & ((air & ~sky) | fluid),
+        "open": reach & ~inside & ~openings & air & sky,
         "lava": lava & margin & below[:, None, None],
     }
     return grid, found, missing
@@ -171,7 +178,7 @@ def selftest():
     behind an opening, a puddle in the hall and lava under it."""
     global load
     export = {"kind": "selftest", "origin": [0, 70, 0], "facing": "south",
-              "shell": {"thickness": 2, "deep_thickness": 3, "deep_below_local_y": -9},
+              "shell": {"thickness": 2, "deep_thickness": 3, "deep_shell_below_local_y": -6},
               "elements": [{"id": "hall", "surface": False, "shape": {"box": [0, 50, 0, 9, 56, 9]}},
                            {"id": "tunnel", "surface": False, "shape": {"prism": {
                                "start": [20, 60, 3], "along": "west", "length": 6, "width": 3, "height": 2, "rise": -3}}},
@@ -180,7 +187,7 @@ def selftest():
               "guard": [[-3, 47, -3, 12, 59, 12]], "guard_margin": [[-19, 39, -19, 28, 67, 28]],
               "area_chunks": [-2, -2, 1, 1]}
     grid = Grid(export)
-    air, fluid, lava = grid.mask(), grid.mask(), grid.mask()
+    air, fluid, lava, sky = grid.mask(), grid.mask(), grid.mask(), grid.mask()
     hall = grid.mask()
     fill_shape(grid, hall, export["elements"][0]["shape"])
     air |= hall
@@ -191,17 +198,21 @@ def selftest():
     for x, y, z in ((12, 52, 4), (12, 53, 4)):  # 3 from the wall at x 9, below local -9: inside the deep shell
         grid.set(air, x, y, z)
     air |= tunnel
-    grid.set(air, 19, 63, 3)                      # 3 above tunnel air at local -10, but itself at -7: the thin shell
+    grid.set(air, 20, 64, 3)                      # 3 above tunnel air (local -9), itself at -6: the thin shell
+    grid.set(air, 19, 63, 3)                      # 3 above tunnel air at local -10, itself at -7: the deep shell
     grid.set(air, 19, 62, 4)                      # 2 above it: a hole
+    grid.set(air, 15, 60, 2)                      # 2 above the tunnel's low end, open to the sky: the stair mouth
+    sky[60 - grid.y0:, 2 - grid.z0, 15 - grid.x0] = True
     grid.set(air, 14, 52, 6)                      # 5 out: beyond any shell
     grid.set(air, -2, 52, 4)                      # behind the gate: the temple, not a cave
     grid.set(air, 5, 58, 5)                       # the entry's own air
     grid.set(fluid, 3, 50, 3)                     # a puddle in the hall
     grid.set(lava, 5, 40, 5)                      # under the dungeon
-    load = lambda world, g: (air, fluid, lava, [])  # noqa: E731
+    load = lambda world, g: (air, fluid, lava, sky, [])  # noqa: E731
     _, found, _ = scan(None, export)
     got = {k: sorted(grid.world(p) for p in zip(*np.nonzero(m))) for k, m in found.items()}
-    assert got["cave"] == [(12, 52, 4), (12, 53, 4), (19, 62, 4)], got["cave"]
+    assert got["cave"] == [(12, 52, 4), (12, 53, 4), (19, 62, 4), (19, 63, 3)], got["cave"]
+    assert got["open"] == [(15, 60, 2)], got["open"]
     assert got["fluid"] == [(3, 50, 3)], got["fluid"]
     assert got["lava"] == [(5, 40, 5)], got["lava"]
     print("selftest ok")
@@ -236,7 +247,7 @@ def main():
         report[name] = len(points)
         report[name + "_groups"] = len(gs)
         report[name + "_list"] = [grid.world(p) for p in gs[:args.list]]
-        print("  %-5s %6d blocks in %d groups%s" % (name, len(points), len(gs), " (info)" if name == "lava" else ""))
+        print("  %-5s %6d blocks in %d groups%s" % (name, len(points), len(gs), " (info)" if name in ("lava", "open") else ""))
         for x, y, z in report[name + "_list"]:
             print("        %d %d %d" % (x, y, z))
     print("  missing %d chunks%s" % (len(missing), (": " + " ".join("%d,%d" % c for c in missing[:args.list])) if missing else ""))

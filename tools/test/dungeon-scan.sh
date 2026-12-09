@@ -8,13 +8,14 @@
 # takes and frees one slot), `/ca dungeon export <kind>` (the plan's underground in world coordinates:
 # <world>/ca_dungeon_<kind>.json), the chunks of its guard boxes with their margin (gen.py; every tile stays forceloaded
 # --settle S seconds longer, default 10, so water or lava that leaks in reaches the dungeon before the save), save-all,
-# stop, then py/dungeonscan.py (fluid inside, cave contact in the shell, lava under the dungeon).
+# stop, then py/dungeonscan.py (fluid inside, cave contact in the shell; open sky at a stair mouth and lava under the
+# dungeon as information).
 # --dev-sample sets `devSample = "<kind>"` under [dungeons] in run/config/corruptedadventure-common.toml first (D1: the
 # sample blueprint under that temple, for a boundary without a blueprint of its own) and puts the file back at the end.
 # Output: build/test/d3-report/<level>-<seed>.txt (+ .json) and <level>-summary.txt (one line per seed: origin, counts).
 # Exit 1 when any seed has a fault (fluid, cave or missing chunks) or fails to run.
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-[ $# -ge 2 ] || { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+[ $# -ge 2 ] || { sed -n '2,16p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 level="$1"; kind="$2"; shift 2
 seeds="$CA_SEED"; dev=0; settle=10
 while [ $# -gt 0 ]; do
@@ -90,8 +91,8 @@ EOF
     $CA_PY - "$(cygpath -m "$out/$world_level.json")" "$seed" >> "$summary" <<'EOF'
 import json, sys
 r = json.load(open(sys.argv[1], encoding="utf-8"))
-print("seed %s origin %s facing %s: fluid %d cave %d missing %d lava-under %d (info)"
-      % (sys.argv[2], r["origin"], r["facing"], r["fluid"], r["cave"], r["missing"], r["lava"]))
+print("seed %s origin %s facing %s: fluid %d cave %d missing %d | open %d lava-under %d (info)"
+      % (sys.argv[2], r["origin"], r["facing"], r["fluid"], r["cave"], r["missing"], r["open"], r["lava"]))
 EOF
 done
 echo "== summary ($summary)"
