@@ -8,6 +8,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.condition.ConditionMeters;
+import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonCheckpoint;
 import nl.timtoys.corruptedadventure.entity.nightmare.director.NightmareThreat;
 
 /** Data attachments (per player and other holders). */
@@ -35,6 +36,12 @@ public final class ModAttachments {
     public static final DeferredHolder<AttachmentType<?>, AttachmentType<Integer>> BROKEN_SEALS =
             ATTACHMENT_TYPES.register("broken_seals",
                     () -> AttachmentType.builder(() -> 0).serialize(Codec.INT).copyOnDeath().build());
+
+    // dungeons (D4): the seal hearth a player last lit. Kept on death, so dying again in the dungeon brings them back
+    // to it too; the runtime forgets it when they leave or win (Hearths).
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<DungeonCheckpoint>> DUNGEON_CHECKPOINT =
+            ATTACHMENT_TYPES.register("dungeon_checkpoint", () -> AttachmentType.builder(() -> DungeonCheckpoint.NONE)
+                    .serialize(DungeonCheckpoint.CODEC).copyOnDeath().build());
 
     private ModAttachments() {
     }
