@@ -26,8 +26,7 @@ public class WardenBodyController<W extends SealWarden> extends AnimationControl
     private final Map<String, Integer> interruptBlend;
     private int triggerTick = WardenClock.NO_TRIGGER;
     private int triggerBlend;
-    private double phase;
-    private double last = Double.NaN;
+    private final ClipPhase phase = new ClipPhase();
 
     /**
      * @param returnBlend    ticks of the blend back to the predicate's clip after a triggered one
@@ -87,19 +86,15 @@ public class WardenBodyController<W extends SealWarden> extends AnimationControl
                 tickOffset = tick;
             }
             shouldResetTick = false;
-            last = tick;
-            phase = 0.0;
+            double start = 0.0;
             if (getAnimationState() == State.RUNNING && triggeredAnimation != null
                     && currentRawAnimation == triggeredAnimation) {
-                phase = WardenClock.catchUp(animatable.tickCount, triggerTick, triggerBlend);
+                start = WardenClock.catchUp(animatable.tickCount, triggerTick, triggerBlend);
                 triggerTick = WardenClock.NO_TRIGGER;
             }
-            return phase;
+            return phase.restart(tick, start);
         }
-        double dt = Double.isNaN(last) ? 0.0 : Math.max(0.0, tick - last);
-        last = tick;
-        phase += dt * animationSpeedModifier.apply(animatable);
-        return phase;
+        return phase.advance(tick, animationSpeedModifier.apply(animatable));
     }
 
     /** Whether a keyframe event is a leftover of a catch-up jump, which is not played. */
@@ -109,6 +104,6 @@ public class WardenBodyController<W extends SealWarden> extends AnimationControl
 
     /** For a test or a debug overlay: the clip time this controller last returned. */
     public double clipTime() {
-        return phase;
+        return phase.time();
     }
 }
