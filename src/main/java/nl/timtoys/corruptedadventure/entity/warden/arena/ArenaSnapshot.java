@@ -29,11 +29,11 @@ import java.util.Map;
  * it (the warden, flowing water and lava, falling sand, explosions). Saved with the level, so a restart mid-fight loses
  * nothing.
  */
-final class ArenaSnapshot {
+public final class ArenaSnapshot {
     /** No neighbour updates: fluids and sand stay as they are put. */
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     /** Entities with this tag (a warden's blocks in flight, hazards) are removed at the restore. */
-    static final String TEMPORARY_TAG = "corruptedadventure.warden_temp";
+    public static final String TEMPORARY_TAG = "corruptedadventure.warden_temp";
 
     private record Region(BoundingBox box, List<BlockState> palette, int[] states, Map<BlockPos, CompoundTag> blockEntities) {
     }
@@ -49,7 +49,7 @@ final class ArenaSnapshot {
         this.regions = regions;
     }
 
-    static ArenaSnapshot capture(ServerLevel level, List<BoundingBox> boxes) {
+    public static ArenaSnapshot capture(ServerLevel level, List<BoundingBox> boxes) {
         List<Region> regions = new ArrayList<>();
         for (BoundingBox box : boxes) {
             List<BlockState> palette = new ArrayList<>();
@@ -84,7 +84,7 @@ final class ArenaSnapshot {
      * {@code maxChanges * SCANS_PER_CHANGE} positions per call, and removes what the fight left flying. The last boxes (the
      * gates) go first, each box bottom up. True once everything is back; a pedestal comes back empty.
      */
-    boolean restore(ServerLevel level, int maxChanges) {
+    public boolean restore(ServerLevel level, int maxChanges) {
         int changes = 0;
         long scans = (long) maxChanges * SCANS_PER_CHANGE;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -132,7 +132,7 @@ final class ArenaSnapshot {
         return true;
     }
 
-    CompoundTag save() {
+    public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
         ListTag list = new ListTag();
         for (Region region : regions) {
@@ -157,7 +157,7 @@ final class ArenaSnapshot {
         return tag;
     }
 
-    static ArenaSnapshot load(CompoundTag tag, HolderLookup.Provider registries) {
+    public static ArenaSnapshot load(CompoundTag tag, HolderLookup.Provider registries) {
         HolderGetter<Block> blocks = registries.lookupOrThrow(Registries.BLOCK);
         List<Region> regions = new ArrayList<>();
         for (Tag element : tag.getList("regions", Tag.TAG_COMPOUND)) {

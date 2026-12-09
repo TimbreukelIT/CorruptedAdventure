@@ -73,6 +73,8 @@ public final class ServerConfig {
     public static final WeaknessItemsConfig WEAKNESS_ITEMS;
     /** {@code [nightmares.layered]}: the ring 2 Nightmare (phase 4). */
     public static final LayeredConfig LAYERED;
+    // dungeons (D4): {@code [dungeons]}, the runtime of the seal dungeons.
+    public static final DungeonConfig DUNGEONS;
 
     private static final List<ThresholdLevels> ALL_THRESHOLDS;
     /**
@@ -122,6 +124,8 @@ public final class ServerConfig {
         SunWardenConfig.define(builder);
         UNBOUND_WARDEN = new UnboundWardenConfig(builder);
         VEIL_WARDEN = new VeilWardenConfig(builder);
+        // dungeons (D4)
+        DUNGEONS = new DungeonConfig(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

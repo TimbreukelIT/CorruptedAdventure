@@ -21,6 +21,7 @@ import nl.timtoys.corruptedadventure.datagen.lang.AshswornText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
 import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
+import nl.timtoys.corruptedadventure.datagen.lang.DungeonRuntimeText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.SunWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.ConsumableText;
@@ -282,6 +283,8 @@ final class EnglishLanguageProvider extends LanguageProvider implements LangOutp
         WardenText.addEnglish(this);
         SunWardenText.addEnglish(this);
         UnboundWardenText.addEnglish(this);
+        // dungeons (D4)
+        DungeonRuntimeText.addEnglish(this);
 
         // Phase 2 golf 1: one helper per stream.
         Golf1MaterialNames.addEnglish(this);
