@@ -3,6 +3,7 @@ package nl.timtoys.corruptedadventure.entity.warden.motion;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornMotion;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenMotion;
 import nl.timtoys.corruptedadventure.entity.warden.unbound.UnboundAnimations;
 import nl.timtoys.corruptedadventure.entity.warden.unbound.UnboundWardenMotion;
@@ -47,7 +48,11 @@ class AnimationContactTest {
                     "body", SunWardenMotion.BODY_CLIPS)),
             new WardenClips("unbound_warden.animation.json", UnboundAnimations.PREFIX, UnboundWardenMotion.SPECS, Map.of(
                     "react", UnboundWardenMotion.REACT_CLIPS,
-                    "body", UnboundWardenMotion.BODY_CLIPS)));
+                    "body", UnboundWardenMotion.BODY_CLIPS)),
+            new WardenClips("ashsworn.animation.json", "animation.ashsworn.", AshswornMotion.SPECS, Map.of(
+                    "cloak", AshswornMotion.CLOAK_CLIPS,
+                    "hatch", AshswornMotion.HATCH_CLIPS,
+                    "body", AshswornMotion.BODY_CLIPS)));
 
     @Test
     void everyAttackClipMatchesItsSpec() throws IOException {

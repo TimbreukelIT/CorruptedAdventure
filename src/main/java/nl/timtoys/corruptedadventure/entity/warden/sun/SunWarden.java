@@ -156,6 +156,10 @@ public final class SunWarden extends SealWarden {
      */
     public int shownPhase() {
         int phase = phase();
+        if (seenPhase != -1 && phase > seenPhase) {
+            // Client: the new phase came in with a packet, its age starts on the next tick.
+            return seenPhase;
+        }
         if (phase <= 1) {
             return phase;
         }
@@ -218,6 +222,7 @@ public final class SunWarden extends SealWarden {
     @Override
     protected void onWakeStart() {
         changes.reset();
+        wasStunned = false;
         entityData.set(DATA_RUNES, 15);
         entityData.set(DATA_CENTER, frame().origin());
         playSound(SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 4.0F, 0.5F);
@@ -233,6 +238,9 @@ public final class SunWarden extends SealWarden {
     protected void onPhaseStart(int phase) {
         entityData.set(DATA_CALLING, false);
         followUp = null;
+        // Counted from this tick, so the break lands on the clip's break frame (the client counts from the packet).
+        seenPhase = phase;
+        phaseAge = 0;
         playSound(SoundEvents.RAVAGER_STUNNED, 4.0F, 0.5F);
     }
 
@@ -274,7 +282,10 @@ public final class SunWarden extends SealWarden {
     private void tickRise() {
         boolean stunned = isStunned();
         if (wasStunned && !stunned && isAlive()) {
-            triggerAnim(WardenControllers.BODY, SunWardenAnimations.RISE);
+            if (!isChangingPhase()) {
+                // A phase clip that took over the stagger plays on; it ends standing.
+                triggerAnim(WardenControllers.BODY, SunWardenAnimations.RISE);
+            }
             stillUntil = tickCount + SunWardenTimings.RISE;
         }
         wasStunned = stunned;
@@ -342,7 +353,12 @@ public final class SunWarden extends SealWarden {
     /** Starts {@code attack} at {@code target} on the runner; false when one already runs. Public for the GameTests. */
     public boolean strike(SunAttack attack, LivingEntity target) {
         WardenAttackRunner runner = attackRunner();
-        return runner.start(this, attack.spec, attack, target);
+        boolean started = runner.start(this, attack.spec, attack, target);
+        if (started && attack == SunAttack.STORM_CALL) {
+            // From its start, not its plan: a plan can still be dropped (stun, re-plan).
+            nextStormCallTime = level().getGameTime() + SunWardenConfig.STORM_CALL_COOLDOWN.get();
+        }
+        return started;
     }
 
     /** The attack after the pause, by its rhythm. */
@@ -350,11 +366,7 @@ public final class SunWarden extends SealWarden {
         long now = level().getGameTime();
         boolean stormDue = phase() >= 2 && now >= nextStormCallTime;
         boolean behind = behindTicks >= SunWardenConfig.REAR_TICKS.get();
-        SunAttack attack = SunRhythm.pick(phase(), distanceTo2d(target), stormDue, behind, lungeFits(target), random);
-        if (attack == SunAttack.STORM_CALL) {
-            nextStormCallTime = now + SunWardenConfig.STORM_CALL_COOLDOWN.get();
-        }
-        return attack;
+        return SunRhythm.pick(phase(), distanceTo2d(target), stormDue, behind, lungeFits(target), random);
     }
 
     /** The runner ended {@code attack}: the string goes on, or it rests. */
@@ -458,6 +470,7 @@ public final class SunWarden extends SealWarden {
         nextStormCallTime = 0L;
         stillUntil = 0;
         behindTicks = 0;
+        wasStunned = false;
         entityData.set(DATA_RUNES, 0);
         entityData.set(DATA_CALLING, false);
         entityData.set(DATA_STORM, 0.0F);
