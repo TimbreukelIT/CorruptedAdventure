@@ -45,8 +45,14 @@ public final class WardenAttackRunner {
         Running<W> attack = new Running<>(self, spec, moves, target, warden.tickCount, warden.getYRot());
         running = attack;
         warden.getNavigation().stop();
-        warden.setZza(0.0F);
-        warden.setXxa(0.0F);
+        if (warden.getMoveControl() instanceof WardenMoveControl move) {
+            move.brake();
+        } else {
+            warden.setSpeed(0.0F);
+            warden.setXxa(0.0F);
+            Vec3 velocity = warden.getDeltaMovement();
+            warden.setDeltaMovement(0.0, velocity.y, 0.0);
+        }
         warden.triggerAnim(warden.attackController(), spec.clip());
         moves.begin(self, spec);
         warden.updateControlFlags();
