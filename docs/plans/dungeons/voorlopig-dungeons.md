@@ -15,8 +15,12 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
   gekozen voor leesbaarheid, niet voor de blokken. `PlanMap` static-blok.
 - Studio-doel bouwt tot INT-E met een debugpalet (stone/deepslate bricks, vloeistof = blauw glas) en zonder D1's
   shell/connect-passes; na INT-E via `DungeonBuilder` met de echte stijl. `dungeon/dev/PreviewBuild`.
-- Tekenen met een stub-sample (`dungeon/dev/StubSample`) zolang D1's `SampleBlueprint` niet gemerged is; INT-E wisselt
-  `DevPlans.sampleBlueprint()` (1 regel) en `PlanRaster.fill` naar `ChunkIndex` + de echte passes.
+- Tekenen met een stub-sample (`dungeon/dev/StubSample`) zolang D1's `SampleBlueprint` niet gemerged is (akkoord main
+  2026-12-09). **Wissel bij INT-E:** `DevPlans.sampleBlueprint()` → `SampleBlueprint` (1 regel), `PlanRaster.fill` →
+  `ChunkIndex` + de echte passes, studio → `DungeonBuilder`; daarna `StubSample` en `PreviewBuild` weg en de pixeltests
+  van `PlanMapTest`/`GraphMapTest` op de sample-geometrie zetten.
+- Kaarten en `/ca dungeon map … <y>` werken in LOKALE y (zoals het plan); alleen de studio rekent om naar wereld-y
+  (`PlanMap.worldFloors`). De melding van het commando noemt beide.
 
 ## D3 — ondergrond
 

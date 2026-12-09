@@ -1,8 +1,11 @@
 package nl.timtoys.corruptedadventure.dungeon.dev;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
+import nl.timtoys.corruptedadventure.temple.WardenSite;
 import org.junit.jupiter.api.Test;
 
 import java.awt.image.BufferedImage;
@@ -24,6 +27,23 @@ class PlanMapTest {
     void floorsAreTheLayersUnderTheNodes() {
         // entry stands at 0, corridor, hall and spiral top at -7, the gate at -17.
         assertEquals(List.of(-18, -8, -1), PlanMap.floors(plan));
+    }
+
+    @Test
+    void aPlanIsLocalWhereverItsSiteStands() {
+        // The same plan hung from a turned site elsewhere: maps and floors stay local, only the world floors move.
+        DungeonPlan moved = DevPlans.anchored(plan, new WardenSite(new BlockPos(100, 70, -50), Direction.EAST));
+        assertEquals(PlanMap.floors(plan), PlanMap.floors(moved));
+        assertEquals(List.of(52, 62, 69), PlanMap.worldFloors(moved));
+        assertEquals(List.of(-18, -8, -1), PlanMap.worldFloors(plan), "the sample's own site stands at y 0");
+        assertEquals(PlanMap.ascii(plan, -8), PlanMap.ascii(moved, -8));
+        BufferedImage here = PlanMap.floor(plan, -8, PlanMap.Style.FULL);
+        BufferedImage there = PlanMap.floor(moved, -8, PlanMap.Style.FULL);
+        for (int y = 0; y < here.getHeight(); y++) {
+            for (int x = 0; x < here.getWidth(); x++) {
+                assertEquals(here.getRGB(x, y), there.getRGB(x, y), "pixel " + x + " " + y);
+            }
+        }
     }
 
     @Test

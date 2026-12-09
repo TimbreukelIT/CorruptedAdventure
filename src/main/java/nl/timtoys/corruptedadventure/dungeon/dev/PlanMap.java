@@ -127,7 +127,15 @@ public final class PlanMap {
         return floors.isEmpty() ? List.of(-1) : List.copyOf(floors);
     }
 
-    /** The map of the floor whose walking surface is {@code floorY}, one pixel a block. */
+    /**
+     * {@link #floors} in the world: a plan is local to its site (D-overzicht §4), whose turn leaves y alone, so a floor
+     * is the site's origin y higher. The studio's cut-aways need these; the maps stay local.
+     */
+    public static List<Integer> worldFloors(DungeonPlan plan) {
+        return floors(plan).stream().map(y -> plan.site().world(0, y, 0).getY()).toList();
+    }
+
+    /** The map of the floor whose LOCAL walking surface is {@code floorY}, one pixel a block. */
     public static BufferedImage floor(DungeonPlan plan, int floorY, Style style) {
         return render(plan, floorY, style, 1);
     }

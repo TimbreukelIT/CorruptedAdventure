@@ -21,7 +21,8 @@ import java.util.List;
 /**
  * {@code /ca dungeon map <kind|sample> [y]}: the plan maps of a dungeon of this world (D2, dev): a PNG and a text per
  * floor and the mission graph, in {@code dungeon-maps/} of the server's directory ({@code run/} in dev). {@code y}
- * draws only the floor with that local walking surface.
+ * draws only the floor with that walking surface, LOCAL to the temple site like everything in a plan (the floors the
+ * command lists), not a world y.
  */
 final class DungeonMapCommand {
     static final String DIRECTORY = "dungeon-maps";
@@ -57,7 +58,8 @@ final class DungeonMapCommand {
         }
         long millis = (System.nanoTime() - start) / 1_000_000L;
         StringBuilder text = new StringBuilder("Dungeon map " + dungeon.name() + ": " + written.size() + " files in " + dir
-                + " (" + millis + " ms), floors " + PlanMap.floors(dungeon.plan()));
+                + " (" + millis + " ms), local floors " + PlanMap.floors(dungeon.plan()) + ", in the world at y "
+                + PlanMap.worldFloors(dungeon.plan()));
         written.forEach(file -> text.append("\n").append(file.getFileName()));
         source.sendSuccess(() -> Component.literal(text.toString()), false);
         return written.size();

@@ -275,7 +275,7 @@ public final class StudioCommand {
                         -(bounds.minZ() + bounds.maxZ()) / 2), Direction.SOUTH)
                 : new WardenSite(where.pos(), Direction.fromYRot(source.getRotation().y));
         DungeonPlan plan = DevPlans.anchored(dungeon.plan(), site);
-        List<Integer> floors = PlanMap.floors(plan).stream().map(y -> y + site.origin().getY()).toList();
+        List<Integer> floors = PlanMap.worldFloors(plan);
         String what = "dungeon " + target + " " + dungeon.name();
         StudioSession session = StudioSession.place(source.getServer(), what, where.studio(), levels(source, where), level -> new StudioSession.Prepared() {
             @Override
