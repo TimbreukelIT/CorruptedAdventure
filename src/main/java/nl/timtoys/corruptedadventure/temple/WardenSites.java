@@ -19,17 +19,27 @@ import java.util.function.IntSupplier;
 
 /**
  * The natural place of each temple of the running world: a pure function of the seed, the ring layout and the temple
- * design, so worldgen, the arena and (phase 5) the warden compass agree without saved data.
+ * design, so worldgen, the arena and (phase 5) the warden compass agree. A world remembers what was found
+ * ({@link WardenSiteStore}), so a slow locator runs once per world and not after every start.
  */
 public final class WardenSites {
     private static final Map<WardenKind, SiteSpot> SPOTS = new ConcurrentHashMap<>();
     private static final Map<Long, Integer> SURFACE = new ConcurrentHashMap<>();
     private static final Map<Long, Integer> FLOOR = new ConcurrentHashMap<>();
+    /** One search per kind at a time: the other worldgen threads wait for it instead of repeating it. */
+    private static final Object[] LOCKS = new Object[WardenKind.values().length];
+
+    static {
+        for (int i = 0; i < LOCKS.length; i++) {
+            LOCKS[i] = new Object();
+        }
+    }
 
     private WardenSites() {
     }
 
     public static void register(IEventBus gameBus) {
+        WardenSiteStore.register(gameBus);
         gameBus.addListener((ServerStoppedEvent event) -> {
             SPOTS.clear();
             SURFACE.clear();
@@ -40,10 +50,20 @@ public final class WardenSites {
     /** The column and front of the temple of {@code kind}. Thread-safe. */
     public static SiteSpot spot(WardenKind kind, long seed) {
         SiteSpot known = SPOTS.get(kind);
-        if (known == null) {
-            // Not computeIfAbsent: a locator may take a while.
-            known = kind.temple().locate(new SpotContext(kind, seed, RingLayout.current()));
-            SPOTS.put(kind, known);
+        if (known != null) {
+            return known;
+        }
+        // Not computeIfAbsent: a locator may take a while, and must not block the map for the other kinds.
+        synchronized (LOCKS[kind.ordinal()]) {
+            known = SPOTS.get(kind);
+            if (known == null) {
+                known = WardenSiteStore.get(kind, seed);
+                if (known == null) {
+                    known = kind.temple().locate(new SpotContext(kind, seed, RingLayout.current()));
+                    WardenSiteStore.put(kind, seed, known);
+                }
+                SPOTS.put(kind, known);
+            }
         }
         return known;
     }
