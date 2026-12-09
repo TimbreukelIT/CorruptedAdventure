@@ -664,3 +664,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
 - [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
 - [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)
+
+### dungeons (D4)
+- [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
+- [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
+- [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
