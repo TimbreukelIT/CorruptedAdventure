@@ -20,8 +20,11 @@ import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout;
 import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.animation.AnimatableManager;
 import software.bernie.geckolib.animation.AnimationController;
-import software.bernie.geckolib.animation.PlayState;
 import software.bernie.geckolib.animation.RawAnimation;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import nl.timtoys.corruptedadventure.entity.warden.motion.CancelReason;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
 
 /**
  * The Veil Warden, keeper of the first seal: a fallen mist knight in the Veil Cloister. The fight itself is
@@ -52,6 +55,7 @@ public class TheVeilWarden extends SealWarden {
 
     private static final String MAIN = "main";
     static final String ATTACK = "attack";
+    private static final String SLUMP = "slump";
 
     private final VeilCorePart core;
     private final PartEntity<?>[] parts;
@@ -223,8 +227,19 @@ public class TheVeilWarden extends SealWarden {
         if (!wasDead && dead && !level().isClientSide()) {
             setVeiled(false);
             setAction(VeilAction.NONE);
-            triggerAnim(ATTACK, "slump");
         }
+    }
+
+    /** Its death plays the slump on the attack controller at once, over any attack (SealWarden.die). */
+    @Override
+    @Nullable
+    protected String interruptClip(CancelReason reason) {
+        return reason == CancelReason.DEATH ? SLUMP : null;
+    }
+
+    @Override
+    public String attackController() {
+        return ATTACK;
     }
 
     // ------------------------------------------------------------------------------------------------ damage
@@ -326,13 +341,16 @@ public class TheVeilWarden extends SealWarden {
             case WAKING -> awaken;
             case ACTIVE -> state.isMoving() ? walk : idle;
         })));
-        AnimationController<TheVeilWarden> attack = new AnimationController<>(this, ATTACK, 4, state -> PlayState.STOP);
+        Map<String, RawAnimation> clips = new LinkedHashMap<>();
         for (String name : new String[]{"sweep", "thrust", "flash", "strike", "slam", "phase_shift"}) {
-            attack.triggerableAnim(name, RawAnimation.begin().thenPlay(clip(name)));
+            clips.put(name, RawAnimation.begin().thenPlay(clip(name)));
         }
-        attack.triggerableAnim("dissolve", hold("dissolve"));
-        attack.triggerableAnim("slump", hold("slump"));
-        controllers.add(attack);
+        clips.put("dissolve", hold("dissolve"));
+        clips.put(SLUMP, hold(SLUMP));
+        // Attacks start without a blend, so the damage tick is the clip's tick; the phase shift and the slump blend in
+        // (MOTION MB-8). A death stops any attack; the slump is the clip of dying.
+        controllers.add(WardenControllers.action(this, ATTACK, clips,
+                Map.of("phase_shift", WardenControllers.INTERRUPT_BLEND, SLUMP, WardenControllers.INTERRUPT_BLEND), SLUMP));
     }
 
     private static String clip(String name) {
