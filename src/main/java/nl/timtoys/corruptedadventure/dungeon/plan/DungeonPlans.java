@@ -2,13 +2,17 @@ package nl.timtoys.corruptedadventure.dungeon.plan;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import nl.timtoys.corruptedadventure.config.CommonConfig;
+import nl.timtoys.corruptedadventure.dungeon.gen.ChunkIndex;
+import nl.timtoys.corruptedadventure.dungeon.gen.DungeonBuilder;
 import nl.timtoys.corruptedadventure.dungeon.sample.SampleBlueprint;
 import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -60,7 +64,7 @@ public final class DungeonPlans {
         gameBus.addListener((ServerStartedEvent event) -> {
             ServerLevel overworld = event.getServer().overworld();
             for (WardenKind kind : WardenKind.values()) {
-                plan(kind, overworld);
+                plan(kind, overworld).ifPresent(plan -> warmUp(kind, plan));
             }
         });
         gameBus.addListener((ServerStoppedEvent event) -> {
@@ -68,6 +72,30 @@ public final class DungeonPlans {
             GENERATION.incrementAndGet();
             guard = null;
         });
+    }
+
+    /**
+     * Builds what the first chunk would otherwise pay for (the chunk index, the style, the role passes on the busiest
+     * chunk), so worldgen keeps to its budget from the first chunk on.
+     */
+    private static void warmUp(WardenKind kind, DungeonPlan plan) {
+        ChunkIndex index = ChunkIndex.of(plan);
+        style(kind);
+        BoundingBox world = plan.site().world(plan.bounds());
+        ChunkPos busiest = null;
+        int most = 0;
+        for (int cx = SectionPos.blockToSectionCoord(world.minX()); cx <= SectionPos.blockToSectionCoord(world.maxX()); cx++) {
+            for (int cz = SectionPos.blockToSectionCoord(world.minZ()); cz <= SectionPos.blockToSectionCoord(world.maxZ()); cz++) {
+                int elements = index.at(cx, cz).size();
+                if (elements > most) {
+                    most = elements;
+                    busiest = new ChunkPos(cx, cz);
+                }
+            }
+        }
+        if (busiest != null) {
+            DungeonBuilder.roles(plan, busiest);
+        }
     }
 
     /** The blueprint of a boundary: its own, else the sample when the development switch names it. */
