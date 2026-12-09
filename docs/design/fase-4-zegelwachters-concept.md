@@ -66,3 +66,38 @@ Na feedback "stroef" en vijf analyses (`docs/research/boss-motion/`) is het bouw
 23. **Zweven:** Sluierwachter zweeft alleen in fase 2 (mist), Ontbonden Wachter zweeft in fase 2; anders lopen met passende loopcyclus.
 24. **Zonnewachter:** de glaive maait laag (te overspringen).
 25. **Animatiebron:** alles in Blockbench; geen bezier-easing (GeckoLib 4.9.3 maakt die stil lineair).
+
+## Zegeldungeons (sparring 2026-12-09)
+Feedback gebruiker: de tempels zijn nu vooral arena's; ze moeten voelen als **dungeon** en als **echte poort naar de volgende ring**.
+Onderzoek en opties: `docs/research/dungeons/` (00-brief, 01–09 literatuur, 20–21 code/terrein, 30 engine-voorstel, 31–34 concepten per grens).
+Dit vervangt het voorlopige punt "kort voorhof met de poort, geen vallen of mobs".
+26. **Concept per grens:** 1→2 **De Onderkerk** (31 A: mistbron onder het klooster, duiker de diepte in, "licht maakt mist vast", + torenklok
+    als waarschuwingstaal en lage eigen rug onder de uitzichtboog); 2→3 **Onderwereld van het Zonnetheater** (32 A: slotkloof → gevel met
+    zicht op het beeld → hypogeum onder de arena, zon/schaduw met lenzen en spiegels, vier liften brengen de sokkels terug; + windvlagen in
+    de slotkloof, één dauwbron); 3→4 **Het Koninklijk Aquaduct** (33 C: boogbrug over de kloof in een eigen aswolk, vuurschalen maken bellen,
+    miniboss "De Bronhoeder" geeft het water terug, na de zege de herstelde Koningsval); 4→5 **Het Gespiegelde Huis** (34 C: het zegelhuis
+    twee keer, zoals het was en gespiegeld/gekopieerd, ketting over de void, licht sluit valse deuren, miniboss "Het Afgietsel",
+    uitgang = vertrouwensval in het gebroken zegel naar de Herinnering).
+27. **Ritueel blijft in de arena** (besluit 4 en 6 intact); de dungeon leert de mechaniek die het gevecht toetst.
+28. **Poort:** doorloop-uitgang achter de arena naar de kant van ring N+1 met uitzichtpunt; opent bij de eerste zege voor iedereen en blijft
+    open; de grensmuur (fase 5) blijft het slot per speler. 3→4: vanaf de voet van de Koningsval een stapstenenpad tot echt in ring 4
+    met een zegelsteen op de grens.
+29. **Lengte (zonder boss) groeit:** ~8–12 / ~13 / ~15–18 / ~23 min.
+30. **Mobs:** 2–4 vaste encounters per dungeon (activeren bij betreden, schalen met spelers in de zone, Trial-Spawner-patroon) + één
+    miniboss per dungeon; placeholders tot de ringmonsters gespard zijn.
+31. **Falen:** vallen altijd getelegraphed met beperkte schade; val in afgrond/void = uitworp naar de laatste zegelhaard (paar harten, geen
+    itemverlies).
+32. **Beloning:** kleine consumabele zijloot in optionele zijkamers (van de tempel, niet van de wachter); **besluit 8 geldt verder** (de
+    wachter zelf geeft geen drops).
+33. **Checkpoint:** zegelhaard in de dungeon (vóór de boss, bij lange dungeons ook halverwege); sterven in dungeon/arena = respawn bij de
+    haard, je eigen bedspawn blijft bewaard (vult besluit 6 aan: wie sterft staat buiten de arena, bij de haard).
+34. **Staat en reset:** hybride; mechanismen en shortcuts gedeeld en blijvend; encounters en vallen resetten als de dungeon een tijd leeg is
+    (nooit met spelers binnen); de eerste die uitspeelt opent een shortcut voorhof → arenadrempel voor iedereen.
+35. **Plaatsen:** alleen lichtbronnen (fakkels, lantaarns) mogen in de tempel; ze verdwijnen bij een reset; breken blijft verboden
+    (vult besluit 15 aan).
+36. **Zicht:** eerst zien, later bereiken: venster op de arena en een glimp van de volgende ring onderweg, eigen drempelvorm per grens.
+37. **Engine (techniek, alles volgens 30 §3):** één dungeon-piece met chunk-index naast het tempelpiece; tempels blijven als arena-module
+    (`ports()`); rotsschil + feature-guard tegen grotten/vloeistof (aquifer-masker alleen als escalatie); bewegende delen = blokwissel +
+    display-animatie, geen dragende platforms; enderparel/chorus verboden in dungeon en arena; fog/geluid per regio gesynct; paletten als
+    Java-records; binnen alleen bestaande condities; lore strikt visueel; geen retrofit van bestaande werelden; Nether voorlopig zonder dungeon.
+38. **Proef:** engine + De Onderkerk (1→2) eerst, met teststop voor de gebruiker; daarna 2→3, 3→4, 4→5 parallel.

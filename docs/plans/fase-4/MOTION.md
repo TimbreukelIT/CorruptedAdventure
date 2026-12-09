@@ -861,6 +861,11 @@ Met parallellisatie is de doorlooptijd ~2 weken. Eigen inschatting, niet gemeten
   - Geen `bezier`-easing (wordt stil lineair in GeckoLib 4.9.3); alleen EasingType-namen.
   - Bestaande generatorscripts: eenmalig de huidige clips importeren in Blockbench als startpunt, daarna niet meer gebruiken voor wachters.
 - 5b-standaarden: aangenomen zoals voorgesteld.
+- **Blockbench-MCP werkt (2026-12-09):** Blockbench 5.2.4 + MCP-plugin 1.10.1 op localhost:3000. `geckolib_list_easings` geeft 32
+  namen (linear, step, ease{In,Out,InOut}{Quad,Cubic,Quart,Quint,Sine,Expo,Circ,Back,Elastic,Bounce}); Back/Elastic/Bounce/step nemen
+  `easingArgs`. Let op: **een easing geldt voor het segment dat op die keyframe aankomt**, en **GeckoLib negeert easing op keyframes
+  waarvan de interpolatie niet `linear` is** (catmullrom-keys dus géén easing). Lint: elke key met easing moet `linear` zijn; MB-lint
+  checkt de namen tegen deze lijst én tegen `EasingType` in de 4.9.3-jar (bij verschil wint de jar).
 
 Ontdubbeld uit m0–m4 en 09. Max. 4 per AskUserQuestion-ronde, dus twee rondes.
 
