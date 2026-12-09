@@ -108,3 +108,8 @@ die hij keyt **absoluut** (`initial + keyframewaarde`). De laatst geregistreerde
   draaiende romp (camera te dicht op het lijf, zandwolken van `SunAttacks`); de samenwerking volgt uit de opbouw (doel van
   het clienthoofd = `yHeadRot − yBodyRot`, tijdens de lock 0) en MB-S' GameTest
   `theHeadHoldsOnTheBodyFromTheLockThroughTheBlow`. Shots: `build/test/shots/mbc-report/lock*-sheet.png`.
+- Na de reviewfixes (`36b91474`), 2026-12-09: tests groen (25, incl. `BoneSettleTest` en de pitch-test). In-game,
+  derde persoon, speler 9 blokken voor de Zonnewachter: het gezicht kijkt omlaag naar de speler (b13), het hoofd draait
+  mee terwijl de romp zijwaarts staat (b10), de mantel hangt en zwaait zonder door te draaien. Na ~40 s vechten op
+  20 tps staat het beeld weer symmetrisch, zonder scheve of doorgedraaide bones (d03). Logs: geen excepties of
+  client-class-fouten. Shots: `build/test/shots/mbc-report/below2-sheet.png`, `drift-sheet.png`.
