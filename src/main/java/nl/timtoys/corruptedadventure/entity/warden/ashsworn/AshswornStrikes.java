@@ -149,7 +149,8 @@ final class AshswornStrikes {
         int count = attack.spec.activeTicks();
         double reach = config.slamRadius.get();
         double outer = AshswornMotion.waveRadius(index, count, AshswornMotion.WAVE_START, reach);
-        double inner = index == 0 ? 0.0 : AshswornMotion.waveRadius(index - 1, count, AshswornMotion.WAVE_START, reach);
+        // Below 0 on the first tick, so whoever stands on the very spot of the blade is hit too.
+        double inner = index == 0 ? -1.0 : AshswornMotion.waveRadius(index - 1, count, AshswornMotion.WAVE_START, reach);
         Vec3 middle = local(0.0F, forward);
         if (index == 0) {
             level.sendParticles(ParticleTypes.EXPLOSION, middle.x, middle.y + 0.5, middle.z, 2, 0.8, 0.2, 0.8, 0.0);
