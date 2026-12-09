@@ -71,6 +71,10 @@ final class SunArenaChanges {
     }
 
     void tick(ServerLevel level) {
+        if (arenaPhase < warden.phase() && !warden.isChangingPhase()) {
+            // After a load the break frame went by unseen: go on in the warden's phase.
+            arenaPhase = warden.phase();
+        }
         if (collapse >= 0) {
             tickCollapse(level);
         }
