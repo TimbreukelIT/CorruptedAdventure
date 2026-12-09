@@ -53,9 +53,9 @@ payloads. `TempleProtection.onUseOnBlock` laat het eigen gebruik van blokken al 
 - Screenshots (≤ 4, `build/test/shots/d5b-report/`): de drie blokken in de studio, dag en nacht (lamp aan/uit).
 
 ## 5. Definition of done
-- [ ] Drie blokken geregistreerd, werkend, onbreekbaar in survival; tag en loot table aanwezig; `runData` schoon.
-- [ ] GameTests groen; `ClientIsolationTest` groen.
-- [ ] `CODEBASE.md`: blokken, tag, loot table onder "Dungeonblokken (D5b)"; `/code-review` (low); commits `blocks: …`.
+- [x] Drie blokken geregistreerd, werkend, onbreekbaar in survival; tag en loot table aanwezig; `runData` schoon.
+- [x] GameTests groen; `ClientIsolationTest` groen.
+- [x] `CODEBASE.md`: blokken, tag, loot table onder "Dungeonblokken (D5b)"; `/code-review` (low); commits `blocks: …`.
 
 ## 6. Open ontwerpvragen
 - **VRAAG:** Komen de drie blokken in de creative tab?
@@ -66,3 +66,23 @@ payloads. `TempleProtection.onUseOnBlock` laat het eigen gebruik van blokken al 
 ## 7. Afhankelijkheden en omvang
 Start na D1·0 (gebruikt `DungeonSignals`). Levert aan D4 (tag voor `dungeon_d4_tag`), D5 (blokken in het plan), D5c (modellen
 en texturepaden), D7 (`VeilLampBlock.LIT` voor de mistgeboren-regel). Omvang **S–M**, ~400 regels.
+
+## Uitvoering (D5b, 2026-12-09)
+- Registers: `registry/ModDungeonBlocks` in plaats van een blok in `ModBlocks`: de ringtab-indeling (`RingSections`) zou de blokken
+  anders in tab ring 5 zetten, en de blok-loot van `ModBlocks` hoeft ze niet te kennen (geen drops). Zelfde patroon als `ModWardens`.
+- `VeilLampBlock`: één `PHASE` (off, lit, flicker_1..6, fixed) in plaats van `LIT` + `FIXED` + `PHASE`, zodat er geen ongeldige
+  combinaties zijn; gebruik `VeilLampBlock.isLit(state)` (brandt, flakkert of fixed). Timer via scheduled ticks; opnieuw aansteken
+  wist de lopende tick (`LevelTicks.clearArea`). Off/fixed mag code met een gewone `setBlock` zetten.
+- `MistBarrierBlock` erft van `TransparentBlock` (glas-gedrag: geen binnenvlakken, geen schaduw).
+- Het signaal-tellen uit §4 kan pas met D4 (`DungeonSignals.fire` is nog een no-op); de GameTests lopen het pad wel door.
+- Textures: vanilla-placeholders in `datagen/model/DungeonBlockModels` (zie `CODEBASE.md`); D5c vervangt daar alleen de modellen.
+
+## Voorlopig (bevestigen bij de teststop)
+Zie `voorlopig-dungeons.md` §D5b: creative tab, zijloot-inhoud, herstart bij opnieuw klikken, flakkerpatroon, hangende lamp,
+geluiden, mistdeeltjes, wither/dragon-immuun.
+
+## Testresultaat (2026-12-09)
+- `compileJava` + `ModCreativeTabsTest` (5) + `ClientIsolationTest` (2) groen; `runData` twee keer, tweede run zonder diff.
+- Volledige GameTest-suite één keer: 148/149 groen, alle 7 van `dungeon_d5b`; rood alleen de bekende flaky
+  `nexttobigwateritrisesoutofit` (De Verloren Hoeder, `docs/backlog.md`).
+- Screenshots overgeslagen (licht testen; met vanilla-placeholders weinig zeggend): D5c maakt de studio-shots met de echte modellen.

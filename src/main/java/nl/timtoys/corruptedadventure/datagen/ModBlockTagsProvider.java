@@ -12,6 +12,7 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.item.GearTier;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
+import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import nl.timtoys.corruptedadventure.registry.ModTags;
 
 import java.util.List;
@@ -72,6 +73,22 @@ final class ModBlockTagsProvider extends BlockTagsProvider {
         golf3Ring3();
         golf4Materials();
         golf5SkyGlass();
+        // dungeons (D5b)
+        dungeonBlocks();
+    }
+
+    /**
+     * Dungeons (D5b): the light sources a player may place in a temple or seal dungeon (decision 35; read by the dungeon
+     * protection, D4), not candles (they stack). The dungeon blocks are unbreakable, so wither- and dragon-proof like
+     * bedrock.
+     */
+    private void dungeonBlocks() {
+        tag(ModTags.Blocks.DUNGEON_LIGHT_SOURCES).add(Blocks.TORCH, Blocks.WALL_TORCH, Blocks.SOUL_TORCH,
+                Blocks.SOUL_WALL_TORCH, Blocks.LANTERN, Blocks.SOUL_LANTERN);
+        Block[] dungeonBlocks = {ModDungeonBlocks.SEAL_HEARTH.get(), ModDungeonBlocks.VEIL_LAMP.get(),
+                ModDungeonBlocks.VEIL_MIST_BARRIER.get()};
+        tag(BlockTags.WITHER_IMMUNE).add(dungeonBlocks);
+        tag(BlockTags.DRAGON_IMMUNE).add(dungeonBlocks);
     }
 
     /**

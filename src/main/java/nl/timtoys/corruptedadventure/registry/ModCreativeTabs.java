@@ -22,7 +22,7 @@ import java.util.function.Supplier;
  * One tab per ring, {@code corruptedadventure:ring_1} to {@code ring_5}, each with its Nether ring (phase 2, §1.5): first
  * the ring's blocks (block registration order), then its standalone items (item registration order). The ring of a
  * block or item is the {@code // ---- Ring N ----} section of {@link ModBlocks} or {@link ModItems} it is registered in.
- * Our items stay out of the vanilla tabs.
+ * Our items stay out of the vanilla tabs. The dungeon blocks have a tab of their own, {@link #DUNGEON}.
  */
 public final class ModCreativeTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
@@ -33,6 +33,15 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RING_3 = ring(3, () -> ModItems.RAW_VOLCANITE);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RING_4 = ring(4, () -> ModItems.RAW_TIDESILVER);
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> RING_5 = ring(5, () -> ModItems.RAW_NULLITE);
+
+    // dungeons (D5b): the dungeon blocks, after the ring tabs; for building and the studio, never obtainable in survival.
+    public static final String DUNGEON_TITLE_KEY = "itemGroup." + CorruptedAdventure.MOD_ID + ".dungeon";
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> DUNGEON = TABS.register("dungeon", () -> CreativeModeTab.builder()
+            .title(Component.translatable(DUNGEON_TITLE_KEY))
+            .icon(() -> new ItemStack(ModDungeonBlocks.SEAL_HEARTH_ITEM.get()))
+            .displayItems((parameters, output) -> ModDungeonBlocks.items().forEach(output::accept))
+            .withTabsBefore(RING_5.getKey())
+            .build());
 
     private ModCreativeTabs() {
     }

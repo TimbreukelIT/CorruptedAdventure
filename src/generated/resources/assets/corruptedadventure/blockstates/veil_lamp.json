@@ -1,0 +1,58 @@
+{
+  "variants": {
+    "hanging=false,phase=fixed": {
+      "model": "corruptedadventure:block/veil_lamp_on"
+    },
+    "hanging=false,phase=flicker_1": {
+      "model": "corruptedadventure:block/veil_lamp_flicker"
+    },
+    "hanging=false,phase=flicker_2": {
+      "model": "corruptedadventure:block/veil_lamp_on"
+    },
+    "hanging=false,phase=flicker_3": {
+      "model": "corruptedadventure:block/veil_lamp_flicker"
+    },
+    "hanging=false,phase=flicker_4": {
+      "model": "corruptedadventure:block/veil_lamp_on"
+    },
+    "hanging=false,phase=flicker_5": {
+      "model": "corruptedadventure:block/veil_lamp_flicker"
+    },
+    "hanging=false,phase=flicker_6": {
+      "model": "corruptedadventure:block/veil_lamp_on"
+    },
+    "hanging=false,phase=lit": {
+      "model": "corruptedadventure:block/veil_lamp_on"
+    },
+    "hanging=false,phase=off": {
+      "model": "corruptedadventure:block/veil_lamp_off"
+    },
+    "hanging=true,phase=fixed": {
+      "model": "corruptedadventure:block/veil_lamp_on_hanging"
+    },
+    "hanging=true,phase=flicker_1": {
+      "model": "corruptedadventure:block/veil_lamp_flicker_hanging"
+    },
+    "hanging=true,phase=flicker_2": {
+      "model": "corruptedadventure:block/veil_lamp_on_hanging"
+    },
+    "hanging=true,phase=flicker_3": {
+      "model": "corruptedadventure:block/veil_lamp_flicker_hanging"
+    },
+    "hanging=true,phase=flicker_4": {
+      "model": "corruptedadventure:block/veil_lamp_on_hanging"
+    },
+    "hanging=true,phase=flicker_5": {
+      "model": "corruptedadventure:block/veil_lamp_flicker_hanging"
+    },
+    "hanging=true,phase=flicker_6": {
+      "model": "corruptedadventure:block/veil_lamp_on_hanging"
+    },
+    "hanging=true,phase=lit": {
+      "model": "corruptedadventure:block/veil_lamp_on_hanging"
+    },
+    "hanging=true,phase=off": {
+      "model": "corruptedadventure:block/veil_lamp_off_hanging"
+    }
+  }
+}

@@ -58,6 +58,7 @@ import nl.timtoys.corruptedadventure.registry.ModCreativeTabs;
 import nl.timtoys.corruptedadventure.registry.ModDataComponents;
 import nl.timtoys.corruptedadventure.registry.ModDataMaps;
 import nl.timtoys.corruptedadventure.registry.ModDensityFunctionTypes;
+import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import nl.timtoys.corruptedadventure.registry.ModDungeons;
 import nl.timtoys.corruptedadventure.registry.ModEntityTypes;
 import nl.timtoys.corruptedadventure.registry.ModCarverTypes;
@@ -194,6 +195,7 @@ public final class CorruptedAdventure {
         ModVeilWarden.register(modEventBus);
         // dungeons: the seal dungeon engine (docs/plans/dungeons/D-overzicht.md); one line per stream.
         ModDungeons.register(modEventBus);
+        ModDungeonBlocks.register(modEventBus);
     }
 
     public static ResourceLocation id(String path) {
