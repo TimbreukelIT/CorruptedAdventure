@@ -60,6 +60,9 @@ die hij keyt **absoluut** (`initial + keyframewaarde`). De laatst geregistreerde
   `pendulum` (lantaarn Sluier, kruik Asgezworene: 0,07/0,06/1/0,6/400/18°, altijd aan).
 - Shake-duur 12 t; stof standaard 8 deeltjes; flinch 3° / 1,8°.
 - Ontbonden: de bindkettingen (`chain_1..4`, naar de vloer) krijgen geen veer.
+- Hoofdlock: vanaf lockTick zet de server `yHeadRot = yBodyRot` (MB-S); het clienthoofd volgt dat doel via de
+  kritisch gedempte veer en staat na ≈ 6 t recht op de romp (geen snap). Is de windup na de lock korter, dan draait het
+  hoofd nog bij tijdens de slag.
 
 ## Bekende grenzen
 
@@ -81,3 +84,9 @@ die hij keyt **absoluut** (`initial + keyframewaarde`). De laatst geregistreerde
   Shots: `build/test/shots/mbc-report/01-statue.png`, `03-fight-a.png`, `04-side-a.png`, `04-side-b.png`, `05-back.png`.
   Shake/stof/particles zijn niet zichtbaar te testen: nog geen clip heeft keyframe-events (komt met M1–M4); gedekt door de
   unit-tests.
+- Eindtest na merge van main `921d1583` (MB-S met hoofdlock, MB-T), 2026-12-09: unit-tests + `ClientIsolationTest`
+  opnieuw groen; zelfde wereld, Zonnewachter gewekt en gevochten (ook op 2 en 4 tps). Server en client draaien samen met
+  de hoofdlock zonder excepties of client-class-fouten. Het lock-moment zelf liet zich in shots niet scheiden van de
+  draaiende romp (camera te dicht op het lijf, zandwolken van `SunAttacks`); de samenwerking volgt uit de opbouw (doel van
+  het clienthoofd = `yHeadRot − yBodyRot`, tijdens de lock 0) en MB-S' GameTest
+  `theHeadHoldsOnTheBodyFromTheLockThroughTheBlow`. Shots: `build/test/shots/mbc-report/lock*-sheet.png`.
