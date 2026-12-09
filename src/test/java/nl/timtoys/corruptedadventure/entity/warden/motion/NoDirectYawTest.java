@@ -28,7 +28,7 @@ class NoDirectYawTest {
     private static final Set<String> ALLOWED = Set.of("SealWarden.java", "arena/WardenArena.java");
     /** M1–M4 remove their file here once their warden turns through the API. */
     private static final Set<String> NOT_YET_MOVED = Set.of(
-            "ashsworn/AshswornFightGoal.java", "sun/SunWarden.java", "unbound/UnboundWarden.java", "veil/VeilFight.java");
+            "ashsworn/AshswornFightGoal.java", "unbound/UnboundWarden.java", "veil/VeilFight.java");
 
     @Test
     void noNewCodeSetsTheYawItself() throws IOException {
