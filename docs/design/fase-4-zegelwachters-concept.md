@@ -56,3 +56,13 @@
 | 2→3 | **De Zonnewachter** (`sun_warden`) | ![](img/zegelwachter-grens2-3-de-zonnewachter.png) | vierarmige zandstenen schildwacht ~11 blok, gebroken zonneschijf, glaive van zonnesteen; fasen: de wacht → duinen stijgen, zuilen storten in, sokkel geeft dauwgolf → stormmuur kruipt naar binnen (r 15 → 8). Tempel: uitgehouwen in een kloofwand, arena Ø 31 op de kloofbodem |
 | 3→4 | **De Asgezworene** (`ashsworn`) | ![](img/zegelwachter-grens3-4-de-asgezworene.png) | zwartgeblakerde bronzen koning ~11 blok, lavazwaard, lege bronkruik (het gestolen water); fasen: aswolk (bellen rond de sokkels) → lavakanalen, koudlavabruggen bij de sokkels → het water breekt in (stoom, glad). Tempel van de Gebroken Bron: op de rand van een hoefijzerkloof (`steam_fens` → `verdant_falls`), arena Ø 31 |
 | 4→5 | **De Ontbonden Wachter** (`unbound_warden`) | ![](img/zegelwachter-grens4-5-de-ontbonden-wachter.png) | half ontrafelde ridder ~11 blok, door kettingen bijeen, void in de kieren, hemelglaslens als zegelslot; fasen: de wachter → platen cirkelen, tussenplatforms breken (3 s vooraf), lage zwaartekracht → sokkelplatforms vallen, midden krimpt Ø 15 → 7. Tempel De Geketende Put: platforms aan kettingen in een zelf uitgesneden put tot de void in de breukzone; mantel en put: groene gifdamp die uiteenvalt in glitchruis |
+
+## Motion van de gevechten (2026-12-09)
+Na feedback "stroef" en vijf analyses (`docs/research/boss-motion/`) is het bouwplan `docs/plans/fase-4/MOTION.md`. Besluiten:
+19. **Draaien:** middel (8–10°/tick), volgen tijdens de waarschuwing, richting vast 7 ticks vóór de klap; lichaamsrichting gelijk op server en client.
+20. **Schade = beeld:** schade valt op server-ticks die samenvallen met het contactframe, als venster dat het blad volgt; slam = uitdijende schokgolf.
+21. **Gewicht:** korte root-motion-stappen in aanvallen; subtiele camerashake (≤ ~2°) en 2-tick hitstop; hoofd volgt de speler.
+22. **Ritme:** fase 1 losse aanvallen, fase 2 combo's van 2, fase 3 max 3; één rugaanval vanaf fase 2; duidelijke strafvensters.
+23. **Zweven:** Sluierwachter zweeft alleen in fase 2 (mist), Ontbonden Wachter zweeft in fase 2; anders lopen met passende loopcyclus.
+24. **Zonnewachter:** de glaive maait laag (te overspringen).
+25. **Animatiebron:** alles in Blockbench; geen bezier-easing (GeckoLib 4.9.3 maakt die stil lineair).
