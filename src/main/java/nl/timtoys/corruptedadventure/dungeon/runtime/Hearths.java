@@ -73,12 +73,12 @@ public final class Hearths {
         }
     }
 
-    static Vec3 respawnPoint(DungeonInstance dungeon, HearthSpec hearth) {
+    public static Vec3 respawnPoint(DungeonInstance dungeon, HearthSpec hearth) {
         return Vec3.atBottomCenterOf(dungeon.site().world(hearth.respawn()));
     }
 
     /** The plan's yaw (0 = along local +Z) in the world. */
-    static float respawnYaw(DungeonInstance dungeon, HearthSpec hearth) {
+    public static float respawnYaw(DungeonInstance dungeon, HearthSpec hearth) {
         return hearth.yaw() + dungeon.site().facing().toYRot();
     }
 

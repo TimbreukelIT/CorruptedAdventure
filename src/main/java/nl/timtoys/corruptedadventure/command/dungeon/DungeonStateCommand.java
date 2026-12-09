@@ -135,8 +135,8 @@ final class DungeonStateCommand {
                     hearthId == null ? "-" : hearthId));
             return 0;
         }
-        Vec3 at = Vec3.atBottomCenterOf(dungeon.site().world(hearth.respawn()));
-        player.teleportTo(dungeon.level(), at.x, at.y, at.z, hearth.yaw() + dungeon.site().facing().toYRot(), 0.0F);
+        Vec3 at = Hearths.respawnPoint(dungeon, hearth);
+        player.teleportTo(dungeon.level(), at.x, at.y, at.z, Hearths.respawnYaw(dungeon, hearth), 0.0F);
         Hearths.light(dungeon, player, hearth, true);
         context.getSource().sendSuccess(() -> Component.translatable(TEXT + "hearth", dungeon.id(), hearth.id()), true);
         return 1;
