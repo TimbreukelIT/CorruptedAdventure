@@ -46,6 +46,13 @@ Client/server: alles client-only (`client/` via `Dist.CLIENT`), geen payloads, g
   GeckoLib's matrix van de laatste render van die soort wachter; de eerste keer zet hij tracking aan en valt terug op de
   pivothoogte boven de voeten.
 
+## Controllervolgorde (MB-8: "MB-C bevestigt")
+
+Bevestigd in de 4.9.3-jar (gedecompileerd): `AnimatableManager` bouwt zijn controllers in een `Object2ObjectArrayMap`
+in registratievolgorde, en `AnimationProcessor.tickAnimation` loopt ze in die volgorde af; elke controller zet de bones
+die hij keyt **absoluut** (`initial + keyframewaarde`). De laatst geregistreerde controller die een bone keyt, wint dus.
+`body` als laatste registreren klopt. Bones die geen enkele controller keyt, lerpen in `getBoneResetTime` naar rust.
+
 ## Voorlopig (bevestigen bij de teststop)
 
 - Rig-getallen: hoofd ±30°, 35° omlaag; gewicht 1, Asgezworene 0,5 (5b "half gewicht"). Veren via `Springs.cloth`
@@ -67,4 +74,10 @@ Client/server: alles client-only (`client/` via `Dist.CLIENT`), geen payloads, g
   terugveren, eind volgt later, `maxDeg`, `ctrl_cloth`-fade, framerate, tekens van de drives), `PoseMathTest` (modelruimte,
   flinch, step), `WardenFxClientTest` (shake-verval en cap, instructie-tokens, `FxParticle`), `WardenRigsTest` (alle
   rig-bones bestaan in de geo's, ketens volgen de boom, hoofd ≤ 30°) + `ClientIsolationTest`: groen.
-- Client-check (één wachter): zie "Client-check" hieronder.
+- Client-check (één wachter, de Zonnewachter; wereld `mbc`, seed 20260930, dedicated server + 1 client, 2026-12-09):
+  beeld → `/ca warden wake sun_warden` → gevecht. Model met `WardenGeoModel` rendert als beeld en actief; tijdens de
+  glaivezwaai kijkt het hoofd naar de speler terwijl de romp meedraait; mantelbanen zichtbaar, geen losgeschoten bones.
+  Server- en clientlog: geen excepties, geen client-class-fouten (alleen de bekende lock op `run/logs` bij twee JVM's).
+  Shots: `build/test/shots/mbc-report/01-statue.png`, `03-fight-a.png`, `04-side-a.png`, `04-side-b.png`, `05-back.png`.
+  Shake/stof/particles zijn niet zichtbaar te testen: nog geen clip heeft keyframe-events (komt met M1–M4); gedekt door de
+  unit-tests.
