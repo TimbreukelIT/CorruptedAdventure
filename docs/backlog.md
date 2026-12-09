@@ -671,3 +671,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
 - [mobs] De flinch van een wachter leunt weg van de dichtstbijzijnde speler: de client weet niet wie sloeg (`getHurtDir` is 0 voor mobs). Een echte richting vraagt een payload of een gesynct veld. (bron: MB-C)
 - [infra] `anim_lint.py`: controleer dat de locator van een particle-keyframe als bone in de geo bestaat (GeckoLib 4.9.3 bakt Blockbench-locators niet; een onbekende naam valt stil terug op het midden van het lijf), en weiger een NaN-radius in `shake`. (bron: review MB-C)
+
+## Uit fase 4 motion, de Sluierwachter (M1, 2026-12-09)
+- [textures] De mantelslippen van de Sluier (`ctrl_cloth`, MB-C) waaieren bij snelle diepe uitvallen (veeg, stoot) uit als spaken; demping of een hoekbegrenzing per keten. (bron: M1 beeldcheck)
+- [mobs] De GameTest `veil_warden` (drie fasen) laat zijn klooster boven het testgrid staan; ruim het op zoals de motion-tests (`Setup.done`), anders verliest een latere test op die plek zijn lucht. (bron: M1)
