@@ -14,8 +14,8 @@
 #       `surface` = the first free block above the ground; for a structure only X Z pick the chunk, its own rules pick Y).
 #   studio.sh dungeon <kind|sample> [--here X Y Z [--dim DIM] [--facing south|west|north|east]] [common options]
 #       a dungeon plan of the running world's seed (D2): in the studio its lowest layer on the studio floor, facing
-#       south; with --here local 0 at X Y Z. Built from its roles (debug palette until the engine core's builder is
-#       merged); the cut-aways use the plan's own floors. Default name dungeon-<kind|sample>.
+#       south; with --here local 0 at X Y Z. Built by the engine (DungeonBuilder, the blueprint's style; no rock
+#       shell in the studio's void); the cut-aways use the plan's own floors. Default name dungeon-<kind|sample>.
 #   studio.sh shots [common options]      photograph the current placement again
 #   studio.sh sheet <dir>                 rebuild the contact sheet of a shot folder
 #   common options: --name N (folder under build/studio; default from the id), --floors Y,Y (walking surface of every
