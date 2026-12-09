@@ -7,6 +7,8 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 2. Credit voor iedereen die meedeed en niet stierf, ook wie uitgeworpen of uitgelogd is.
 3. HP-schaling volgt het aantal vechters dat nu binnen is (zoals de Nightmares): sterft er een, dan zakt het maximum mee.
 4. Niemand meer binnen maar niet dood: na 15 s opgegeven (`absentSeconds`); allemaal dood of uitgeworpen: na 2 s.
+   Zo ook na een serverherstart midden in een gevecht: na 15 s zonder vechter hersteld, de wachter genezen en slapend
+   (WINT-test 2026-12-09).
 5. Na winst herstelt de arena na 8 s en staat er weer een beeld.
 6. XP per speler 100 / 160 / 240 / 320; pantser 6 / 8 / 10 / 10; aanval 12 / 15 / 18 / 20.
 7. De voorpoort van een tempel kijkt standaard naar het midden van de wereld.
@@ -20,6 +22,11 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 13. De lantaarnflits verblindt alleen bij zichtlijn (achter een zuil ben je veilig).
 14. In de mist van fase 2 opent de mist even als zijn lantaarn vóór de slag opvlamt; buiten sokkellicht is hij half
     doorzichtig.
+14a. Via de aardverschuiving in de achterhoek kom je op de galerij en kun je het hof in springen (dan doe je mee), niet
+    terug omhoog. Alternatief: de bovenrand dichtmaken.
+14b. Hof 14 blokken onder het maaiveld; de geul begint ~80 blokken van het midden.
+14c. Plek: de vlakste droge plek langs de grens (seed-vast, 288 kandidaten); de zoektocht kost ~27 s en gebeurt één keer
+    per wereld (bij het aanmaken). Een kortere zoektocht verschuift het klooster per seed (zie `WINT.md`, open vraag 1).
 
 ## De Zonnewachter (2→3, W2)
 15. Zegelhart: eigen hitbox voor de borst, 4,4–7,4 blok hoog (met een sprong te raken), verdoofd lager (2,4); ×2 alleen als
