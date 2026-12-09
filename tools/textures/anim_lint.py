@@ -12,9 +12,10 @@ loads, so the clips stay tied to the server ticks. Errors (exit code 1):
     Blockbench). In a {"pre"/"post"} key the `lerp_mode` is the easing and `easing` is dropped;
   * bounce or elastic, or a Back easing stronger than easingArgs 0.6 (art direction MB-8; the default argument is 1);
   * an attack clip without exactly one `contact` token; a contact off the WardenAttackSpec's activeStart; a clip length
-    off the spec's length (specs are read from the Java sources; without specs a fixed list of attack clips is used);
-  * a timeline value that is a JSON list (GeckoLib makes "[a, b]" of it, which breaks the tokens), or a malformed
-    `shake`/`dust` token;
+    off the spec's length (specs are read from the warden sources and AnimationContactTest; without specs a fixed
+    list of attack clips is used);
+  * a timeline value that is a JSON list (GeckoLib makes "[a;, b;]" of it; WardenInstruction copes since MB-S
+    3360f2ba, the convention stays one line), or a malformed `shake`/`dust` token;
   * a keyed bone that the geo model of the same name does not have (GeckoLib skips it without a word).
 Warnings do not fail: unknown tokens (the client ignores them), keys or markers off the 20 Hz tick grid, Euler steps of
 more than 90 degrees between two keys, a contact in a clip that is no attack.
@@ -34,6 +35,9 @@ ASSETS = REPO / 'src/main/resources/assets/corruptedadventure'
 ANIM_DIR = ASSETS / 'animations/entity'
 GEO_DIR = ASSETS / 'geo/entity'
 WARDEN_JAVA = REPO / 'src/main/java/nl/timtoys/corruptedadventure/entity/warden'
+# M1-M4 list the specs of each warden here too (WARDENS, one `new WardenClips(file, prefix, specs, controllers)` each).
+CONTACT_TEST = REPO / 'src/test/java/nl/timtoys/corruptedadventure/entity/warden/motion/AnimationContactTest.java'
+ANIMATION_SUFFIX = '.animation.json'
 TICKS_PER_SECOND = 20
 EASING_CLASS = 'software/bernie/geckolib/animation/EasingType.class'
 
@@ -216,11 +220,12 @@ def easing_names(jar_arg):
 # ------------------------------------------------------------------------------------------------ specs from Java
 
 SPEC_CALL = re.compile(r'(WardenAttackSpec\s*\.\s*of|new\s+WardenAttackSpec)\s*\(')
+CLIPS_CALL = re.compile(r'new\s+WardenClips\s*\(')
 CONSTANT = re.compile(r'static\s+final\s+(?:int|String)\s+([A-Z][A-Z0-9_]*)\s*=\s*([^;]+);')
 
 
 def call_arguments(text, start):
-    """The top-level arguments of the call whose '(' is at text[start - 1]."""
+    """The top-level arguments of the call whose '(' is at text[start - 1], and the index just past its ')'."""
     depth, current, args, i, quote = 1, [], [], start, None
     while i < len(text) and depth:
         c = text[i]
@@ -248,7 +253,7 @@ def call_arguments(text, start):
             current.append(c)
         i += 1
     args.append(''.join(current).strip())
-    return args
+    return args, i
 
 
 class Constants:
@@ -291,37 +296,69 @@ class Constants:
         raise ValueError('cannot resolve ' + ast.unparse(node))
 
 
-def read_specs(root=WARDEN_JAVA):
-    """{animation stem: {trigger: (length, activeStart, where)}} for every WardenAttackSpec the code builds, plus
-    notes on the ones whose numbers it could not resolve (those still mark their clip as an attack, value None)."""
+def read_specs(root=WARDEN_JAVA, contact_test=CONTACT_TEST):
+    """{animation stem: {trigger: (length, activeStart, where)}} for every WardenAttackSpec in the warden sources and in
+    the WardenClips entries of AnimationContactTest, plus notes: specs whose numbers it could not resolve (those still
+    mark their clip as an attack, value None) and a clip whose specs disagree (the first one read is checked)."""
     files = sorted(root.rglob('*.java')) if root.exists() else []
-    constants = Constants(files)
+    tests = [contact_test] if contact_test.exists() else []
+    constants = Constants(files + tests)
     by_package = {package: stem for stem, (package, _) in WARDENS.items()}
-    specs, unreadable = {}, []
+    specs, notes = {}, []
     for path in files:
         parts = path.relative_to(root).parts
-        package = parts[0] if len(parts) > 1 else ''
-        stem = by_package.get(package)
-        if stem is None:
-            continue
+        stem = by_package.get(parts[0] if len(parts) > 1 else '')
+        if stem is not None:
+            text = path.read_text(encoding='utf-8')
+            read_spec_calls(text, 0, len(text), path, stem, constants, specs, notes)
+    for path in tests:
         text = path.read_text(encoding='utf-8')
-        for match in SPEC_CALL.finditer(text):
-            line = text.count('\n', 0, match.start()) + 1
-            where = '%s:%d' % (path.relative_to(REPO).as_posix() if path.is_relative_to(REPO) else path, line)
-            args = call_arguments(text, match.end())
-            active_index = 2 if match.group(1).endswith('of') else 3
+        for match in CLIPS_CALL.finditer(text):
+            args, end = call_arguments(text, match.end())
             try:
-                clip = constants.value(args[0])
+                file = constants.value(args[0])
             except (ValueError, SyntaxError, IndexError) as error:
-                unreadable.append('%s (clip: %s)' % (where, error))
+                notes.append('could not read the WardenClips at %s (file: %s)' % (where_in(path, text, match), error))
                 continue
-            warden_specs = specs.setdefault(stem, {})
-            try:
-                warden_specs[clip] = (int(constants.value(args[1])), int(constants.value(args[active_index])), where)
-            except (ValueError, SyntaxError, IndexError) as error:
-                warden_specs[clip] = None
-                unreadable.append('%s (%s; "%s" is checked as an attack, without ticks)' % (where, error, clip))
-    return specs, unreadable
+            stem = file[:-len(ANIMATION_SUFFIX)] if file.endswith(ANIMATION_SUFFIX) else file
+            if stem not in WARDENS:
+                notes.append('the WardenClips at %s names "%s", no warden of this lint'
+                             % (where_in(path, text, match), file))
+                continue
+            read_spec_calls(text, match.end(), end, path, stem, constants, specs, notes)
+    return specs, notes
+
+
+def where_in(path, text, match):
+    line = text.count('\n', 0, match.start()) + 1
+    return '%s:%d' % (path.relative_to(REPO).as_posix() if path.is_relative_to(REPO) else path, line)
+
+
+def read_spec_calls(text, start, end, path, stem, constants, specs, notes):
+    """Adds the WardenAttackSpec calls in text[start:end] to specs[stem]."""
+    for match in SPEC_CALL.finditer(text, start, end):
+        where = where_in(path, text, match)
+        args, _ = call_arguments(text, match.end())
+        active_index = 2 if match.group(1).endswith('of') else 3
+        try:
+            clip = constants.value(args[0])
+        except (ValueError, SyntaxError, IndexError) as error:
+            notes.append('could not read the WardenAttackSpec at %s (clip: %s)' % (where, error))
+            continue
+        try:
+            spec = (int(constants.value(args[1])), int(constants.value(args[active_index])), where)
+        except (ValueError, SyntaxError, IndexError) as error:
+            spec = None
+            notes.append('could not read the WardenAttackSpec at %s (%s; "%s" is checked as an attack, without ticks)'
+                         % (where, error, clip))
+        warden_specs = specs.setdefault(stem, {})
+        if clip not in warden_specs:
+            warden_specs[clip] = spec
+        elif spec and warden_specs[clip] and spec[:2] != warden_specs[clip][:2]:
+            notes.append('the WardenAttackSpec at %s (length %d, activeStart %d) differs from the one at %s; the lint '
+                         'checks the first' % (where, spec[0], spec[1], warden_specs[clip][2]))
+        elif warden_specs[clip] is None:
+            warden_specs[clip] = spec
 
 
 # ------------------------------------------------------------------------------------------------ lint
@@ -525,7 +562,7 @@ def main():
     parser.add_argument('files', nargs='*', type=Path, help='animation JSON files (default: the four wardens)')
     parser.add_argument('--jar', help='GeckoLib jar to read EasingType from (default: the pinned version in the '
                                       'Gradle cache)')
-    parser.add_argument('--no-specs', action='store_true', help='ignore WardenAttackSpec in the code')
+    parser.add_argument('--no-specs', action='store_true', help='ignore WardenAttackSpec in the code and the test')
     parser.add_argument('--java', type=Path, default=WARDEN_JAVA, help='package root of the wardens, for the specs')
     parser.add_argument('--easings', action='store_true', help='print the easing names of the jar and the MCP list')
     options = parser.parse_args()
@@ -537,10 +574,10 @@ def main():
         print('only in the MCP list: %s' % (' '.join(sorted(MCP_EASINGS - easings)) or '-'))
         return 0
     files = options.files or [ANIM_DIR / (stem + '.animation.json') for stem in WARDENS]
-    specs, unreadable = ({}, []) if options.no_specs else read_specs(options.java.resolve())
+    specs, notes = ({}, []) if options.no_specs else read_specs(options.java.resolve())
     print('easing names: %d from %s' % (len(easings), source))
-    for where in unreadable:
-        print('note: could not read the WardenAttackSpec at %s' % where)
+    for note in notes:
+        print('note: ' + note)
     errors = warnings = 0
     for path in files:
         header, report = lint_file(path.resolve(), easings, specs, not options.no_specs)
