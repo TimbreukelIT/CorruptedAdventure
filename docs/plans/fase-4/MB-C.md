@@ -1,0 +1,70 @@
+# MB-C — client-motionlaag van de zegelwachters
+
+Stroom `mbc` (n 122), worktree `wt/f4-mbc`, branch `f4/motion-client`, basis `7eed1763` (interface-commit MB-S).
+Bron: `MOTION.md` MB-9 t/m MB-11, §4b (interface-afspraken), §5.0 (antwoorden gebruiker). Scope: `mobs` (alleen `client/`).
+Client/server: alles client-only (`client/` via `Dist.CLIENT`), geen payloads, geen servercode; `ClientIsolationTest` groen.
+
+## Gebouwd
+
+| Onderdeel | Klasse(n) | MOTION |
+|---|---|---|
+| Fx-implementatie: shake, stof, geluid, particles op het keyframe-frame | `fx/WardenFxClient`, `fx/FxParticle` | MB-10 |
+| Camera-shake | `fx/WardenShake` | MB-10, Q7 |
+| Geo-model met hoofd, veren, flinch, y-smoothing | `motion/WardenGeoModel`, `WardenPose`, `SpringChainState`, `CriticalDamper`, `Flinch`, `StepSmoother`, `ModelSpace`, `PoseBones`, `Springs` | MB-9, MB-11 |
+| Status per wachter | `motion/WardenPoseCache` | MB-9 |
+| Bedrading | `WardenMotionClient`, één regel `WardenFx.set(...)` in `CorruptedAdventureClient` | §4 |
+| Rig per wachter | publieke `RIG` in `VeilWardenRenderer`, `SunWardenRenderer`, `AshswornRenderer`, `UnboundWardenRenderer` | §4 merge-tabel |
+
+(Paden relatief aan `client/entity/warden/`.)
+
+## Technische keuzes
+
+- **Hoofd.** `netHeadYaw`/`headPitch` uit `ENTITY_MODEL_DATA` (GeckoLib geeft ze al in bone-zin), yaw geklemd op ±`headYawMax`,
+  pitch alleen omlaag tot `headPitchMax`, kritisch gedempt (exacte stap, ω 0,8/t ≈ 6 t tot 95 %). Additief op `rig.head`;
+  is `rig.head` = `look_head`, dan 60 % daarop en 40 % op `look_neck`. Additief is veilig: GeckoLib zet elke bone elk frame
+  opnieuw (gekeyd naar de clip, anders naar rust), en bij een re-render van hetzelfde frame wordt `setCustomAnimations` niet
+  aangeroepen.
+- **Gewicht en lock.** Gewicht = `rig.headWeight` × `ctrl_head` × (ACTIVE, levend, niet gestund). Een controller-bone telt
+  alleen als een lopende clip zijn positie keyt (per-entity `BoneSnapshot.isPosAnimInProgress`); anders 1. De client kent de
+  lock van de server niet; het hoofd zet zich vast via (a) `ctrl_head` = 0 in de clip over L..A (M-streams in Blockbench),
+  en/of (b) de server die `yHeadRot` tijdens de lock gelijk houdt aan de body (wens aan MB-S, zie rapport).
+- **Veerketens.** Per tick een *drive* (graden om model-x en -z): yaw-snelheid × hefboom (pivot van de wortelbone; ω × r),
+  versnelling in modelruimte, en de draaisnelheid van de geanimeerde ouders (som van rotX/rotZ omhoog in de boom, ×0,8).
+  Per frame veert elke bone (semi-impliciete Euler, stappen ≤ ¼ t) naar de drive van `i × lagPerBone` ticks geleden,
+  +30 % per bot verder; een bone krijgt het verschil met de bone erboven (de keten buigt, het eind zwiept na), geklemd op
+  `maxDeg`, × gewicht (`ctrl_cloth`, gevolgd over ~4 t). Stilstand van > 5 t tussen frames (buiten beeld) = opnieuw uit rust.
+  Eenheden: stiffness per tick², damping = aandeel verlies per tick, lag in ticks, drives in ° per (°/t × blok) en per blok/t².
+- **Flinch.** 3° op de eerste flinch-bone, 60 % op de volgende, weg van de dichtstbijzijnde speler (≤ 16 blok; de client weet
+  niet wie sloeg — `getHurtDir` is 0 voor mobs), omhullende over `hurtTime` (20 % op, rest terug). Alleen in ACTIVE.
+- **Y-smoothing.** Getekende hoogte volgt omhoog met ≤ 0,25 blok/t, alleen op de grond; vallen, zweven en > 2 blok direct.
+  Via `posY` van de root-bones.
+- **Shake.** Kick op de wachter; per kijker sterkte = graden × (1 − d/r)² × (1 − t/12)², opgeteld, max 2° (Q7: ≤ ~2°),
+  straal ≤ 16, × "Screen Effects". Drie sinussen op pitch/yaw/roll. Los van `client/weather/CameraShake` (backlog).
+- **Fx.** `dust:<n>` (standaard 8, max 48): blokstof van de grond rond de voeten; `contact`: niets zichtbaar (marker);
+  geluid: `playLocalSound` op de wachter (onbekende id → variabel-bereik-event, dus een sounds.json-geluid werkt ook);
+  particle: effect `id` of `id|count` (max 32, alleen `SimpleParticleType`), op de locator-bone. De locator-positie komt uit
+  GeckoLib's matrix van de laatste render van die soort wachter; de eerste keer zet hij tracking aan en valt terug op de
+  pivothoogte boven de voeten.
+
+## Voorlopig (bevestigen bij de teststop)
+
+- Rig-getallen: hoofd ±30°, 35° omlaag; gewicht 1, Asgezworene 0,5 (5b "half gewicht"). Veren via `Springs.cloth`
+  (k 0,05, demping 0,12, lag 1,5, yaw 0,5, accel 300, max 12°), `heavyCloth` (Ontbonden-achtermantel: 0,035/0,1/2/0,4/260/10°),
+  `pendulum` (lantaarn Sluier, kruik Asgezworene: 0,07/0,06/1/0,6/400/18°, altijd aan).
+- Shake-duur 12 t; stof standaard 8 deeltjes; flinch 3° / 1,8°.
+- Ontbonden: de bindkettingen (`chain_1..4`, naar de vloer) krijgen geen veer.
+
+## Bekende grenzen
+
+- GeckoLib verwerkt clips alleen als het model getekend wordt: een wachter buiten beeld stuurt geen events (geen shake of
+  voetstap van een slam achter je). → backlog.
+- Locator-matrix is per soort wachter gedeeld (één wachter per soort per arena: geen probleem in de praktijk).
+- Flinchrichting = dichtstbijzijnde speler, niet de echte aanvaller.
+
+## Tests
+
+- Unit: `CriticalDamperTest` (≈ 6 t, geen overshoot, framerate-onafhankelijk), `SpringChainStateTest` (statische buiging,
+  terugveren, eind volgt later, `maxDeg`, `ctrl_cloth`-fade, framerate, tekens van de drives), `PoseMathTest` (modelruimte,
+  flinch, step), `WardenFxClientTest` (shake-verval en cap, instructie-tokens, `FxParticle`), `WardenRigsTest` (alle
+  rig-bones bestaan in de geo's, ketens volgen de boom, hoofd ≤ 30°) + `ClientIsolationTest`: groen.
+- Client-check (één wachter): zie "Client-check" hieronder.

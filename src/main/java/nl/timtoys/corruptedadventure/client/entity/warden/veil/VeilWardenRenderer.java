@@ -10,17 +10,23 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.client.entity.warden.motion.Springs;
+import nl.timtoys.corruptedadventure.client.entity.warden.motion.WardenGeoModel;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.veil.TheVeilWarden;
+import nl.timtoys.corruptedadventure.entity.warden.motion.SpringChain;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenRig;
 import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAction;
 import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.texture.AnimatableTexture;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.GeoRenderLayer;
 import software.bernie.geckolib.util.Color;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Draws The Veil Warden: asleep as weathered stone ({@code _statue}), awake as steel and mask with the see-through veil
@@ -29,6 +35,8 @@ import software.bernie.geckolib.util.Color;
  * light, where it can be hit.
  */
 public final class VeilWardenRenderer extends GeoEntityRenderer<TheVeilWarden> {
+    /** The head follows the look; the eight veil strips and the lantern on the staff swing (MOTION MB-9, MB-11). */
+    public static final WardenRig RIG = new WardenRig("head", 30.0F, 35.0F, 1.0F, chains(), List.of("torso", "head"));
     private static final ResourceLocation STATUE = texture("_statue");
     private static final ResourceLocation VEIL = texture("_veil");
     private static final ResourceLocation GLOW = texture("_glowmask");
@@ -38,13 +46,24 @@ public final class VeilWardenRenderer extends GeoEntityRenderer<TheVeilWarden> {
     private static final float MIST_ALPHA = 0.45F;
 
     public VeilWardenRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<TheVeilWarden>(CorruptedAdventure.id("the_veil_warden"), false));
+        super(context, new WardenGeoModel<>(CorruptedAdventure.id("the_veil_warden"), RIG));
         addRenderLayer(new Layers(this));
         shadowRadius = 2.2F;
     }
 
     private static ResourceLocation texture(String suffix) {
         return CorruptedAdventure.id("textures/entity/the_veil_warden" + suffix + ".png");
+    }
+
+    private static List<SpringChain> chains() {
+        List<SpringChain> chains = new ArrayList<>();
+        for (String strip : List.of("front_right", "front_left", "side_right", "side_left", "back_right", "back_left",
+                "back_mid_right", "back_mid_left")) {
+            String bone = "slip_" + strip + "_";
+            chains.add(Springs.cloth(List.of(bone + "a", bone + "b", bone + "c")));
+        }
+        chains.add(Springs.pendulum(List.of("lantern")));
+        return List.copyOf(chains);
     }
 
     static boolean isStone(TheVeilWarden warden) {
