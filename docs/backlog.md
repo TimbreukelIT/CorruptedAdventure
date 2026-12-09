@@ -671,3 +671,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
 - [mobs] De flinch van een wachter leunt weg van de dichtstbijzijnde speler: de client weet niet wie sloeg (`getHurtDir` is 0 voor mobs). Een echte richting vraagt een payload of een gesynct veld. (bron: MB-C)
 - [infra] `anim_lint.py`: controleer dat de locator van een particle-keyframe als bone in de geo bestaat (GeckoLib 4.9.3 bakt Blockbench-locators niet; een onbekende naam valt stil terug op het midden van het lijf), en weiger een NaN-radius in `shake`. (bron: review MB-C)
+
+## Uit fase 4 motion, De Ontbonden Wachter (M4, 2026-12-09)
+- [textures] Bone `held_plate` in de hand van de Ontbonden (generator `unbound_warden_model.py` + herimport, MOTION-blockbench §5); daarna in `plate_throw` de plaat 10 → 1, 20 → 0 en de dichtstbijzijnde baanplaat laten krimpen en na 60 t teruggroeien (§5b; vraagt een gesynct "plaat weg"-moment voor de renderer). (bron: M4)
+- [mobs] `turn_l`/`turn_r` (voetverzet bij > 45° in fase 1) en een `roar`-clip bij de gevechtsstart van de Ontbonden. (bron: M4, MOTION §3 M4)
+- [mobs] Ontbonden: de platforms kantelen nog niet vóór ze vallen (BlockDisplay-kanteling, §5b "later"); nu brokkelt de rand 20 t eerder af. (bron: M4)

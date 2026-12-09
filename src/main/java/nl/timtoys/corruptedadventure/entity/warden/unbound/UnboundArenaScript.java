@@ -16,9 +16,13 @@ import nl.timtoys.corruptedadventure.config.UnboundWardenConfig;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.temple.unbound.ChainedPitLayout;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Predicate;
 
 /**
@@ -34,17 +38,31 @@ final class UnboundArenaScript {
     /** North first (behind him), south, where the players came in, last. */
     private static final int[] SOCKET_ORDER = {0, 1, 3, 2};
     private static final int BRIDGE_ROW_TICKS = 6;
-    private static final int FALLING_ONE_IN = 7;
+    /** One floor block in this many tumbles into the pit as a falling block; the rest just goes. */
+    private static final int FALLING_ONE_IN = 3;
+    /** A platform goes from its outer edge (where the chains held it) inward over this many ticks (MOTION §3 M4). */
+    private static final int CRUMBLE_TICKS = 8;
+    /** Its outer edge already sags away this many ticks before it falls ... */
+    private static final int SAG_TICKS = 20;
+    /** ... the floor this far in from the edge, one block in this many. */
+    private static final double SAG_DEPTH = 1.2;
+    private static final int SAG_ONE_IN = 4;
 
     private record Pending(Predicate<ChainedPitLayout.Column> columns, double ring, int due) {
     }
 
+    /** One column's blocks, going on {@code due}. */
+    private record Crumble(List<BlockPos> blocks, @Nullable BlockPos floor, int due) {
+    }
+
     private final List<Pending> pending = new ArrayList<>();
+    private final List<Crumble> crumbling = new ArrayList<>();
     private int ticks;
     private int scheduledPhase = 1;
 
     void reset() {
         pending.clear();
+        crumbling.clear();
         ticks = 0;
         scheduledPhase = 1;
     }
@@ -82,8 +100,20 @@ final class UnboundArenaScript {
             if (ticks >= next.due()) {
                 collapse(level, arena, next);
                 it.remove();
-            } else if (ticks >= next.due() - warn && (next.due() - ticks) % 5 == 0) {
-                announce(level, arena, next);
+            } else {
+                if (ticks >= next.due() - warn && (next.due() - ticks) % 5 == 0) {
+                    announce(level, arena, next);
+                }
+                if (ticks == next.due() - SAG_TICKS) {
+                    sag(level, arena, next);
+                }
+            }
+        }
+        for (Iterator<Crumble> it = crumbling.iterator(); it.hasNext(); ) {
+            Crumble next = it.next();
+            if (ticks >= next.due()) {
+                crumble(level, next);
+                it.remove();
             }
         }
     }
@@ -116,7 +146,7 @@ final class UnboundArenaScript {
     }
 
     private interface Visitor {
-        void visit(BlockPos pos, BlockState state, int localY);
+        void visit(BlockPos pos, BlockState state, int localX, int localY, int localZ);
     }
 
     private static void forEachBlock(ServerLevel level, WardenArena arena, Predicate<ChainedPitLayout.Column> columns,
@@ -132,7 +162,7 @@ final class UnboundArenaScript {
                     BlockPos pos = arena.site().world(x, y, z);
                     BlockState state = level.getBlockState(pos);
                     if (!state.isAir()) {
-                        visitor.visit(pos, state, y);
+                        visitor.visit(pos, state, x, y, z);
                     }
                 }
             }
@@ -142,7 +172,7 @@ final class UnboundArenaScript {
     /** White cracks over the doomed floor and the clank of a straining chain. */
     private static void announce(ServerLevel level, WardenArena arena, Pending doomed) {
         List<BlockPos> floor = new ArrayList<>();
-        forEachBlock(level, arena, doomed.columns(), (pos, state, y) -> {
+        forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> {
             if (y == -1) {
                 floor.add(pos);
             }
@@ -157,32 +187,74 @@ final class UnboundArenaScript {
         level.playSound(null, floor.get(level.random.nextInt(floor.size())), SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 2.0F, 0.5F);
     }
 
-    private static void collapse(ServerLevel level, WardenArena arena, Pending doomed) {
-        List<BlockPos> gone = new ArrayList<>();
-        forEachBlock(level, arena, doomed.columns(), (pos, state, y) -> {
-            if (y == -1 && state.getFluidState().isEmpty() && level.random.nextInt(FALLING_ONE_IN) == 0) {
-                // Some of the floor tumbles into the pit for all to see.
-                FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, state);
-                falling.disableDrop();
-            } else {
-                remove(level, pos);
-            }
-            if (y == -1) {
-                gone.add(pos);
+    /** Before it falls, the doomed floor's outer edge already tumbles away here and there. */
+    private static void sag(ServerLevel level, WardenArena arena, Pending doomed) {
+        double[] outer = {0.0};
+        forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> outer[0] = Math.max(outer[0], Math.hypot(x, z)));
+        forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> {
+            if (y == -1 && Math.hypot(x, z) >= outer[0] - SAG_DEPTH && level.random.nextInt(SAG_ONE_IN) == 0) {
+                tumble(level, pos, state);
             }
         });
-        for (int i = 0; i < gone.size(); i += 4) {
-            UnboundEffects.burst(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()),
-                    Vec3.atCenterOf(gone.get(i)), 8, 0.4, 0.3, 0.4);
-        }
-        if (!gone.isEmpty()) {
-            BlockPos middle = gone.get(gone.size() / 2);
+    }
+
+    /**
+     * The doomed part goes column by column, from its outer edge (where the chains held it) inward over
+     * {@link #CRUMBLE_TICKS}; the centre's radius shrinks at once, so he and the slam's mark already keep to the new edge.
+     */
+    private void collapse(ServerLevel level, WardenArena arena, Pending doomed) {
+        Map<Long, List<BlockPos>> columns = new HashMap<>();
+        Map<Long, BlockPos> floors = new HashMap<>();
+        Map<Long, Double> reach = new HashMap<>();
+        double[] span = {Double.MAX_VALUE, 0.0};
+        forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> {
+            long key = ((long) x << 32) ^ (z & 0xffffffffL);
+            columns.computeIfAbsent(key, k -> new ArrayList<>()).add(pos);
+            if (y == -1) {
+                floors.put(key, pos);
+            }
+            double distance = Math.hypot(x, z);
+            reach.put(key, distance);
+            span[0] = Math.min(span[0], distance);
+            span[1] = Math.max(span[1], distance);
+        });
+        double width = Math.max(1.0, span[1] - span[0]);
+        columns.forEach((key, blocks) -> {
+            int delay = (int) Math.round((span[1] - reach.get(key)) / width * CRUMBLE_TICKS);
+            crumbling.add(new Crumble(blocks, floors.get(key), ticks + delay));
+        });
+        if (!floors.isEmpty()) {
+            BlockPos middle = floors.values().iterator().next();
             level.playSound(null, middle, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 3.0F, 0.4F);
             level.playSound(null, middle, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 3.0F, 0.5F);
         }
         if (doomed.ring() > 0) {
             arena.setValue(UnboundWarden.VALUE_CENTRE_RADIUS, (float) doomed.ring());
         }
+    }
+
+    /** One column goes: some of its floor tumbles into the pit for all to see, the rest breaks away in dust. */
+    private static void crumble(ServerLevel level, Crumble column) {
+        for (BlockPos pos : column.blocks()) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) {
+                continue;
+            }
+            if (pos.equals(column.floor()) && state.getFluidState().isEmpty() && level.random.nextInt(FALLING_ONE_IN) == 0) {
+                tumble(level, pos, state);
+            } else {
+                remove(level, pos);
+            }
+        }
+        if (column.floor() != null && level.random.nextInt(3) == 0) {
+            UnboundEffects.burst(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE_TILES.defaultBlockState()),
+                    Vec3.atCenterOf(column.floor()), 6, 0.4, 0.3, 0.4);
+        }
+    }
+
+    private static void tumble(ServerLevel level, BlockPos pos, BlockState state) {
+        FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, state);
+        falling.disableDrop();
     }
 
     private static void remove(ServerLevel level, BlockPos pos) {

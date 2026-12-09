@@ -4,33 +4,36 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * {@code [unbound_warden]}: the attacks and arena changes of The Unbound Warden, boundary 4-5
- * (fase-4-zegelwachters-concept.md). Health, armour, damage and the phase thresholds are the shared keys of the seal
- * wardens. Read live. Times in ticks, distances in blocks.
+ * (fase-4-zegelwachters-concept.md). Health, armour, damage, turning and the phase thresholds are the shared keys of the
+ * seal wardens; the attacks' ticks are those of their clips ({@code UnboundWardenMotion}). Read live. Times in ticks,
+ * distances in blocks.
  */
 public final class UnboundWardenConfig {
-    public final ModConfigSpec.IntValue attackGapTicks;
+    public final ModConfigSpec.IntValue pausePhase1Min;
+    public final ModConfigSpec.IntValue pausePhase1Max;
+    public final ModConfigSpec.IntValue pausePhase2Min;
+    public final ModConfigSpec.IntValue pausePhase2Max;
+    public final ModConfigSpec.IntValue pausePhase3Min;
+    public final ModConfigSpec.IntValue pausePhase3Max;
+    public final ModConfigSpec.IntValue rearTicks;
+    public final ModConfigSpec.DoubleValue driftStop;
+    public final ModConfigSpec.DoubleValue driftGo;
 
-    public final ModConfigSpec.IntValue sweepHitTicks;
-    public final ModConfigSpec.DoubleValue sweepRange;
     public final ModConfigSpec.DoubleValue sweepDamageFactor;
 
-    public final ModConfigSpec.IntValue chainThrowTicks;
     public final ModConfigSpec.DoubleValue chainRange;
     public final ModConfigSpec.DoubleValue chainPull;
     public final ModConfigSpec.DoubleValue chainDamageFactor;
 
-    public final ModConfigSpec.IntValue mantleWarnTicks;
     public final ModConfigSpec.DoubleValue mantleReach;
     public final ModConfigSpec.DoubleValue mantleSpeed;
     public final ModConfigSpec.DoubleValue mantlePush;
     public final ModConfigSpec.DoubleValue mantleDamageFactor;
     public final ModConfigSpec.IntValue mantlePoisonTicks;
 
-    public final ModConfigSpec.IntValue plateWindupTicks;
     public final ModConfigSpec.DoubleValue plateSpeed;
     public final ModConfigSpec.DoubleValue plateDamageFactor;
 
-    public final ModConfigSpec.IntValue slamHitTicks;
     public final ModConfigSpec.DoubleValue slamRadius;
     public final ModConfigSpec.DoubleValue slamDamageFactor;
 
@@ -50,32 +53,36 @@ public final class UnboundWardenConfig {
 
     UnboundWardenConfig(ModConfigSpec.Builder builder) {
         builder.comment("The Unbound Warden, the seal warden of boundary 4-5").push("unbound_warden");
-        attackGapTicks = builder.comment("Pause between two attacks").defineInRange("attackGapTicks", 30, 0, 1200);
+        pausePhase1Min = builder.comment("Ticks of rest after an attack (phase 1: single attacks), at least ...")
+                .defineInRange("pausePhase1Min", 24, 0, 1200);
+        pausePhase1Max = builder.comment("... and at most").defineInRange("pausePhase1Max", 40, 0, 1200);
+        pausePhase2Min = builder.comment("Ticks of rest after an attack or a string in phase 2")
+                .defineInRange("pausePhase2Min", 16, 0, 1200);
+        pausePhase2Max = builder.defineInRange("pausePhase2Max", 30, 0, 1200);
+        pausePhase3Min = builder.comment("Ticks of rest after an attack or a string in phase 3")
+                .defineInRange("pausePhase3Min", 12, 0, 1200);
+        pausePhase3Max = builder.defineInRange("pausePhase3Max", 24, 0, 1200);
+        rearTicks = builder.comment("Phase 2: ticks a fighter must keep behind him before the mantle's wave answers")
+                .defineInRange("rearTicks", 40, 1, 1200);
+        driftStop = builder.comment("Phase 2: he stops drifting toward his prey this near (blocks, middle to middle; where his sword arc comes down) ...")
+                .defineInRange("driftStop", 6.5, 0.0, 32.0);
+        driftGo = builder.comment("... and drifts again only beyond this").defineInRange("driftGo", 8.5, 0.0, 32.0);
 
-        sweepHitTicks = builder.comment("Sword arc: ticks from its start to the blow (the animation lands at 28)")
-                .defineInRange("sweepHitTicks", 28, 1, 200);
-        sweepRange = builder.defineInRange("sweepRange", 15.0, 1.0, 40.0);
-        sweepDamageFactor = builder.comment("Share of the attack damage").defineInRange("sweepDamageFactor", 1.0, 0.0, 10.0);
+        sweepDamageFactor = builder.comment("Sword arc: share of the attack damage").defineInRange("sweepDamageFactor", 1.0, 0.0, 10.0);
 
-        chainThrowTicks = builder.comment("Chain throw: warning before the chain flies")
-                .defineInRange("chainThrowTicks", 20, 6, 200);
         chainRange = builder.defineInRange("chainRange", 40.0, 4.0, 64.0);
         chainPull = builder.comment("Speed the caught are dragged with").defineInRange("chainPull", 1.7, 0.0, 4.0);
         chainDamageFactor = builder.defineInRange("chainDamageFactor", 0.4, 0.0, 10.0);
 
-        mantleWarnTicks = builder.comment("Mantle wave: warning (1.5 s on the plate)").defineInRange("mantleWarnTicks", 30, 1, 200);
         mantleReach = builder.defineInRange("mantleReach", 36.0, 4.0, 48.0);
         mantleSpeed = builder.comment("Blocks the wave travels per tick").defineInRange("mantleSpeed", 1.1, 0.1, 4.0);
         mantlePush = builder.defineInRange("mantlePush", 1.25, 0.0, 4.0);
         mantleDamageFactor = builder.defineInRange("mantleDamageFactor", 0.5, 0.0, 10.0);
         mantlePoisonTicks = builder.defineInRange("mantlePoisonTicks", 60, 0, 1200);
 
-        plateWindupTicks = builder.comment("Thrown plate (phase 2): warning").defineInRange("plateWindupTicks", 20, 1, 200);
         plateSpeed = builder.defineInRange("plateSpeed", 1.3, 0.2, 4.0);
         plateDamageFactor = builder.defineInRange("plateDamageFactor", 0.7, 0.0, 10.0);
 
-        slamHitTicks = builder.comment("Slam from the pit (phase 3): ticks to the blow; the spot is fixed 10 ticks before")
-                .defineInRange("slamHitTicks", 30, 12, 200);
         slamRadius = builder.defineInRange("slamRadius", 3.5, 0.5, 12.0);
         slamDamageFactor = builder.defineInRange("slamDamageFactor", 1.2, 0.0, 10.0);
 

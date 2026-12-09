@@ -28,6 +28,8 @@ import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
+import nl.timtoys.corruptedadventure.entity.warden.unbound.UnboundAttack;
+import nl.timtoys.corruptedadventure.entity.warden.unbound.UnboundWarden;
 
 import java.util.Arrays;
 import java.util.Locale;
@@ -35,7 +37,7 @@ import java.util.Locale;
 /**
  * {@code /ca warden ...} for tests: {@code locate}, {@code tp <warden>}, {@code wake <warden>}, {@code reset <warden>},
  * {@code strike <warden> <attack>} (one attack of the awake warden at you, for the motion checks with {@code /tick step};
- * the Sun Warden's for now),
+ * the Sun Warden's and the Unbound Warden's),
  * {@code seal <players> <warden> <broken>}, {@code build <warden>} (places the temple where you stand, its front facing
  * you, and moves the arena there) and {@code forget <warden>} (back to the natural site). Works on the arenas of the
  * dimension of the source. Texts are {@code commands.corruptedadventure.warden.*}.
@@ -128,10 +130,24 @@ final class WardenCommand {
         WardenArena arena = arena(context);
         ServerPlayer player = context.getSource().getPlayerOrException();
         String name = StringArgumentType.getString(context, "attack");
+        if (arena.warden(context.getSource().getLevel()) instanceof UnboundWarden unbound) {
+            return strikeUnbound(context, arena, unbound, player, name);
+        }
         SunAttack attack = Arrays.stream(SunAttack.values()).filter(each -> each.name().equalsIgnoreCase(name))
                 .findFirst().orElse(null);
         boolean struck = attack != null && arena.warden(context.getSource().getLevel()) instanceof SunWarden sun
                 && sun.mayStrike() && sun.strike(attack, player);
+        context.getSource().sendSuccess(() -> Component.translatable(KEY + (struck ? "struck" : "cannot_strike"),
+                arena.kind().title(), name), true);
+        return struck ? 1 : 0;
+    }
+
+    /** The Unbound Warden's attack by name ({@code sweep}, {@code chain}, {@code mantle}, {@code plate}, {@code slam}), in his phase's stance. */
+    private static int strikeUnbound(CommandContext<CommandSourceStack> context, WardenArena arena, UnboundWarden unbound,
+                                     ServerPlayer player, String name) {
+        UnboundAttack attack = Arrays.stream(UnboundAttack.values()).filter(each -> each.name().equalsIgnoreCase(name))
+                .findFirst().orElse(null);
+        boolean struck = attack != null && unbound.mayStrike() && unbound.strike(attack, player);
         context.getSource().sendSuccess(() -> Component.translatable(KEY + (struck ? "struck" : "cannot_strike"),
                 arena.kind().title(), name), true);
         return struck ? 1 : 0;
