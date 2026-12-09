@@ -8,12 +8,18 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.client.entity.warden.motion.Springs;
+import nl.timtoys.corruptedadventure.client.entity.warden.motion.WardenGeoModel;
+import nl.timtoys.corruptedadventure.entity.warden.motion.SpringChain;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenRig;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWarden;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenContent;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
-import software.bernie.geckolib.model.DefaultedEntityGeoModel;
 import software.bernie.geckolib.renderer.GeoEntityRenderer;
 import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Draws the Sun Warden: the statue under its sand crust while it sleeps, then one texture per phase (the white cracks
@@ -21,13 +27,15 @@ import software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer;
  * pedestal, and in phase 3 half the sun disc is gone (its shards fly off in the clip first).
  */
 public final class SunWardenRenderer extends GeoEntityRenderer<SunWarden> {
+    /** The head follows the look; the five mantle strips swing (MOTION MB-9, MB-11). */
+    public static final WardenRig RIG = new WardenRig("head", 30.0F, 35.0F, 1.0F, chains(), List.of("torso", "head"));
     private static final ResourceLocation STATUE = texture("sun_warden_statue");
     private static final ResourceLocation PHASE_1 = texture("sun_warden");
     private static final ResourceLocation PHASE_2 = texture("sun_warden_p2");
     private static final ResourceLocation PHASE_3 = texture("sun_warden_p3");
 
     private SunWardenRenderer(EntityRendererProvider.Context context) {
-        super(context, new DefaultedEntityGeoModel<>(CorruptedAdventure.id("sun_warden"), false));
+        super(context, new WardenGeoModel<>(CorruptedAdventure.id("sun_warden"), RIG));
         addRenderLayer(new AutoGlowingGeoLayer<>(this));
         shadowRadius = 2.5F;
     }
@@ -38,6 +46,14 @@ public final class SunWardenRenderer extends GeoEntityRenderer<SunWarden> {
 
     private static ResourceLocation texture(String name) {
         return CorruptedAdventure.id("textures/entity/" + name + ".png");
+    }
+
+    private static List<SpringChain> chains() {
+        List<SpringChain> chains = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            chains.add(Springs.cloth(List.of("mantle_" + i, "mantle_" + i + "_low")));
+        }
+        return List.copyOf(chains);
     }
 
     @Override

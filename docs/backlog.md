@@ -665,4 +665,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
 - [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)
 - [infra] `anim_lint.py`: voet-op-de-grond-check in stance-vensters (oude MB-T-lijst) vraagt geometrie + pose-evaluatie; nu alleen visueel via `WardenBB.screenshot` met `clip`/`time`. (bron: MB-T)
-- [mobs] `WardenInstruction.parseAll` robuust maken voor een timeline-waarde die een JSON-lijst was (GeckoLib geeft `"[a;, b;]"`); de lint weigert lijsten al, dit is een vangnet. (bron: MB-T)
+
+## Uit fase 4 motion, client (MB-C, 2026-12-09)
+- [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
+- [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
+- [mobs] De flinch van een wachter leunt weg van de dichtstbijzijnde speler: de client weet niet wie sloeg (`getHurtDir` is 0 voor mobs). Een echte richting vraagt een payload of een gesynct veld. (bron: MB-C)
+- [infra] `anim_lint.py`: controleer dat de locator van een particle-keyframe als bone in de geo bestaat (GeckoLib 4.9.3 bakt Blockbench-locators niet; een onbekende naam valt stil terug op het midden van het lijf), en weiger een NaN-radius in `shake`. (bron: review MB-C)

@@ -127,6 +127,30 @@ public final class WardenAttackRunner {
         return running != null && running.locked;
     }
 
+    /**
+     * Whether the head is held on the body, from the lock to the end of the active window: clients do not know the lock,
+     * so the server's head is what stops the head on every client.
+     */
+    public boolean holdsHead() {
+        return running != null && running.holdsHead();
+    }
+
+    /** The pitch it holds while {@link #holdsHead()}: its pitch at the lock. */
+    public float heldPitch() {
+        return running == null ? warden.getXRot() : running.lockedPitch;
+    }
+
+    /**
+     * From its head turn, after the look control: holds the head again if the attack already ran this tick (started or
+     * locked from a goal). Otherwise the runner's own tick, later in the entity tick, holds it.
+     */
+    public void holdHead() {
+        Running<?> attack = running;
+        if (attack != null && attack.lastRun == warden.tickCount) {
+            attack.applyHeadHold();
+        }
+    }
+
     @Nullable
     public WardenAttackSpec current() {
         return running == null ? null : running.spec;
@@ -153,6 +177,8 @@ public final class WardenAttackRunner {
         private final int startTick;
         private int ticks;
         private float aimYaw;
+        private float lockedPitch;
+        private int lastRun = -1;
         private boolean locked;
         private boolean stepsBlocked;
 
@@ -183,11 +209,14 @@ public final class WardenAttackRunner {
             } else if (!locked) {
                 locked = true;
                 aimYaw = warden.getYRot();
+                lockedPitch = warden.getXRot();
                 warden.stopTurning();
                 if (clipTick >= 0) {
                     moves.lock(self, aimYaw);
                 }
             }
+            lastRun = warden.tickCount;
+            applyHeadHold();
             if (clipTick < 0) {
                 return;
             }
@@ -201,6 +230,17 @@ public final class WardenAttackRunner {
                 if (step.x != 0.0 || step.z != 0.0) {
                     applyStep(step);
                 }
+            }
+        }
+
+        private boolean holdsHead() {
+            return locked && spec.section(ticks) != AttackSection.RECOVERY && spec.section(ticks) != AttackSection.DONE;
+        }
+
+        private void applyHeadHold() {
+            if (holdsHead()) {
+                warden.setYHeadRot(warden.yBodyRot);
+                warden.setXRot(lockedPitch);
             }
         }
 

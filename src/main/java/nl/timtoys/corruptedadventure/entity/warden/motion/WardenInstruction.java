@@ -33,8 +33,15 @@ public record WardenInstruction(String name, List<String> args) {
         if (instructions == null) {
             return result;
         }
-        for (String token : instructions.split("[;\\n]")) {
+        // A multi-line Blockbench keyframe is a JSON list; GeckoLib hands it over as "[contact;, shake:1.5:16;]".
+        for (String token : instructions.split("[;,\\n]")) {
             String trimmed = token.strip();
+            if (trimmed.startsWith("[")) {
+                trimmed = trimmed.substring(1).strip();
+            }
+            if (trimmed.endsWith("]")) {
+                trimmed = trimmed.substring(0, trimmed.length() - 1).strip();
+            }
             if (trimmed.isEmpty()) {
                 continue;
             }

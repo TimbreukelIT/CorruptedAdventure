@@ -194,6 +194,34 @@ public final class WardenMotionGameTests {
         });
     }
 
+    @GameTest(template = TEMPLATE, batch = "motion_base_head", timeoutTicks = TIMEOUT)
+    public static void theHeadHoldsOnTheBodyFromTheLockThroughTheBlow(GameTestHelper helper) {
+        Court court = Court.create(helper);
+        WardenAttackSpec spec = STRIKE.window(16);
+        court.whenActive(warden -> {
+            warden.setNoAi(true);
+            warden.setYHeadRot(warden.yBodyRot + 20.0F);
+            warden.setXRot(15.0F);
+            warden.attackRunner().start(warden, spec, new Hits(null), null);
+            court.each(tick -> {
+                float head = Mth.wrapDegrees(warden.getYHeadRot() - warden.yBodyRot);
+                if (tick < spec.lockTick()) {
+                    court.check(Math.abs(head - 20.0F) < 0.01F, "the head is free before the lock: " + head);
+                } else if (tick <= spec.activeEnd()) {
+                    court.check(warden.getYHeadRot() == warden.yBodyRot, "head on the body on tick " + tick + ": " + head);
+                    court.check(warden.getXRot() == 15.0F, "pitch held on tick " + tick + ": " + warden.getXRot());
+                    // Whatever turns the head between two ticks, the runner puts it back.
+                    warden.setYHeadRot(warden.yBodyRot + 20.0F);
+                    warden.setXRot(-30.0F);
+                } else {
+                    court.check(Math.abs(head - 20.0F) < 0.01F && warden.getXRot() == -30.0F,
+                            "the head is free again after the blow: " + head + ", pitch " + warden.getXRot());
+                    court.succeed();
+                }
+            });
+        });
+    }
+
     // ------------------------------------------------------------------------------------------------ MB-4, MB-6
 
     @GameTest(template = TEMPLATE, batch = "motion_base_walk", timeoutTicks = TIMEOUT)

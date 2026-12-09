@@ -181,10 +181,13 @@ Voorbeeld: `contact;shake:1.5:16;` op 1,20 s = tick 24.
   - Euler-stappen > 90° tussen twee keys;
   - catmullrom en linear gemengd in één kanaal;
   - een `contact` in een clip die geen aanval is.
-- **Welke clips aanvallen zijn.** De specs worden uit `entity/warden/<veil|sun|ashsworn|unbound>/*.java` gelezen:
+- **Welke clips aanvallen zijn.** De specs worden uit `entity/warden/<veil|sun|ashsworn|unbound>/*.java` gelezen, en uit de
+  `new WardenClips(file, prefix, specs, controllers)`-entries in `AnimationContactTest.WARDENS` (daar zetten M1–M4 hun specs; de wachter
+  volgt uit `file`, bijvoorbeeld `"the_veil_warden.animation.json"`). Vorm:
   `WardenAttackSpec.of(clip, length, activeStart, recoveryEnd)` en `new WardenAttackSpec(clip, length, lock, activeStart, …)`. Argumenten
   mogen literals zijn, `static final int/String`-constanten (ook `Klasse.NAAM`) en eenvoudige rekenkunde. Een spec die de lint niet kan
-  oplossen, telt wel als aanval, maar zonder tick-check (er komt een `note:`). Heeft een wachter nog geen enkele spec, dan geldt de
+  oplossen, telt wel als aanval, maar zonder tick-check (er komt een `note:`). Staat een clip twee keer met andere getallen (code en
+  test), dan komt er een `note:` en telt de eerste (de code). Heeft een wachter nog geen enkele spec, dan geldt de
   vaste lijst in `WARDENS`. `--no-specs` forceert die lijst.
 - `--easings` toont de namen uit de jar naast de MCP-lijst. Stand 2026-12-09: de jar heeft er 34. Dat zijn de 32 van de MCP plus `none`
   (alias van linear) en `catmullrom`.
@@ -223,8 +226,9 @@ Voorbeeld: `contact;shake:1.5:16;` op 1,20 s = tick 24.
    de eindkey; pluginbron `keyframeGetLerp`), maar catmullrom niet.
 4. **Bezier.** De Bedrock-export bakt bezier tot losse keys per tick, en dat geeft ruis in de JSON. De GeckoLib-export schrijft
    `"easing": "bezier"` (pluginbron), en dat speelt GeckoLib 4.9.3 als linear. Daarom: geen bezier.
-5. **Een timeline-script van meerdere regels wordt een JSON-lijst.** GeckoLib maakt daar `"[contact;, shake:1.5:16;]"` van, en dan wordt
-   `[contact` niet als contact herkend. Zet alles op één regel. De lint weigert een lijst.
+5. **Een timeline-script van meerdere regels wordt een JSON-lijst.** GeckoLib maakt daar `"[contact;, shake:1.5:16;]"` van. Vóór MB-S
+   `3360f2ba` werd `[contact` dan niet als contact herkend; nu leest `WardenInstruction.parseAll` die vorm wel (haken eraf, `,` telt als
+   scheiding). Dat is een vangnet: zet alles op één regel. De lint weigert een lijst.
 6. **Easing in een `pre`/`post`-key.**
    - GeckoLib leest `easing`/`easingArgs` alleen uit de vorm `{"vector": …}` (GeckoLib 4.9.3 `BakedAnimationsAdapter`, javap). Bij
      `pre`/`post` is `lerp_mode` de easing.

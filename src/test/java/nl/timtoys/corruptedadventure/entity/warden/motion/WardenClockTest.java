@@ -43,4 +43,15 @@ class WardenClockTest {
         assertFalse(WardenInstruction.hasContact("contacts;"));
         assertTrue(WardenInstruction.parseAll(" ; ").isEmpty());
     }
+
+    @Test
+    void aBlockbenchListReadsLikeOneLine() {
+        List<WardenInstruction> tokens = WardenInstruction.parseAll("[contact;, shake:1.5:16;]");
+        assertEquals(2, tokens.size());
+        assertTrue(tokens.get(0).is(WardenInstruction.CONTACT));
+        assertTrue(tokens.get(1).is(WardenInstruction.SHAKE));
+        assertEquals(16.0F, tokens.get(1).floatArg(1, 0.0F), "no bracket left on the last argument");
+        assertTrue(WardenInstruction.hasContact("[contact]"));
+        assertTrue(WardenInstruction.parseAll("[]").isEmpty());
+    }
 }

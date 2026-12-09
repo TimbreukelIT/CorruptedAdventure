@@ -25,6 +25,11 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
     strikte variant staat `@Disabled`.
 - **MB-3** `WardenBodyControl` (no-op) + `SealWarden.tickHeadTurn`: body = yaw aan beide kanten, hoofd ±30°
   (`getMaxHeadYRot`).
+  - Hoofdlock (wens MB-C, goedgekeurd door main): van de lock tot en met het einde van ACTIVE zet de runner
+    `yHeadRot = yBodyRot` en houdt hij `xRot` op de waarde bij de lock. Clients kennen de lock niet; zo zet het hoofd
+    zich via de server-`yHeadRot` overal vast.
+  - Dit gebeurt in de eigen tick van de runner. Ook in `tickHeadTurn` (na de look control) als de aanval die tick al
+    liep, zodat een start of lock vanuit een goal dezelfde tick vastzit.
 - **MB-4** `WardenMoveControl` + `WardenGait` + `StandOff`.
   - Optrekken en afremmen gaan lineair in de bereikte snelheid. De vanilla-duw groeit met speed², daarom krijgt
     `setSpeed` de wortel van de fractie.
@@ -74,10 +79,11 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
   - `EasingNamesTest`: 34 namen, gelijk aan de jar;
   - `AnimationContactTest`: checker + fixture; de lijst `WARDENS` vullen M1–M4;
   - `NoDirectYawTest`.
-- GameTests `gametest/WardenMotionGameTests`: 9 tests, elk in een eigen batch `motion_base_*`, met een eigen stenen hof op
+- GameTests `gametest/WardenMotionGameTests`: 10 tests, elk in een eigen batch `motion_base_*`, met een eigen stenen hof op
   +40 die na afloop weer weg is.
   - Tests: `damageLandsOnTheActiveTick`, `aStunTriggersTheFollowClipAndDealsNoDamage`, `deathMidAttackDealsNoMoreDamage`,
-    `rotationNeverExceedsTheCap`, `aimIsFrozenAfterTheLock`, `bodyFollowsYawEveryTick`, `walkerRampsUpAndDown`,
+    `rotationNeverExceedsTheCap`, `aimIsFrozenAfterTheLock`, `bodyFollowsYawEveryTick`,
+    `theHeadHoldsOnTheBodyFromTheLockThroughTheBlow`, `walkerRampsUpAndDown`,
     `standOffHasHysteresis`, `noWalkingDuringAnAttack`.
   - `DummyWarden` onthoudt zijn getriggerde clips en gebruikt `WardenMoveControl`.
 - Uitslagen: zie "Log". Schadetests slaan een stil varken: een verse testspeler is 60 ticks onkwetsbaar.
@@ -87,6 +93,14 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
   events filtert de common controller.
 - Contact-marker: timeline-keyframe `contact` (precies één per aanval, op `activeStart`). Verder `shake:<graden>:<radius>`
   en `dust:<n>`.
+  - Werkwijze: alles op één regel.
+  - Een Blockbench-lijst (`"[contact;, shake:1.5:16;]"` na GeckoLib) wordt ook goed gelezen: `parseAll` haalt de haken
+    weg en splitst ook op `,`.
+- De animatie-JSON's zijn op deze branch niet aangeraakt. MB-T exporteert ze opnieuw op `f4/motion-tools`.
+- `anim_lint.py` (MB-T, vanaf 71a48a2d) leest de specs ook uit `AnimationContactTest.WARDENS`.
+  - Houd `file` daar een string-literal of een `static final String`.
+  - Staat dezelfde clip ook met andere getallen in de code, dan geeft de lint een melding en gebruikt hij de spec uit de
+    code.
 - Een wachter met de MB-8-indeling: `WardenControllers.body(...)` als laatste registreren, `attackController()` laten op
   `"body"`, `interruptClip` per reden overriden en de specs in `AnimationContactTest.WARDENS` zetten.
 
@@ -104,3 +118,6 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
   windup. Het lijf staat steeds gelijk met de kijkrichting, model en hitbox draaien samen, de windup is zichtbaar. Geen
   excepties in de server- en clientlog.
 - 18:58 `/code-review low 00ed9707..f4/motion-base`: geen bevindingen.
+- 19:10 hoofdlock + `parseAll` voor de lijstvorm (MB-T). Eerste GameTest-run: het hoofd bleef één tick te lang vast,
+  omdat `tickHeadTurn` vóór de runner-tick loopt. Opgelost: die hook houdt alleen vast als de runner die tick al liep.
+  Daarna unit tests groen en GameTests 152/152 groen.
