@@ -1688,7 +1688,7 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
   hendel-shortcut, wenteltrap om een put, poortkamer achter tralies; regio `veil_mist`, `swap`/`lever`/`zone`, encounter met
   roster `sample`), `SampleStyle` (vanilla blokken).
 - **commando's:** `command/dungeon/DungeonCommand` (`/ca dungeon`), `DungeonBuildCommand` (`build <wachter|sample> [here]`,
-  `tp <wachter> <knoop>`, `sweep <wachter> <n>`); `map`/`scan`/`state` zijn stubs voor D2/D3/D4.
+  `tp <wachter> <knoop>`, `sweep <wachter> <n>`: fallbacks, regels, tijd, laagste/hoogste origin-Y, per seed een logregel); `map`/`scan`/`state` zijn stubs voor D2/D3/D4.
 - **haken in bestaande code:** `WardenTempleStructure` (voegt het piece toe), `TempleCanvas` (constructor met lokale bounds,
   `lootChest`, `clip()`), `WardenSites.sampled` publiek, `TempleDesign.ports()`, `CommonConfig` `[dungeons] devSample`.
 - **runtime-contract (infra, D1·0):** `dungeon/runtime/` (`DungeonContext`, `DungeonSystem(s)`, `Mechanism(s)`,

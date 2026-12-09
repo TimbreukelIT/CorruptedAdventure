@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.command.dungeon;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.logging.LogUtils;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
@@ -36,6 +37,8 @@ import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 
+import org.slf4j.Logger;
+
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
@@ -44,9 +47,11 @@ import java.util.stream.Stream;
  * {@code /ca dungeon build <warden|sample> [here]} (the whole dungeon at once: at the temple, or with {@code here} at a
  * temple standing where you stand, its front facing you; {@code sample} is the engine's sample at the Veil temple),
  * {@code /ca dungeon tp <warden> <node>} and {@code /ca dungeon sweep <warden> <n>} (plan the dungeon for the world's
- * seed and the next n - 1: time, fallbacks, broken rules). Development only; plain texts.
+ * seed and the next n - 1: time, fallbacks, broken rules, the lowest and highest temple origin y; one log line per
+ * seed with its temple origin). Development only; plain texts.
  */
 final class DungeonBuildCommand {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final String SAMPLE = "sample";
     private static final DynamicCommandExceptionType UNKNOWN =
             new DynamicCommandExceptionType(name -> Component.literal("Unknown dungeon: " + name));
@@ -158,6 +163,10 @@ final class DungeonBuildCommand {
         long slowest = 0;
         long total = 0;
         int broken = 0;
+        long lowSeed = 0;
+        long highSeed = 0;
+        int low = Integer.MAX_VALUE;
+        int high = Integer.MIN_VALUE;
         for (int i = 0; i < seeds; i++) {
             long seed = overworld.getSeed() + i;
             SiteSpot spot = kind.temple().locate(new SpotContext(kind, seed, RingLayout.current()));
@@ -169,17 +178,30 @@ final class DungeonBuildCommand {
             long took = System.nanoTime() - start;
             total += took;
             slowest = Math.max(slowest, took);
-            if (!PlanChecks.problems(blueprint.graph(), plan).isEmpty()) {
+            List<String> problems = PlanChecks.problems(blueprint.graph(), plan);
+            if (!problems.isEmpty()) {
                 broken++;
             }
+            BlockPos origin = plan.site().origin();
+            if (origin.getY() < low) {
+                low = origin.getY();
+                lowSeed = seed;
+            }
+            if (origin.getY() > high) {
+                high = origin.getY();
+                highSeed = seed;
+            }
+            LOGGER.info("{} dungeon sweep, seed {}: temple origin {} {} {}, {} ms, {} broken rules", kind.getSerializedName(),
+                    seed, origin.getX(), origin.getY(), origin.getZ(), took / 1_000_000, problems.size());
         }
         long fellBack = Embedder.fallbacks() - fallbacks;
         long average = total / seeds / 1_000_000;
         long max = slowest / 1_000_000;
         int brokenPlans = broken;
+        String heights = String.format("temple origin y %d (seed %d) to %d (seed %d)", low, lowSeed, high, highSeed);
         source.sendSuccess(() -> Component.literal(String.format("%s dungeon over %d seeds: %d fallbacks, %d with broken "
-                + "rules, plan %d ms on average, %d ms at most", kind.getSerializedName(), seeds, fellBack, brokenPlans,
-                average, max)), true);
+                + "rules, plan %d ms on average, %d ms at most; %s (every seed in the log)", kind.getSerializedName(),
+                seeds, fellBack, brokenPlans, average, max, heights)), true);
         return seeds;
     }
 
