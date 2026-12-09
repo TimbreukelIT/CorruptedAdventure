@@ -22,6 +22,10 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
   monsterkamers, fossielen, lush/sculk). Alternatief bij bezwaar: alleen een lijst schadelijke features weren (meer
   onderhoud) of de verticale marge boven de elementen kleiner. Code: `DungeonFeatureGuard.blocks`,
   `GuardVolumes.MARGIN`/`MARGIN_Y`.
+- **Open voor INT-E: wereldscan op 3 seeds** (D3 §4/§5). Draait zodra D1 gemerged is:
+  `bash tools/test/dungeon-scan.sh d3scan the_veil_warden --seeds 20260930,<s2>,<s3> --dev-sample`. Kies één seed met
+  de sluier laag (oorsprong Y ≈ 40) via `/ca dungeon sweep`. Doel: 0 `fluid`, 0 `cave`, 0 `missing`; rapporten in
+  `build/test/d3-report/`. Vindt de scan iets wat de schil niet oplost, dan komt er een backlog-regel "D3b aquifer-masker".
 
 ## D4 — runtime
 
