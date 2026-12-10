@@ -115,7 +115,7 @@ glimp door het torenvenster (na de schilfix), 16 plankaarten van 3 seeds.
   boog +39 (`/ca ring`, seed 20260930). Oorzaak: de voorkant van het klooster volgt de grens maar op een kwartslag; op de helft
   van de grens helt de geul daardoor naar buiten. Fix: de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant
   ligt en de boog in ring 2 (`VeilSiteFinder.runsOutward`). Na de fix in een nieuwe wereld: geul −38, arena −18, boog +24
-  (ring 1 → ring 2); over 12 seeds overal ring 1 → ring 2, zoektijd 3,1–5,8 s (vóór 2,5–6,3). Besluit gebruiker: optie 1.
+  (ring 1 → ring 2); over 12 seeds overal ring 1 → ring 2, zoektijd 3,1–5,8 s (vóór 2,5–6,1). Besluit gebruiker: optie 1.
   Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
   het centrum (Zon en Ontbonden via `defaultSpot`, Asgezworene van de kloof af, die radiaal naar buiten ligt): geen fout daar.
   **Lijst voor D9–D11:** een dungeon die van ring n naar ring n+1 loopt, legt dat vast met een test op het plan (`node.*` in

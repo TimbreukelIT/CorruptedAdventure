@@ -1829,8 +1829,8 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   beeld in de torennis, val van de Lantaarndrager → mistpoort lost op met displays, licht op de middenzuil)); de koppeling
   rosters/anims in `VeilDungeonBlueprintTest`, fogprofielen in `client/dungeon/VeilRegionProfilesTest`. Testnamen zonder klasseprefix: in een gewone server
   `/test run <methodenaam in kleine letters>`. Looprichting (vflip): unit `temple/veil/VeilSiteDirectionTest` (12 seeds: op
-  de plek van `locate` liggen `node.geul` < `node.arena` < `node.uitgang` in effectieve afstand, geul in ring 1, boog in ring 2;
-  de check van de zoeker klopt met het plan; de teststopplek van 20260930 valt af) en
+  de plek van `locate` liggen `node.geul` < arenamidden (oorsprong) < `node.uitgang` in effectieve afstand, geul in ring 1, boog in ring 2;
+  de check van de zoeker klopt met het plan, rondom en op de drie offsets, 3 seeds; de teststopplek van 20260930 valt af) en
   `VeilDungeonBlueprintTest.theArchNeverStandsNearerThanTheSiteFinderAssumes`.
 
 #### Encounters (D7, `mobs`)

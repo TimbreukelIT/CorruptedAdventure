@@ -761,12 +761,14 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   `dimensions/perftest/vanilla/region`). (bron: f4/det-veil)
 
 ### dungeons (vflip, teststop 2026-12-10)
-- [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging: seeds die alleen in de lage bits
-  verschillen (de testseeds 20260930–41) trekken bijna dezelfde eerste double. Zon en Ontbonden (`defaultSpot`) staan daardoor
-  op alle 12 testseeds op dezelfde hoek (D8-werelden: Zon 2819…2901, −1997…−2054; Ontbonden 2641…2679, −7499…−7607), en het
-  Sluierklooster begint zijn zoektocht overal op dezelfde hoek. Tests over meerdere seeds meten zo één plek. Oplossing: een
-  mengende seed (`XoroshiroRandomSource(long)` of `RandomSupport.upgradeSeedTo128bit`); verschuift alle tempelplekken (alleen
-  nieuwe werelden). (bron: vflip)
+- [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging (lo = seed ^ zout, hi vast per soort):
+  de eerste double hangt bijna alleen van `hi` af zolang de hoge bits van de seed alle 0 of alle 1 zijn. Elke getypte kleine
+  seed (12345, de testseeds 20260930–41, ook negatief) en seeds rond ±2^63 starten zo op dezelfde hoek of precies tegenover
+  (review vflip: 342,35° of 162,35° op alle 12 testseeds van `VeilSiteDirectionTest`, ook `Long.MAX_VALUE`/`MIN_VALUE`).
+  Zon en Ontbonden (`defaultSpot`) staan daardoor op alle D8-seeds op dezelfde plek (Zon 2819…2901, −1997…−2054; Ontbonden
+  2641…2679, −7499…−7607), en het Sluierklooster begint zijn zoektocht overal daar. Tests over meerdere seeds meten zo één plek.
+  Oplossing: een mengende seed (`XoroshiroRandomSource(long)` of `RandomSupport.upgradeSeedTo128bit`); verschuift alle
+  tempelplekken (alleen nieuwe werelden). (bron: vflip)
 
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)

@@ -49,27 +49,36 @@ class VeilSiteDirectionTest {
         }
     }
 
-    /** The finder's own check agrees with the plan: wherever it lets a spot through, the plan's marks run outward. */
+    /**
+     * The finder's own check agrees with the plan: wherever it lets a spot through, the plan's marks run outward. All
+     * round the boundary and at the finder's three offsets: {@code locate} on these seeds starts in nearly the same
+     * direction (SpotContext's random, see the backlog), so this is what covers the other directions.
+     */
     @Test
     void theFindersCheckMatchesThePlan() {
         VeilCloisterDesign design = new VeilCloisterDesign();
-        long seed = 20260930L;
-        RingLayout layout = new RingLayout(DEFAULTS, RingLayout.noiseSeed(seed));
-        SpotContext context = new SpotContext(WardenKind.VEIL, seed, layout);
         int passed = 0;
         int failed = 0;
-        for (int i = 0; i < 64; i++) {
-            int[] at = context.onBoundary(i * Math.PI * 2.0 / 64, 0.0);
-            if (!VeilSiteFinder.runsOutward(context, at[0], at[1])) {
-                failed++;
-                continue;
+        for (long seed : new long[]{20260930L, 42L, 987654321L}) {
+            RingLayout layout = new RingLayout(DEFAULTS, RingLayout.noiseSeed(seed));
+            SpotContext context = new SpotContext(WardenKind.VEIL, seed, layout);
+            for (double offset : new double[]{0.0, -context.halfZone() / 2.0, context.halfZone() / 2.0}) {
+                for (int i = 0; i < 64; i++) {
+                    int[] at = context.onBoundary(i * Math.PI * 2.0 / 64, offset);
+                    if (!VeilSiteFinder.runsOutward(context, at[0], at[1])) {
+                        failed++;
+                        continue;
+                    }
+                    passed++;
+                    WardenSite site = new WardenSite(new BlockPos(at[0], 40, at[1]),
+                            VeilSiteFinder.front(context, at[0], at[1]));
+                    assertRunsOutward(layout, plan(design, site, LOW, seed), "seed " + seed + ", offset " + offset
+                            + ", angle " + i + "/64");
+                }
             }
-            passed++;
-            WardenSite site = new WardenSite(new BlockPos(at[0], 40, at[1]), VeilSiteFinder.front(context, at[0], at[1]));
-            assertRunsOutward(layout, plan(design, site, LOW, seed), "angle " + i + "/64");
         }
-        // About half the boundary leans the right way; neither side may be empty, or the check means nothing.
-        assertTrue(passed >= 16 && failed >= 16, passed + " passed, " + failed + " failed");
+        // Neither side may be empty, or the check means nothing.
+        assertTrue(passed >= 48 && failed >= 48, passed + " passed, " + failed + " failed");
     }
 
     /** The spot of the teststop (seed 20260930, an old world): the finder now turns it down. */
@@ -86,9 +95,13 @@ class VeilSiteDirectionTest {
         return VeilDungeonBlueprint.INSTANCE.embed(new DungeonSite(WardenKind.VEIL, site, design.ports()), terrain, seed);
     }
 
+    /**
+     * The arena is measured at its middle, the cloister's origin (as the finder does): {@code node.arena} is only where a
+     * teleport lands, 8 towards the front, and where the boundary's noise bends hard the way in can lie level with it.
+     */
     private static void assertRunsOutward(RingLayout layout, DungeonPlan plan, String what) {
         BlockPos in = plan.site().world(plan.marks().get("node.geul"));
-        BlockPos arena = plan.site().world(plan.marks().get("node.arena"));
+        BlockPos arena = plan.site().origin();
         BlockPos out = plan.site().world(plan.marks().get("node.uitgang"));
         double dIn = layout.effectiveDistance(in.getX() + 0.5, in.getZ() + 0.5);
         double dArena = layout.effectiveDistance(arena.getX() + 0.5, arena.getZ() + 0.5);
