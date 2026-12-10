@@ -1,0 +1,100 @@
+package nl.timtoys.corruptedadventure.dungeon.veil;
+
+import nl.timtoys.corruptedadventure.dungeon.gen.ChunkIndex;
+import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
+import nl.timtoys.corruptedadventure.dungeon.plan.Embedder;
+import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
+import nl.timtoys.corruptedadventure.temple.TempleLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The part of De Onderkerk that follows the land: everything under and in the cloister has fixed measures, only the way
+ * out climbs the -x bank as high as the land of ring 2 stands there. Pure: the same terrain gives the same stair.
+ */
+final class VeilDungeonEmbed {
+    private VeilDungeonEmbed() {
+    }
+
+    /**
+     * The bank stair from the Veil Gate west: two up in every three columns until it stands on the land, then three
+     * level columns on top; at least {@link VeilDungeonLayout#BANK_STAIR_MIN} columns, at most
+     * {@link VeilDungeonLayout#BANK_STAIR_MAX} (a cliff beyond that is met by its foot).
+     */
+    static BankStair bankStair(TerrainProbe terrain) {
+        List<Integer> feet = new ArrayList<>();
+        List<Integer> ground = new ArrayList<>();
+        int x = VeilDungeonLayout.BANK_STAIR_X;
+        int climbed = -1;
+        for (int i = 0; i < VeilDungeonLayout.BANK_STAIR_MAX; i++) {
+            int f = climbed >= 0 ? feet.get(climbed) : 2 * i / 3;
+            int g = land(terrain, x - i);
+            feet.add(f);
+            ground.add(g);
+            if (climbed < 0 && i + 1 >= VeilDungeonLayout.BANK_STAIR_MIN && f >= g) {
+                climbed = i;
+            }
+            if (climbed >= 0 && i >= climbed + 3) {
+                break;
+            }
+        }
+        return new BankStair(x, 0, feet.stream().mapToInt(Integer::intValue).toArray(),
+                ground.stream().mapToInt(Integer::intValue).toArray());
+    }
+
+    /**
+     * The arch on its ridge west of the bank stair: the first of up to 16 spots (further west, then a little to either
+     * side) where the land under its crest is level within 3, dry and about as high as the stair's top, so the way
+     * goes on over the land; none (a cliff, a lake): right behind the stair's top, at the foot of what rises there.
+     */
+    static ViewArch viewArch(TerrainProbe terrain, BankStair bank, long seed) {
+        int end = bank.x(bank.length() - 1);
+        int reach = ViewArch.CREST_HALF_X + ViewArch.RAMP;
+        int near = Math.max(end - reach - 2, FURTHEST + reach + 1);
+        return Embedder.firstFit(seed, ARCH_TRIES,
+                i -> at(terrain, near - 2 * (i / 3), ARCH_SIDE[i % 3]),
+                arch -> fits(terrain, arch, bank.top()),
+                () -> new ViewArch(near, bank.z(), bank.top()));
+    }
+
+    private static final int ARCH_TRIES = 16;
+    /** The furthest west the arch's far foot may lie: its land skirt and the chunk margin still within reach. */
+    private static final int FURTHEST = -TempleLayout.MAX_REACH + ChunkIndex.BLEND_REACH + RoleBuffer.MARGIN;
+    private static final int[] ARCH_SIDE = {0, -4, 4};
+
+    private static ViewArch at(TerrainProbe terrain, int x, int z) {
+        int high = Integer.MIN_VALUE;
+        for (int px = x - ViewArch.CREST_HALF_X; px <= x + ViewArch.CREST_HALF_X; px++) {
+            for (int pz = z - ViewArch.CREST_HALF_Z; pz <= z + ViewArch.CREST_HALF_Z; pz += 2) {
+                high = Math.max(high, terrain.surface(px, pz));
+            }
+        }
+        return new ViewArch(x, z, high);
+    }
+
+    private static boolean fits(TerrainProbe terrain, ViewArch arch, int stairTop) {
+        // Its land skirt too within the dungeon's reach.
+        if (Math.abs(arch.base() - stairTop) > 3 || arch.westFoot() < FURTHEST) {
+            return false;
+        }
+        for (int px = arch.x() - ViewArch.CREST_HALF_X; px <= arch.x() + ViewArch.CREST_HALF_X; px += 2) {
+            for (int pz = arch.z() - ViewArch.CREST_HALF_Z; pz <= arch.z() + ViewArch.CREST_HALF_Z; pz += 2) {
+                int surface = terrain.surface(px, pz);
+                if (arch.base() - surface > 3 || terrain.floor(px, pz) < surface) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    /** The highest first free layer across the stair's width at column {@code x}. */
+    private static int land(TerrainProbe terrain, int x) {
+        int high = Integer.MIN_VALUE;
+        for (int z = -BankStair.HALF - BankStair.WALL; z <= BankStair.HALF + BankStair.WALL; z++) {
+            high = Math.max(high, terrain.surface(x, z));
+        }
+        return high;
+    }
+}

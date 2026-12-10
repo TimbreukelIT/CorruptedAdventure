@@ -12,14 +12,18 @@ import java.util.List;
  * would spoil. Only the generator's own noise is asked, from a seeded start, so a world always gets the same column.
  */
 final class VeilSiteFinder {
-    private static final int CANDIDATES = 96;
-    /** Sample points per side and their spacing: about the whole gully with its banks. */
-    private static final int SAMPLES = 2;
-    private static final int SPACING = 34;
+    /**
+     * Coarse on purpose (D5, user 2026-12-09): about 3 s once per world instead of ~27 (48 took 6.4 s); the dungeon
+     * under the cloister fits any land.
+     */
+    private static final int CANDIDATES = 24;
+    /** Sample points per side and their spacing: about the whole gully with its banks, in a 3 x 3 grid. */
+    private static final int SAMPLES = 1;
+    private static final int SPACING = 68;
     /** The bed lies this far under the land, so the land has to stand clear of the sea. */
     private static final int CLEAR_OF_SEA = VeilCloisterLayout.SUNK + 2;
     /** A spread of heights this small is level enough to stop looking. */
-    private static final int GOOD_ENOUGH = 10;
+    private static final int GOOD_ENOUGH = 12;
     private static final int WET = 200;
     /** The sample offsets (in steps of {@link #SPACING}) in the order they are asked. */
     private static final int[][] ORDER = sampleOrder();

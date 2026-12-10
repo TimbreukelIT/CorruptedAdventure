@@ -85,6 +85,17 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D4b — displays
 
 ## D5 — De Onderkerk
+- Alle VRAAG-punten in D5 §6 → a (glimp via torenvenster, lantaarn zweeft terug, achterpoort tralies + puin, uitworp bij de haard,
+  geen roosters in de stortstrook, zijloot eenmalig per wereld). Details: `D5.md` "Voorlopig".
+- Engine-haakjes V1–V3 (`DungeonBlueprint.furnish`, `sets`-producer in `PlanChecks`, expliciete `KEEP` schermt tegen de schil in
+  `ShellPass`); geen "entry"-port op het klooster.
+- Torenvoet = vrije wenteltrap (r 6) door de mistbron naar het poorthuis; poorthuis x ±4, hendel + haard bij het valhek (west).
+- Glimp: smalle wenteltrap vanuit het poorthuis naar een getralied venster op y +21 in de westgevel (`TowerClimb`).
+- Uitgang: boog 7 × 10 op een rug van +6 (`ViewArch`, eerste van 16 plekken, anders vlak achter de oevertrap); geen steilrandlogica.
+- `fog.<regio>` = 0,75 × aandeel brandende lampen in die regio: alle lampen dunnen de mist tot een kwart, nooit helemaal weg (D6: dichtheid × (1 − waarde)).
+- Mistregio's op D6's schaal: duiker/poorthuis 0,2, onderkerk/kapittel/knekelhuis 0,5, torenvoet 0,6, bron 0,8, geul `veil_low` 0,5; plus `valhek` (`veil_seep`, box = valhek) en `pluim` (`veil_plume`, 3 × 3 × 33 boven de duikermond).
+- Adem van de bron: elke 20 s, 3 s waarschuwing, golf 2 hoog, blindheid 3 s + traagheid II 2 s (`[dungeons.veil]`).
+- Lantaarn van de miniboss: deeltjesspoor kapittel → middenzuil (3 s), dan een vaste lamp; na een reset meteen terug.
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.

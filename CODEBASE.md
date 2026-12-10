@@ -1722,6 +1722,45 @@ Plan `docs/plans/dungeons/D5b.md` (+ "Voorlopig" in `voorlopig-dungeons.md`). Ei
 - **datagen:** `datagen/model/DungeonBlockModels` (blockstates + modellen + itemmodellen, vanilla-placeholders: haard `stone_bricks`/`chiseled_stone_bricks`, lamp `template_(hanging_)lantern` met `soul_lantern` (on/flicker) en `iron_bars` (off), mist `white_stained_glass` translucent; D5c vervangt hier), `datagen/DungeonChestLoot` (fakkels, brood, pijlen; 2–4 trekkingen), `datagen/lang/DungeonBlockText`, `ModBlockTagsProvider.dungeonBlocks()`.
 - **tests:** `gametest/DungeonBlockGameTests` (batch `dungeon_d5b`: lampstappen, eigen klok, herstart, fixed, mist houdt speler tegen, onbreekbaar/geen drops, ossuarium-loot + lichttag); `ModCreativeTabsTest.theDungeonTabShowsTheDungeonBlocksOnly`.
 
+### Fase 4 — De Onderkerk (D5)
+Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. Categorie `structures`. Aangemeld met één regel
+`VeilDungeon.register()` in `registry/ModVeilWarden` (blueprint onder `WardenKind.VEIL`, mechanisme `veil_lamp`, systeem).
+- **plan (`dungeon/veil/`):** `VeilDungeonBlueprint` (`INSTANCE`, versie 1; graaf geul → voorpoort/duiker → onderkerk (hub) →
+  knekelhuis / kapittel (2 lampen) / bron (miniboss) → torenvoet → poorthuis (haard, hendel → valhek → geul) → arena → uitgang
+  (`arena.won`); elementen, mechanismen, encounters (4 + miniboss), regio's, secties, marks `node.*`, `lamp.*`, `font`,
+  `statue.tower`, `bell`, `glimpse`, `bank.top`; `furnish` zet lampen, haard, hendel en de knekelhuiskist), `VeilDungeonLayout`
+  (alle maten; één bron voor blueprint, systeem en tests), `VeilDungeonEmbed` (oevertrap volgt de −x-oever; boog op de rug: eerste
+  van 16 plekken via `Embedder.firstFit`, anders vlak achter de traptop, binnen 112 met blend), `VeilDungeonStyle` (binnen ring 1:
+  steenbrokken/tufsteen/diepsteen, zielenlantaarns; buiten ring 2: kloofsteen; verloop langs de oevertrap).
+- **modules (`dungeon/veil/`):** `Culvert` (duiker: open trap uit de geul, portaal, tunnel, bordes), `PillaredVault` (onderkerk en
+  kapittel: zuilen, gordelbogen, nissen), `MistFont` (ronde bron, open plafond boven de put) + `FontPlatforms` (vier verhogingen),
+  `TowerFoot` (engine-`SpiralStair` r 6 door de bron, gaten in de poorthuisvloer, rooster, nis met beeld), `GateHouse`, `TowerClimb`
+  (smalle wenteltrap naar het torenvenster, y +21), `Peephole`, `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
+  westmuur; de steunbeer-snede laat de box van de oevertrap aan de trap), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
+  dicht: tralies + puin), `TempleShield` (expliciete `KEEP` over tempelruimtes naast de dungeon: geen schil erin).
+- **runtime:** `VeilDungeonSystem` (`id` "veil": lampvlaggen `lamp.<id>` (transient) uit de blokken, ≥ `needed` tegelijk in de box
+  van een `veil_lamp`-mechanisme → `args.sets` permanent (kapittel.open); waarden `fog.<regio>` = `THINNING` (0,75) × aandeel brandende lampen
+  (D6: dichtheid × (1 − waarde)); na `miniboss.lanternbearer.dead` drijft het licht van het kapittel naar de middenzuil (60 ticks,
+  daarna vaste lamp, `markDirty()` zodat `lanternHome` bewaard blijft);
+  adem van de bron elke `breathIntervalSeconds` met spelers in sectie `bron`: waarschuwing (wolken naar het midden, gerommel,
+  klokslag), dan golf `breathHeight` hoog: blindheid + traagheid, geen schade, niet op verhogingen en niet op de torentrap (ring
+  r ≤ 5,5 om de put, voeten ≥ 0,5 boven de vloer); klokslag bij
+  `arena.phase` 1 → 2), `VeilBell.strike` (laag klokgeluid uit het belfort), `VeilLampMechanism` (`veil_lamp`: open = vast aan,
+  dicht = vaste lampen uit).
+- **config:** `config/VeilDungeonConfig` = `ServerConfig.VEIL_DUNGEON` (`[dungeons.veil]`: `breathIntervalSeconds` 20,
+  `breathWarningSeconds` 3, `breathHeight` 2 (1..`PLATFORM_HEIGHT`), `breathBlindnessSeconds` 3, `breathSlownessSeconds` 2).
+- **engine-haakjes (D5, buiten de package):** `DungeonBlueprint.furnish(plan, canvas)` (na de bouw in `DungeonPiece`),
+  `PlanChecks`: mechanisme-arg `sets` is een producer, `ShellPass`: expliciete `KEEP` krijgt en zaait geen schil.
+- **tempel:** `VeilCloisterDesign`: Sluierpoort (`VEIL_GATE`) als derde arenapoort, uitworppunt `THROWN_OUT` (−2, 0, 27) in het
+  poorthuis, `ports()` = arena + exit (geen entry). `VeilSiteFinder` grover (24 kandidaten, 3 × 3 monsters; ~4,5 s).
+- **tests:** unit `dungeon/veil/VeilDungeonBlueprintTest` (PlanChecks op vlak/laag/klif/helling, bereik, encounters, tempel ↔
+  dungeon; plankaarten `build/test/dungeon-maps/veil-*`), `VeilDungeonWalkTest` (loper op de rollen + tempel + land: duiker →
+  onderkerk, sloten, bron → toren → poorthuis → arena + venster, valheklus, Sluierpoort → boog), `VeilShellTest`,
+  `VeilDungeonSystemTest`, hulp `VeilPlans`; GameTests `gametest/VeilDungeonGameTests` (batches `dungeon_d5_build` (droog in een
+  watertank, ingericht), `dungeon_d5` (2 lampen → kapitteldeur), `dungeon_d5_breath` (nepspelers: alleen in de gametestserver),
+  `dungeon_d5_gate` (Sluierpoort pas bij `arena.won` + idle)). Testnamen zonder klasseprefix: in een gewone server
+  `/test run <methodenaam in kleine letters>`.
+
 ### Fase 4 — Dungeon-kijklus (D2, `infra`, dev only)
 Plan `docs/plans/dungeons/D2.md`; README `tools/test/README.md` §"Dungeons: map, studio, budget". Geen gameplay, geen payloads, geen client-code (`java.awt.image` headless).
 - `dungeon/dev/`: `PlanRaster` (rollen van een plan in een doos, precies zoals de rol-passes van D1 ze per wereldchunk geven (`DungeonBuilder.roles`: carve, structure, shell, light, connect; zonder blend/write), teruggelezen in lokale coördinaten; de chunks van het laatste plan blijven bewaard), `PlanMap` (`floors` = laag onder elke `node.<id>`-mark, lokaal; `worldFloors` = + origin-y van de site; `floor`/`render` PNG per verdieping op voethoogte, 1 px = 1 blok, ×4 bij export, kleur per `Role`, open vloer = tint van zijn rol, val = zwart; overlays: knopen, mechanismen, haarden, encounters, regio's; `ascii` met cijfers voor marks; `writeAll`/`writeFloor` → `<naam>-y<y>.png/.txt` + `<naam>-graph.png`), `GraphMap` (missiegraaf op de footprint: knoop per mark, kleur per floor, slot rood, eenrichting gestippeld + pijl, tweelingedges van één paar buigen om en om uit (`bends`); knoop zonder mark in een rij eronder), `DevPlans` (`sample` (D1's `SampleBlueprint` bij de poorten van de tempel, vlak terrein) of kind (`DungeonPlans.blueprint`: eigen blueprint of `devSample`) → plan van de seed + blueprint + naam; `anchored` hangt een plan aan een andere site).

@@ -673,6 +673,14 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10)
 - [infra] `/ca dungeon sweep <kind> <n>` klopt alleen voor het zaad van de draaiende wereld: `SpotContext.surface/floor` lezen de hoogtes van de draaiende overworld (`WardenSites.sampled`) en `RingLayout.current()` is die van de wereld, dus de plek (x/z) is voor elk geveegd zaad dezelfde en de oorsprong-Y een mengsel. Gemeten 2026-12-10: sweep zei 20260936 → [1174, 52, −991], de echte wereld van 20260936 heeft [1295, 74, 781]. Ook de ring-afhankelijke dichtheidsfuncties lezen `RingLayout.current()`. Een echte sweep vraagt een `SpotContext` met eigen hoogtebron + eigen `RingLayout` per zaad, of per zaad een wereld (`dungeon-scan.sh` doet dat al). (bron: INT-E)
 
+### dungeons (D5)
+- [structures] De Onderkerk mist nog verval (`DecayField`), corruptie-aders (`CorruptionField`), sedimentlijn (`Sediment`), één
+  verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
+- [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
+  onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
+- [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+
 ### dungeons (INT-E-review, 2026-12-10)
 - [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
 - [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
