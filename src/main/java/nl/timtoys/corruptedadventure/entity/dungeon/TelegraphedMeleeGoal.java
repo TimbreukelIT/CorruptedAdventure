@@ -12,7 +12,6 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import nl.timtoys.corruptedadventure.entity.warden.veil.VeilStrikes;
 
 import java.util.EnumSet;
 import java.util.function.Supplier;
@@ -120,7 +119,7 @@ public final class TelegraphedMeleeGoal extends Goal {
 
     private boolean inReach(LivingEntity target) {
         double reach = current.reach() + target.getBbWidth() * 0.5;
-        return VeilStrikes.near(mob.position(), target.position(), reach) && Math.abs(target.getY() - mob.getY()) < 2.0;
+        return flat(mob.position(), target.position()) <= reach && Math.abs(target.getY() - mob.getY()) < 2.0;
     }
 
     private void beginWindup(LivingEntity target, long now) {
@@ -166,7 +165,7 @@ public final class TelegraphedMeleeGoal extends Goal {
         Vec3 from = mob.position();
         for (ServerPlayer player : level.players()) {
             if (prey(player) && Math.abs(player.getY() - mob.getY()) < 2.0
-                    && VeilStrikes.inArc(from, facing, player.position(), current.reach() + player.getBbWidth() * 0.5, HALF_ANGLE)
+                    && inArc(from, facing, player.position(), current.reach() + player.getBbWidth() * 0.5)
                     && mob.hasLineOfSight(player)
                     && player.hurt(mob.damageSources().mobAttack(mob), (float) current.damage())) {
                 player.knockback(0.4, -facing.x, -facing.z);
@@ -201,5 +200,25 @@ public final class TelegraphedMeleeGoal extends Goal {
 
     public boolean attacking() {
         return stage != Stage.CHASE;
+    }
+
+    /** Distance on the ground plane. */
+    private static double flat(Vec3 a, Vec3 b) {
+        double dx = b.x - a.x;
+        double dz = b.z - a.z;
+        return Math.sqrt(dx * dx + dz * dz);
+    }
+
+    /** Within {@code radius} and the arc of {@link #HALF_ANGLE} round {@code facing}; point-blank always counts. */
+    private static boolean inArc(Vec3 from, Vec3 facing, Vec3 target, double radius) {
+        double distance = flat(from, target);
+        if (distance > radius) {
+            return false;
+        }
+        if (distance < 1.5) {
+            return true;
+        }
+        return ((target.x - from.x) * facing.x + (target.z - from.z) * facing.z) / distance
+                >= Math.cos(Math.toRadians(HALF_ANGLE));
     }
 }
