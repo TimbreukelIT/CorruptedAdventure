@@ -1,0 +1,121 @@
+# Teststop D — De Onderkerk (grens 1→2, De Sluierwachter)
+
+Opgesteld door D8 (2026-12-10) uit `D8.md` §3, met de besluiten die daarna vielen (beslissingenlog 2026-12-10). Vul per regel
+in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-zegelwachters-concept.md` (Zegeldungeons, vanaf besluit 39),
+`02-beslissingenlog.md` en `D8-uitkomst.md`.
+
+## Opzet
+- **Server:** dedicated (`runServer`), nieuwe wereld met de preset `corruptedadventure:corrupted_world`. Liefst **twee spelers**
+  (gedeelde staat en helpers zijn de grootste onbekende).
+- **Erheen:** `/ca dungeon tp the_veil_warden geul` (aanloop), of een andere knoop: `duiker`, `onderkerk`, `knekelhuis`,
+  `kapittel`, `bron`, `torenvoet`, `poorthuis`, `arena`, `uitgang`. Liefst één keer het hele stuk lopen vanaf de geul.
+- **Hulp bij het testen:** `/ca dungeon state` (vlaggen, waarden, encounters), `/ca dungeon flag the_veil_warden <vlag> on`
+  (een slot overslaan), `/ca dungeon reset the_veil_warden` (alles terug), `/ca warden ...` voor de Sluierwachter zelf.
+- **Doel:** 8–12 min zonder de wachter. Noteer begin- en eindtijd.
+
+| | Begin | Eind | Spelers | Seed |
+|---|---|---|---|---|
+| Ronde 1 | | | | |
+| Ronde 2 | | | | |
+
+## 1. Aanloop en geul
+| # | Check | Uitkomst |
+|---|---|---|
+| 1.1 | De toren staat boven de vlakte, de **witte mistpluim** is van ver te zien, overdag én 's nachts (besluit: pluim dag en nacht met zwakke gloed; `syncRange` 128). | |
+| 1.2 | Gesloten **valhek** met zicht op het slapende beeld; onder het valhek stroomt mist de geul in. | |
+| 1.3 | Kniemist in de geul, waas in de verte. Geen muur van mist. | |
+| 1.4 | De **duiker** (ingang) is te vinden zonder uitleg. | |
+
+## 2. Duiker
+| # | Check | Uitkomst |
+|---|---|---|
+| 2.1 | Eén **gesluierde broeder** (placeholder: zombie). Leer je "licht maakt vast" zonder tekst? (Buiten het licht van een lamp is hij een mistwolk en onraakbaar, binnen 5 blokken van een brandende lamp raakbaar.) | |
+| 2.2 | Zijn slag is aangekondigd (kap gloeit, slag 0,6 s later). | |
+| 2.3 | Mist zicht ~16; lage wind en verre druppels hoorbaar (besluit). | |
+
+## 3. Onderkerk en knekelhuis
+| # | Check | Uitkomst |
+|---|---|---|
+| 3.1 | **Twee golven van 2** broeders (D8: twee spawnhoeken, weg van de trapvoet; met 2 spelers 3 + 3). Te veel of te weinig? | |
+| 3.2 | **Lampen 30 s:** solo haalbaar om er 2 tegelijk te laten branden voor de **kapitteldeur**? De deur zakt in de vloer (`sink`). | |
+| 3.3 | Mist dunt zichtbaar als er lampen branden; mist is gedimd door het licht (donker asgrijs, bij een lamp bleek; besluit). | |
+| 3.4 | **Knekelvloer**: barsten, stof en geluid vóór de val (2 s). Eerlijk getelegrafeerd? Valkuil 4 diep, eruit te komen? | |
+| 3.5 | **Zijloot** in het knekelhuis: passend? (Nu placeholder: fakkels, brood, pijlen; eenmalig per wereld. Let op: fakkels mag je in de dungeon niet plaatsen, zie 9.3.) | |
+
+## 4. Kapittelzaal (miniboss)
+| # | Check | Uitkomst |
+|---|---|---|
+| 4.1 | **De Eerste Lantaarndrager** (placeholder: wither skeleton met zielslantaarn), witte balk. Zijn **flits** is leesbaar (lantaarn heffen, gloed, stijgende toon), de zes **zuilen** zijn dekking. | |
+| 4.2 | Verblindt de flits iemand, dan **roept hij 2 broeders op** (besluit). Voelt dat eerlijk? Te vaak? | |
+| 4.3 | Na zijn dood: zijn licht **zweeft naar de middenzuil** van de onderkerk, de lampen daar branden blijvend, de **mistpoort lost op** (`dissolve` met wolkjes). Hij komt niet terug (eenmalig per wereld). | |
+
+## 5. Mistbron
+| # | Check | Uitkomst |
+|---|---|---|
+| 5.1 | **Adem** elke ~20 s: 3 s waarschuwing (mist naar het midden, gerommel, één klokslag), dan witte golf: blindheid 3 s + traagheid 2 s, geen schade. Te vaak / te zelden? | |
+| 5.2 | Veilig op de **verhogingen** (4 platforms) en op de torentrap: duidelijk? | |
+| 5.3 | Twee broeders; zicht ~4. Te dicht? | |
+
+## 6. Torenvoet en poorthuis
+| # | Check | Uitkomst |
+|---|---|---|
+| 6.1 | Het **beeld in de nis** (torenvoet) ontwaakt als je eraan komt. Schrikmoment werkt? | |
+| 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (y +21). Gevonden? Wat zie je? | |
+| 6.3 | **Zegelhaard** activeert bij binnenkomst van het poorthuis (geluid, zielvlammen, melding). | |
+| 6.4 | **Hendel** opent het valhek (schuift omhoog, `slide`): **shortcut** naar de geul. Lopen geul → haard in ~30 s? | |
+
+## 7. Arena en dood
+| # | Check | Uitkomst |
+|---|---|---|
+| 7.1 | De arena van de Sluierwachter is ongewijzigd. | |
+| 7.2 | **Dood → respawn bij de haard**; je bed blijft daarna je respawnpunt (na de zege of na 30 s weg). | |
+| 7.3 | **Uitworp** uit de arena landt in het poorthuis bij de haard: logisch? | |
+
+## 8. Na de zege
+| # | Check | Uitkomst |
+|---|---|---|
+| 8.1 | De **Sluierpoort** gaat open (D8: tralies schuiven in 2,5 s omhoog) zodra de arena tot rust is. | |
+| 8.2 | **Oevertrap** naar het land van ring 2, kleur verloopt van ring 1 naar ring 2. | |
+| 8.3 | De **uitzichtboog** op de lage rug: gaat hij op in het land (besluit 18)? Is de onthulling van ring 2 een moment? | |
+
+## 9. Multiplayer
+| # | Check | Uitkomst |
+|---|---|---|
+| 9.1 | Een **helper** komt via de shortcut snel bij de haard. | |
+| 9.2 | **Reset na 5 min leeg**: encounters terug, lampen uit, knekelvloer terug; nooit met iemand binnen. Shortcut, kapitteldeur, mistpoort en miniboss blijven. | |
+| 9.3 | **Licht plaatsen:** alleen een **hangende lantaarn** mag (besluit 2026-12-10); fakkels, staande lantaarns en blokken worden geweigerd. De lantaarn verdwijnt bij de reset. | |
+| 9.4 | **Enderparel** (en chorus) geweigerd in tempel en dungeon, met de melding "Het zegel houdt de lucht stil". | |
+| 9.5 | Poortanimaties (valhek, kapitteldeur, mistpoort, Sluierpoort) zien er voor beide spelers gelijk uit; geen haperende eindstand. | |
+| 9.6 | Beide spelers zien dezelfde mist en horen dezelfde klok. | |
+
+## 10. Gevoel
+| # | Check | Uitkomst |
+|---|---|---|
+| 10.1 | Lengte zonder boss (doel 8–12 min). | |
+| 10.2 | Donker maar leesbaar: zie je de vloer en de lampnissen? | |
+| 10.3 | Voelt het als een dungeon **en** als poort naar ring 2? | |
+| 10.4 | Oud en edel, half aangetast? Wat mist er nog het meest (verval, verhaalscènes, botten staan nog in de backlog)? | |
+
+## 11. Voorlopige keuzes ter bevestiging
+Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen merkt. Per punt **ok** of een andere keuze.
+
+| Stroom | Keuze | Uitkomst |
+|---|---|---|
+| D4 | Haard activeert automatisch bij binnenkomst; checkpoint vervalt na 30 s weg of na je eigen zege | |
+| D4 | Reset na 5 min leeg, alleen als iemand nadert (nooit in onbezochte chunks) | |
+| D4 | Instortende vloer: 2 s waarschuwing; hendel één keer, niet terug | |
+| D4 | Items bij dood: vanilla (liggen 5 min) | |
+| D4b | Geen eigen eindgeluid bij poorten (alleen het startgeluid) | |
+| D5 | Glimp via het torenvenster; lantaarn zweeft terug; achterpoort tralies + puin; uitworp bij de haard; zijloot eenmalig | |
+| D5 | Adem elke 20 s (3 s waarschuwing, blindheid 3 s + traagheid 2 s); lampen dunnen de mist tot een kwart, nooit weg | |
+| D5 | Uitgang: boog 7 × 10 op een rug van +6 | |
+| D5b | Sluierlamp: opnieuw klikken herstart de 30 s; flakkeren 3 s vóór hij dooft | |
+| D5c | Haard als lage komfoor; mist koud wit-blauw | |
+| D6 | Zicht per regio 16 / 10 / 8 / 4; geulmist gelijk voor iedereen (tot fase 5) | |
+| D7 | Golven: 3 s rust ertussen; +1 broeder per extra speler; caps 4 tegelijk solo, 40 per run | |
+| D7 | Een dungeonmob die de dungeon uit loopt, verdwijnt in mist (geen achtervolging buiten) | |
+| D7 | Geen items van dungeonvijanden, wel vanilla-XP | |
+| D8 | Onderkerk 2 + 2 uit twee vaste hoeken; Sluierpoort schuift omhoog | |
+
+## Algemene opmerkingen
+
