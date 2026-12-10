@@ -78,6 +78,8 @@ public final class ServerConfig {
     public static final DungeonConfig DUNGEONS;
     /** {@code [dungeons.blocks]}: the veil lamp's timers (D5b). */
     public static final DungeonBlocksConfig DUNGEON_BLOCKS;
+    /** {@code [dungeons.encounters]}: waves, caps and the placeholder enemies (D7). */
+    public static final DungeonEncounterConfig DUNGEON_ENCOUNTERS;
 
     private static final List<ThresholdLevels> ALL_THRESHOLDS;
     /**
@@ -130,6 +132,7 @@ public final class ServerConfig {
         // dungeons: one line per stream.
         DUNGEONS = new DungeonConfig(builder);
         DUNGEON_BLOCKS = new DungeonBlocksConfig(builder);
+        DUNGEON_ENCOUNTERS = new DungeonEncounterConfig(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

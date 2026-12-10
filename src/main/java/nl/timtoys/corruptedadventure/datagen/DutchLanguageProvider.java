@@ -21,6 +21,7 @@ import nl.timtoys.corruptedadventure.datagen.lang.AshswornText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
 import nl.timtoys.corruptedadventure.datagen.lang.DungeonBlockText;
+import nl.timtoys.corruptedadventure.datagen.lang.DungeonEncounterText;
 import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.DungeonRuntimeText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
@@ -315,6 +316,8 @@ final class DutchLanguageProvider extends LanguageProvider implements LangOutput
         AshswornText.addDutch(this);
         // dungeons (D5b): the dungeon blocks.
         DungeonBlockText.addDutch(this);
+        // dungeons (D7): the encounters.
+        DungeonEncounterText.addDutch(this);
 
         // Death messages of the conditions (damage types: ConditionDamageTypes).
         add("death.attack.corruptedadventure.dehydration", "%1$s is uitgedroogd");
