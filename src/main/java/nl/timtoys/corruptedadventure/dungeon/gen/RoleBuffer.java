@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.dungeon.gen;
 
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import nl.timtoys.corruptedadventure.dungeon.style.Form;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
 import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 
@@ -76,17 +77,48 @@ public final class RoleBuffer {
         return sink;
     }
 
-    /** Puts {@code v} unless what is there has a higher priority; nothing outside the area. */
+    /**
+     * Puts {@code v} unless what is there has a higher priority; nothing outside the area. A tread ({@link #isTread})
+     * is the exception both ways: it never gives way to air or a plain floor, and takes their place whatever their
+     * priority, so a doorway, a room's rock or a landing that reaches over a flight never cuts its steps away (a wall
+     * still does, by priority).
+     */
     public void put(int x, int y, int z, Voxel v, int priority) {
         if (!area.isInside(x, y, z)) {
             return;
         }
         int i = index(x, y, z);
         int p = Math.max(0, Math.min(MAX_PRIORITY, priority)) + 1;
-        if (p >= priorities[i]) {
+        if (replaces(Voxel.unpack(voxels[i]), priorities[i], v, p)) {
             voxels[i] = (short) v.pack();
-            priorities[i] = (byte) p;
+            priorities[i] = (byte) Math.max(p, priorities[i]);
         }
+    }
+
+    /** Whether {@code v} put at {@code priority} takes the place of {@code old} put at {@code oldPriority}: {@link #put}'s rule. */
+    public static boolean replaces(Voxel old, int oldPriority, Voxel v, int priority) {
+        if (isTread(old) && givesWay(v)) {
+            return false;
+        }
+        if (isTread(v) && givesWay(old)) {
+            return true;
+        }
+        return priority >= oldPriority;
+    }
+
+    /** A step to walk on: a {@link Role#STAIR} stair or slab, not the masonry under a flight. */
+    public static boolean isTread(Voxel v) {
+        return v.role() == Role.STAIR && (v.form() == Form.STAIR && v.facing().getAxis().isHorizontal()
+                || v.form() == Form.SLAB);
+    }
+
+    /** What a tread takes the place of: air, an opening, or a plain floor block (a threshold, a landing). */
+    private static boolean givesWay(Voxel v) {
+        return switch (v.role()) {
+            case AIR, PORT -> true;
+            case FLOOR, FLOOR_ACCENT -> v.form() == Form.FULL;
+            default -> false;
+        };
     }
 
     public Voxel get(int x, int y, int z) {
