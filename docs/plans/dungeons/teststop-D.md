@@ -12,8 +12,8 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 - **Hulp bij het testen:** `/ca dungeon state` (vlaggen, waarden, encounters), `/ca dungeon flag the_veil_warden <vlag> on true`
   (een slot overslaan; zonder `true` is de vlag tijdelijk en zet de reset van zijn sectie hem weer uit, dan komt bv. de
   Lantaarndrager terug), `/ca dungeon reset the_veil_warden` (alles terug), `/ca warden ...` voor de Sluierwachter zelf.
-- **Moeilijkheid:** niet op Vredig testen: vanilla haalt de monsters dan meteen weg, de encounters tellen dat als gewonnen en
-  de eenmalige Lantaarndrager is daarmee voorgoed weg (bewuste keuze D7, zie `voorlopig-dungeons.md`).
+- **Moeilijkheid:** niet op Vredig testen: vanilla haalt de monsters dan meteen weg en gewone encounters tellen dat als
+  gewonnen. De Lantaarndrager wacht op Vredig (geen vlag, mistpoort dicht) en staat er weer zodra de moeilijkheid hoger is.
 - **Config:** `syncRange` in `[dungeons]` van `corruptedadventure-server.toml` moet 128 zijn (de default); een oude
   testwereld kan nog 32 hebben, dan komen mist, pluim en geluid pas vlak bij de dungeon.
 - **Doel:** 8–12 min zonder de wachter. Noteer begin- en eindtijd.
@@ -69,6 +69,7 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 | 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (bordes y +20). Gevonden? Wat zie je? | |
 | 6.3 | **Zegelhaard** activeert bij binnenkomst van het poorthuis (geluid, zielvlammen, melding). | |
 | 6.4 | **Hendel** opent het valhek (schuift omhoog, `slide`): **shortcut** naar de geul. Lopen geul → haard in ~30 s? | |
+| 6.5 | Glippen onder een sluitende poort: voelt dat goed? (`/ca dungeon anim the_veil_warden valhek close`; het gat blijft open tot de tralies er zijn) | |
 
 ## 7. Arena en dood
 | # | Check | Uitkomst |

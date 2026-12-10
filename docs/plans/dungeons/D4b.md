@@ -95,3 +95,6 @@ punt **displays (D4b)**. Besluiten: §9; nog voorlopig: `voorlopig-dungeons.md` 
 - Bewegingscurve: `slide` smoothstep (zwaar aan en uit), `sink` t² (versnelt omlaag; sluiten loopt dezelfde curve omgekeerd:
   komt traag los en slaat dicht), `dissolve` lineair; keyframes van ≤ 10 ticks (minstens 2), lineair daartussen op de client.
   `Motion.ease`.
+- Tijdens een sluitanimatie is het gat nog open: spelers en mobs mogen er tot de settle door glippen (de vlag zegt al dicht,
+  de echte blokken komen aan het eind; `pushOut` duwt dan alleen spelers weg). Bewust zo gelaten (review D8, punt 3): een
+  poort die een arena afsluit of water tegenhoudt krijgt dan geen anim of een korte duur.
