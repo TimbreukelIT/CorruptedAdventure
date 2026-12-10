@@ -115,17 +115,25 @@ final class VeilAttacks {
 
     // ------------------------------------------------------------------------------------------------ blows
 
-    /** One tick of a sword cut: the wedge the blade crosses now. */
+    /**
+     * One tick of a sword cut: the wedge the blade crosses now. Close in, under the blade, the arm and the hilt catch a
+     * fighter for a share of it and throw them out to where the blade reaches (no safe spot against its legs).
+     */
     private void cut(ServerLevel level, VeilBlade blade, int index, double factor, double knockback) {
         if (index == 0) {
             VeilEffects.sound(level, warden.position(), VeilEffects.Cue.CUT);
         }
         float middle = (blade.fromDeg() + blade.toDeg()) / 2.0F;
         VeilEffects.swept(level, local(middle, blade.tipDist() * 0.8).add(0.0, blade.tipUp() + 0.5, 0.0));
+        double under = config().underBladeShare.get();
         for (ServerPlayer player : prey(level)) {
             Vec3 local = toLocal(player.position());
-            if (blade.hits(local.x, local.z, player.getY() - warden.getY(), player.getBbHeight())) {
-                hit(player, factor, player.position().subtract(warden.position()), knockback);
+            double feetUp = player.getY() - warden.getY();
+            Vec3 push = player.position().subtract(warden.position());
+            if (blade.hits(local.x, local.z, feetUp, player.getBbHeight())) {
+                hit(player, factor, push, knockback);
+            } else if (under > 0.0 && blade.hitsUnder(local.x, local.z, feetUp, player.getBbHeight())) {
+                hit(player, factor * under, push, knockback);
             }
         }
     }

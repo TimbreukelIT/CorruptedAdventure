@@ -6,8 +6,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * The Veil Warden's rhythm (MOTION §5.0 Q4, built up per phase): single blows with a long pause in phase 1; in phase 2
  * the blow out of the mist opens a string of two (strike, then the sweep or the thrust); in phase 3 the rage sweep opens
- * a string into the slam and the pauses are short. From phase 2 a fighter who keeps behind it gets the rear sweep.
- * Pure, so the choices can be tested without a world.
+ * a string into the slam and the pauses are short. The rear sweep for a fighter who keeps behind it (from phase 2) is
+ * not picked here: the fight goal starts it itself, so it never stands as a plan for someone in front. Pure, so the
+ * choices can be tested without a world.
  */
 final class VeilRhythm {
     /** The sword sweep reaches this far (a block short of its tip, so it is worth swinging). */
@@ -29,18 +30,14 @@ final class VeilRhythm {
 
     /**
      * The next blow after a pause, or null when its prey is out of reach (it walks on). Phase 2 is the mist's cycle
-     * ({@link VeilMist}); this only answers for phases 1 and 3, and for the rear sweep in phase 2.
+     * ({@link VeilMist}); this only answers for phases 1 and 3.
      *
      * @param distance  to its prey, blocks, middle to middle
      * @param flashDue  phase 1 and the lantern's cooldown is over
-     * @param behind    its prey has kept behind it long enough (phase 2 or later)
      */
     @Nullable
-    static VeilAttack pick(int phase, double distance, boolean flashDue, double flashRadius, boolean behind,
-                           double slamRadius, RandomSource random) {
-        if (phase >= 2 && behind) {
-            return VeilAttack.REAR_SWEEP;
-        }
+    static VeilAttack pick(int phase, double distance, boolean flashDue, double flashRadius, double slamRadius,
+                           RandomSource random) {
         if (phase >= 3) {
             if (distance <= SWEEP_RANGE) {
                 return VeilAttack.SWEEP_RAGE;
@@ -69,7 +66,8 @@ final class VeilRhythm {
             case THRUST -> distance <= THRUST_RANGE;
             case FLASH -> distance <= flashRadius;
             case SLAM -> distance <= slamRange(slamRadius);
-            case REAR_SWEEP -> true;
+            // Never planned (the goal starts it): should it stand as a plan, it is made again.
+            case REAR_SWEEP -> false;
         };
     }
 

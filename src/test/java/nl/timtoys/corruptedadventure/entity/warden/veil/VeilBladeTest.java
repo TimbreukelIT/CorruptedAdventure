@@ -2,6 +2,8 @@ package nl.timtoys.corruptedadventure.entity.warden.veil;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,6 +24,32 @@ class VeilBladeTest {
         assertFalse(FRONT.hits(0.0, 2.5, 0.0, 1.8), "under the hand, 3 high");
         assertTrue(FRONT.hits(0.0, 2.5, 1.5, 1.8), "on a step, up into it");
         assertTrue(Math.abs(FRONT.bladeHeight(5.0) - 2.0) < 1.0E-6, "halfway from hand to tip");
+    }
+
+    @Test
+    void underTheBladeTheArmCatchesAFighter() {
+        assertTrue(FRONT.hitsUnder(0.0, 2.5, 0.0, 1.8), "under the hand");
+        assertFalse(FRONT.hitsUnder(0.0, 6.0, 0.0, 1.8), "where the blade crosses them it is the blade's hit");
+        assertFalse(FRONT.hitsUnder(0.0, 2.5, -7.0, 1.8), "down in the pit below it");
+        assertFalse(FRONT.hitsUnder(0.0, 7.5, 2.0, 1.8), "jumping over the blade near its tip");
+        assertFalse(FRONT.hitsUnder(6.0, 1.0, 0.0, 1.8), "beside the wedge");
+    }
+
+    /** Review M1 #4: from its body out to the tip, a fighter in the wedge is hit by the blade or under it. */
+    @Test
+    void theMeasuredCutsLeaveNoSafeSpotCloseIn() {
+        for (List<VeilBlade> blades : List.of(VeilWardenMotion.SWEEP_BLADE, VeilWardenMotion.STRIKE_BLADE,
+                VeilWardenMotion.REAR_BLADE)) {
+            for (VeilBlade blade : blades) {
+                double middle = Math.toRadians((blade.fromDeg() + blade.toDeg()) / 2.0F);
+                for (double distance = 1.6; distance <= blade.tipDist(); distance += 0.1) {
+                    double left = Math.sin(middle) * distance;
+                    double forward = Math.cos(middle) * distance;
+                    assertTrue(blade.hits(left, forward, 0.0, 1.8) || blade.hitsUnder(left, forward, 0.0, 1.8),
+                            blade + " at " + distance);
+                }
+            }
+        }
     }
 
     @Test

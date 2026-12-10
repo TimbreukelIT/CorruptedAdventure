@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure.entity.warden.veil;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
@@ -32,6 +33,18 @@ final class VeilFightGoal extends Goal {
     /** It walks this far from the strip's middle line beside it, and passes its ends this far along. */
     private static final double BESIDE = STRIP_X + 2.0;
     private static final double PASSAGE = STRIP_Z + 1.5;
+    /** Half its width (its box is 2.5 wide). */
+    private static final double HALF_WIDTH = 1.25;
+    /**
+     * Beside the plinth (3 x 3, a block high, in the strip's middle) within this far along the strip, the plinth stands
+     * in its way across: over the pit it takes no step up.
+     */
+    private static final double PLINTH_BAND = 1.5 + HALF_WIDTH;
+    /**
+     * A walk settles at {@code WALK_SETTLE * v * v} blocks a tick for a walking speed {@code v} (vanilla: the input is
+     * the speed and scales it, 0.98 input damping, the floor's 0.6 friction times 0.91 each tick); a glide at {@code v}.
+     */
+    private static final double WALK_SETTLE = 0.98 / (1.0 - 0.6 * 0.91);
 
     private final TheVeilWarden warden;
     @Nullable
@@ -78,6 +91,11 @@ final class VeilFightGoal extends Goal {
             return;
         }
         warden.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        if (warden.overThePit()) {
+            // Over the fallen strip it only holds its height to get off it: no blow from over the pit.
+            reposition(target);
+            return;
+        }
         // The rear sweep answers a fighter who keeps behind it, even before the pause is over (but not straight away).
         boolean rearDue = warden.phase() >= 2 && warden.behindTicks() >= config().rearStrikeTicks.get()
                 && warden.ticksSinceAttack() >= REAR_REST;
@@ -115,9 +133,9 @@ final class VeilFightGoal extends Goal {
 
     /** During the pause: walk (or glide) up while its prey is out of reach (hysteresis), else stand and turn to it. */
     private void reposition(LivingEntity target) {
-        boolean offThePit = warden.pitOpen() && warden.overStrip(warden.position());
+        boolean overThePit = warden.overThePit();
         boolean far = standOff.wantsToMove(warden.distanceTo2d(target));
-        if (far || offThePit) {
+        if (far || overThePit) {
             Vec3 goal = route(target.position());
             if (warden.distanceToSqr(goal.x, warden.getY(), goal.z) > 1.0) {
                 // The move control turns it on its way.
@@ -128,13 +146,20 @@ final class VeilFightGoal extends Goal {
         warden.turnToward(target.getX(), target.getZ(), warden.turnRates().recovery());
     }
 
-    /** Speed modifier on its movement speed: walking, raging, or lingering as mist. */
+    /** Speed modifier on its movement speed: walking, raging, lingering as mist, or gliding off the pit at its walk. */
     private double speed() {
         return switch (warden.phase()) {
             case 1 -> config().walkSpeed.get();
             case 2 -> config().glideSpeed.get();
-            default -> config().rageWalkSpeed.get();
+            default -> warden.overThePit()
+                    ? glideAtItsWalk(config().rageWalkSpeed.get(), warden.getAttributeValue(Attributes.MOVEMENT_SPEED))
+                    : config().rageWalkSpeed.get();
         };
+    }
+
+    /** The glide's speed modifier that keeps the pace of walking at {@code walkModifier} (see {@link #WALK_SETTLE}). */
+    static double glideAtItsWalk(double walkModifier, double movementSpeed) {
+        return WALK_SETTLE * walkModifier * walkModifier * movementSpeed;
     }
 
     /**
@@ -154,7 +179,9 @@ final class VeilFightGoal extends Goal {
     /** {@link #route} in the courtyard's own frame: the goal itself, or the next corner on the way round. */
     static Vec3 round(Vec3 from, Vec3 to) {
         if (onStrip(from)) {
-            double side = side(Math.abs(to.x) > 0.5 ? to.x : from.x);
+            // Off the strip toward its prey, unless the plinth stands in the way: then off on its own side.
+            double toward = side(Math.abs(to.x) > 0.5 ? to.x : from.x);
+            double side = Math.abs(from.z) < PLINTH_BAND && toward != side(from.x) ? side(from.x) : toward;
             return new Vec3(side * BESIDE, 0.0, from.z);
         }
         if (onStrip(to)) {
@@ -204,6 +231,6 @@ final class VeilFightGoal extends Goal {
 
     private static Vec3 clamp(Vec3 local) {
         return new Vec3(Math.clamp(local.x, -TheVeilWarden.ROAM, TheVeilWarden.ROAM), 0.0,
-                Math.clamp(local.z, -PASSAGE, PASSAGE));
+                Math.clamp(local.z, -TheVeilWarden.ROAM, TheVeilWarden.ROAM));
     }
 }

@@ -79,6 +79,8 @@ public class TheVeilWarden extends SealWarden {
     private static final float MIST_ALPHA = 0.45F;
     /** How fast the drawn solidity follows its target (a share of full a tick). */
     private static final float SOLIDITY_EASE = 0.08F;
+    /** Over the pit it is put back on its floor's height from at most this far below (the tick before it held). */
+    private static final double FLOOR_CATCH = 0.5;
     /** Client: how fast the drawn height follows a step up or down (onto the plinth), blocks a tick. */
     private static final double STEP_EASE = 0.25;
     /** It dissolves into mist over the last ticks of its death. */
@@ -395,16 +397,22 @@ public class TheVeilWarden extends SealWarden {
 
     /**
      * In phase 3 it never falls into the pit: over the fallen strip (or on the plinth, an island in it) it holds its
-     * height and walks off (the fight goal leads it out).
+     * height and glides off (the fight goal leads it out).
      */
     private void holdOverThePit() {
-        boolean hold = phase() >= 3 && collapse.started() && overStrip(position());
+        boolean hold = overThePit();
         if (hold != isNoGravity()) {
             setNoGravity(hold);
             if (hold) {
                 Vec3 velocity = getDeltaMovement();
                 setDeltaMovement(velocity.x, 0.0, velocity.z);
             }
+        }
+        double floor = site().origin().getY();
+        if (hold && getY() < floor && getY() > floor - FLOOR_CATCH) {
+            // Put there (a teleport) it fell a tick before it held: hovering it takes no step up, so the pit's edge
+            // would stop it.
+            setPos(getX(), floor, getZ());
         }
     }
 
@@ -418,6 +426,11 @@ public class TheVeilWarden extends SealWarden {
     /** Whether the strip has fallen or is falling: from then on it walks round it. */
     boolean pitOpen() {
         return phase() >= 3 && collapse.started();
+    }
+
+    /** Over the open pit (or the plinth in it): it holds its height there, glides, and gets off before it strikes. */
+    boolean overThePit() {
+        return pitOpen() && overStrip(position());
     }
 
     /** Whether a step {@code forward} blocks along its aim keeps it off the fallen strip. */
@@ -517,8 +530,7 @@ public class TheVeilWarden extends SealWarden {
     @Nullable
     VeilAttack plan(LivingEntity target) {
         boolean flashDue = phase() == 1 && level().getGameTime() >= nextFlashTime;
-        boolean behind = behindTicks >= veilConfig().rearStrikeTicks.get();
-        return VeilRhythm.pick(phase(), distanceTo2d(target), flashDue, veilConfig().flashRadius.get(), behind,
+        return VeilRhythm.pick(phase(), distanceTo2d(target), flashDue, veilConfig().flashRadius.get(),
                 veilConfig().slamRadius.get(), random);
     }
 
@@ -587,14 +599,17 @@ public class TheVeilWarden extends SealWarden {
         return getMoveControl() instanceof WardenMoveControl move ? move.currentSpeed() : 0.0;
     }
 
-    /** Walks in phases 1 and 3 (faster off the mark in 3), glides as mist in phase 2 (MOTION §5.0 Q5). */
+    /**
+     * Walks in phases 1 and 3 (faster off the mark in 3), glides as mist in phase 2 (MOTION §5.0 Q5), and over the open
+     * pit, where it has no floor to walk on (it would crawl at its air speed).
+     */
     @Override
     public WardenGait gait() {
         WardenGait gait = super.gait();
         double stop = veilConfig().approachStop.get();
         int accel = phase() >= 3 ? veilConfig().rageAccelTicks.get() : gait.accelTicks();
         return new WardenGait(gait.walkTurnDeg(), accel, gait.decelTicks(), gait.turnFirstDeg(), stop,
-                Math.max(stop, veilConfig().approachGo.get()), phase() == 2);
+                Math.max(stop, veilConfig().approachGo.get()), phase() == 2 || overThePit());
     }
 
     /** While it is gone into the mist it turns at once (nobody sees it). */
@@ -604,12 +619,15 @@ public class TheVeilWarden extends SealWarden {
         return isVeiled() ? new TurnRates(rates.approach(), rates.track(), rates.recovery(), GHOST_ACCEL) : rates;
     }
 
-    /** A local spot within its reach of the courtyard, at floor height (a step up on the plinth). */
+    /**
+     * A local spot within its reach of the courtyard, at floor height; on the plinth as soon as its box would reach over
+     * it (3 x 3, its box 2.5 wide), so it never stands in it.
+     */
     static Vec3 onFloor(double x, double z) {
         double cx = Math.clamp(x, -ROAM, ROAM);
         double cz = Math.clamp(z, -ROAM, ROAM);
-        boolean plinth = Math.abs(cx) < 1.5 && Math.abs(cz) < 1.5;
-        return new Vec3(cx, plinth ? 1.0 : 0.0, cz);
+        double plinth = 1.5 + 1.25;
+        return new Vec3(cx, Math.abs(cx) < plinth && Math.abs(cz) < plinth ? 1.0 : 0.0, cz);
     }
 
     // ------------------------------------------------------------------------------------------------ damage

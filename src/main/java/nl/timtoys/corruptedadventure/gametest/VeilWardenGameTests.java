@@ -127,7 +127,10 @@ public final class VeilWardenGameTests {
 
     // ------------------------------------------------------------------------------------------------ motion (M1)
 
-    /** The sweep hits where the sword passes, tick by tick: its sword side first, the far side last, not under it. */
+    /**
+     * The sweep hits where the sword passes, tick by tick: its sword side first, the far side last; under the blade the
+     * arm catches you, a lighter blow.
+     */
     @GameTest(template = "gametest/empty", batch = "motion_veil", timeoutTicks = 3000)
     public static void theSweepHitsWhereTheSwordPasses(GameTestHelper helper) {
         Setup setup = Setup.create(helper, "motion_veil", 1);
@@ -161,7 +164,9 @@ public final class VeilWardenGameTests {
                 })
                 .thenExecute(() -> {
                     helper.assertTrue(farSide.getHealth() < full, "the far side is hit by the end");
-                    helper.assertTrue(under.getHealth() == full, "under the hand nobody is hit");
+                    helper.assertTrue(under.getHealth() < full, "under the blade the arm catches you");
+                    helper.assertTrue(full - under.getHealth() < full - swordSide.getHealth(),
+                            "a lighter blow than the blade's: " + under.getHealth() + " / " + swordSide.getHealth());
                     setup.done(warden[0], under, swordSide, farSide);
                 })
                 .thenSucceed();
@@ -306,6 +311,8 @@ public final class VeilWardenGameTests {
                 .thenExecute(() -> {
                     helper.assertTrue(warden[0].isStunned(), "stunned");
                     setup.arena.reset(setup.level);
+                    // Asleep its fight tick no longer runs: only the reset itself can let go of the hold.
+                    helper.assertFalse(warden[0].isNoGravity(), "asleep it stands on the floor");
                     Vec3 at = setup.site.world(new Vec3(-9.0, 0.0, 8.0));
                     player.teleportTo(at.x, at.y, at.z);
                 })
@@ -315,9 +322,64 @@ public final class VeilWardenGameTests {
                 .thenExecute(() -> {
                     helper.assertValueEqual(warden[0].phase(), 1, "phase");
                     helper.assertTrue(warden[0].mayStrike(), "it may strike at once");
-                    helper.assertFalse(warden[0].isNoGravity(), "it stands on the floor");
                     helper.assertFalse(warden[0].isVeiled(), "it is not in the mist");
                     helper.assertValueEqual(warden[0].action(), VeilAction.NONE, "what it shows");
+                    setup.done(warden[0], player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Review M1 #1 and #2: hovering over the pit it takes no step up, so with its prey across the plinth it gets off on
+     * its own side, and it glides off at its walking pace (not the crawl of its air speed).
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_veil_pit", timeoutTicks = 3000)
+    public static void overThePitItGlidesOffOnItsOwnSide(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_veil_pit", 7);
+        ServerPlayer player = setup.player();
+        player.setInvulnerable(true);
+        TheVeilWarden[] warden = new TheVeilWarden[1];
+        BlockPos strip = setup.site.world(-3, -1, 0);
+        // the most it moved in a tick over the pit
+        double[] fastest = {0.0};
+        long[] start = {-1L};
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(ticking(setup.level, setup.site), "the court ticks"))
+                .thenExecute(() -> warden[0] = setup.wake())
+                .thenWaitUntil(() -> setup.awake(warden[0]))
+                .thenExecute(() -> warden[0].setHealth(warden[0].getMaxHealth() * 0.25F))
+                .thenWaitUntil(() -> helper.assertTrue(warden[0].phase() == 3 && warden[0].mayStrike()
+                        && setup.level.getBlockState(strip).isAir(), "phase 3, the strip fallen"))
+                .thenExecute(() -> {
+                    // Beside the plinth over the pit, facing its prey across it.
+                    Vec3 over = setup.site.world(new Vec3(-3.0, 0.0, 0.0));
+                    warden[0].teleportTo(over.x, over.y, over.z);
+                    Vec3 across = setup.site.world(new Vec3(12.0, 0.0, 0.0));
+                    player.teleportTo(across.x, across.y, across.z);
+                })
+                .thenExecuteFor(20, () -> warden[0].turnToward(player.getX(), player.getZ(), 20.0F))
+                .thenExecute(() -> {
+                    helper.assertTrue(warden[0].isNoGravity(), "it holds over the pit");
+                    helper.assertTrue(warden[0].gait().glide(), "it glides over the pit");
+                    warden[0].setTarget(player);
+                    warden[0].setNoAi(false);
+                    start[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> {
+                    TheVeilWarden veil = warden[0];
+                    if (veil.isNoGravity()) {
+                        fastest[0] = Math.max(fastest[0], Math.sqrt(Mth.lengthSquared(veil.getX() - veil.xo, veil.getZ() - veil.zo)));
+                    }
+                    Vec3 local = setup.site.local(veil.position());
+                    helper.assertTrue(Math.abs(local.x) > VeilCloisterLayout.COLLAPSE_HALF_X + 0.5 && !veil.isNoGravity(),
+                            "still over the pit: " + local);
+                })
+                .thenExecute(() -> {
+                    Vec3 local = setup.site.local(warden[0].position());
+                    long ticks = helper.getTick() - start[0];
+                    helper.assertTrue(ticks <= 100, "off the pit only after " + ticks + " ticks");
+                    helper.assertTrue(local.x < 0.0, "off on its own side, not across the plinth: " + local);
+                    helper.assertTrue(fastest[0] > 0.2, "it glides at its walk, not its air speed: " + fastest[0]);
                     setup.done(warden[0], player);
                 })
                 .thenSucceed();

@@ -19,6 +19,7 @@ public final class VeilWardenConfig {
     public final ModConfigSpec.DoubleValue slamDamage;
     public final ModConfigSpec.DoubleValue rearDamage;
     public final ModConfigSpec.IntValue rearStrikeTicks;
+    public final ModConfigSpec.DoubleValue underBladeShare;
     public final ModConfigSpec.IntValue pausePhase1Min;
     public final ModConfigSpec.IntValue pausePhase1Max;
     public final ModConfigSpec.IntValue pausePhase3Min;
@@ -51,6 +52,9 @@ public final class VeilWardenConfig {
                 .defineInRange("rearDamage", 0.8, 0.0, 10.0);
         rearStrikeTicks = builder.comment("From phase 2: ticks a fighter must keep behind it before it sweeps back")
                 .defineInRange("rearStrikeTicks", 40, 1, 600);
+        underBladeShare = builder.comment("Its sword cuts: a fighter close in, under the blade, is caught by the arm and the hilt for",
+                        "this share of the cut's damage (0: the blade passes over them)")
+                .defineInRange("underBladeShare", 0.5, 0.0, 1.0);
         pausePhase1Min = builder.comment("Phase 1: ticks of rest after a blow, at least ...")
                 .defineInRange("pausePhase1Min", 24, 0, 600);
         pausePhase1Max = builder.comment("... and at most").defineInRange("pausePhase1Max", 40, 0, 600);

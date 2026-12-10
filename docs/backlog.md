@@ -675,10 +675,12 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 ## Uit fase 4 motion, de Sluierwachter (M1, 2026-12-09)
 - [textures] De mantelslippen van de Sluier (`ctrl_cloth`, MB-C) waaieren bij snelle diepe uitvallen (veeg, stoot) uit als spaken; demping of een hoekbegrenzing per keten. (bron: M1 beeldcheck)
 - [mobs] De GameTest `veil_warden` (drie fasen) laat zijn klooster boven het testgrid staan; ruim het op zoals de motion-tests (`Setup.done`), anders verliest een latere test op die plek zijn lucht. (bron: M1)
+- [mobs] Dichtbij onder het blad: de Zon (`GlaiveArc`, < ~8,5 gaat de glaive over je hoofd) en de Asgezworene (`SwordArc`) hebben dezelfde vraag als de Sluier (M1 Voorlopig 11: arm/gevest raakt onder het blad voor de helft). Het besluit bij de teststop voor alle drie tegelijk nemen. (bron: review M1)
+- [infra] De GameTest-verdiepingen van `VeilWardenGameTests` zijn op: verdieping 7 (y 301) is de hoogste waar het hof nog onder 320 past (de klokkentoren wordt afgekapt). Een volgende Sluier-test moet een verdieping delen of `STOREY` kleiner (het hof is 33 hoog). (bron: review M1)
 
 ## Uit fase 4 motion, De Asgezworene (M3, 2026-12-09)
 - [textures] Geen vonken of gloed van de zwaardpunt van de Asgezworene: de geo heeft geen `sword_tip`-bot (een particle-locator valt terug op het gevest). Een lege bot aan de punt toevoegen. (bron: M3)
-- [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3)
+- [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3) `VeilBlade` (Sluier) hoort er ook bij, inclusief `hitsUnder`. (bron: review M1)
 - [mobs] De Asgezworene loopt even snel door lava als over basalt; een tragere pas (0,9×) in lava zou zijn gewicht laten voelen. (bron: M3)
 - [mobs] `SealWarden` slaat `transitionTicks` niet op: een wachter die midden in een fasewissel herladen wordt, vecht meteen door en zijn faseclip speelt niet. Opslaan, of de wissel na het laden bewust afbreken. (bron: review M3)
 - [textures] De wachter-geo's hebben geen enkelbot: zakt een wachter door de knieën, dan komen de hielen los of zakt de achterste voet licht weg (Asgezworene `slam`, `walk`). Een `foot_*`-bot per been lost dat op. (bron: M3)

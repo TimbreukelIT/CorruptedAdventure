@@ -20,6 +20,10 @@ final class VeilMist {
     static final double APPEARS_AT = 5.0;
     /** Turning while unseen before it comes out: a ghost turns at once. */
     private static final float GHOST_TURN = 30.0F;
+    /** Its middle keeps this far from a pedestal's along x or z (boxes): half its width and half the pedestal block. */
+    static final double PEDESTAL_CLEAR = 1.25 + 0.5;
+    /** Where the straight way would put it in a pedestal, it comes out this far round its prey instead. */
+    private static final double SIDESTEP_RAD = Math.toRadians(35.0);
 
     private final TheVeilWarden warden;
     /** Counts its strikes, so it comes from another side each time. */
@@ -83,7 +87,8 @@ final class VeilMist {
             appearAt = null;
             turn++;
             if (!warden.strike(VeilAttack.STRIKE, target)) {
-                warden.setAction(VeilAction.NONE);
+                // No strike: solid where it stands, and the dissolve's held pose let go.
+                reset();
             }
         }
     }
@@ -120,8 +125,30 @@ final class VeilMist {
         if (from.lengthSqr() < 0.25) {
             from = new Vec3(1.0, 0.0, 0.0);
         }
-        Vec3 spot = local.add(from.normalize().scale(APPEARS_AT));
+        Vec3 spot = clearOfPedestals(local, from.normalize());
         return site.world(TheVeilWarden.onFloor(spot.x, spot.z));
+    }
+
+    /**
+     * {@link #APPEARS_AT} from its prey along {@code dir} (local); where its box would stand in a pedestal, a little round
+     * its prey to the side that clears it most. The two sides lie 5.7 apart, at least 4.0 along x or z, so one of them
+     * keeps {@link #PEDESTAL_CLEAR}.
+     */
+    static Vec3 clearOfPedestals(Vec3 prey, Vec3 dir) {
+        Vec3 spot = prey.add(dir.scale(APPEARS_AT));
+        int p = VeilCloisterLayout.PEDESTAL;
+        Vec3 pedestal = new Vec3(Math.copySign(p, spot.x), 0.0, Math.copySign(p, spot.z));
+        if (pedestalGap(spot, pedestal) >= PEDESTAL_CLEAR) {
+            return spot;
+        }
+        Vec3 left = prey.add(dir.yRot((float) SIDESTEP_RAD).scale(APPEARS_AT));
+        Vec3 right = prey.add(dir.yRot((float) -SIDESTEP_RAD).scale(APPEARS_AT));
+        return pedestalGap(left, pedestal) >= pedestalGap(right, pedestal) ? left : right;
+    }
+
+    /** How far its middle stands from a pedestal's along x or z, whichever is more (its box clears at {@link #PEDESTAL_CLEAR}). */
+    static double pedestalGap(Vec3 spot, Vec3 pedestal) {
+        return Math.max(Math.abs(spot.x - pedestal.x), Math.abs(spot.z - pedestal.z));
     }
 
     private static Vec3 flat(Vec3 v) {
