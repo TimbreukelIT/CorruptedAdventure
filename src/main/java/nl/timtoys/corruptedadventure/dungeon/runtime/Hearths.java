@@ -124,8 +124,9 @@ public final class Hearths {
                 continue;
             }
             DungeonInstance dungeon = dungeons.find(checkpoint.dungeon());
+            // A dead player waits on the death screen where they fell (perhaps far below the dungeon): never away.
             boolean around = dungeon != null && player.level() == overworld
-                    && dungeon.isAround(player.blockPosition(), DungeonInstance.NEAR);
+                    && (player.isDeadOrDying() || dungeon.isAround(player.blockPosition(), DungeonInstance.NEAR));
             if (around) {
                 AWAY_SINCE.remove(player.getUUID());
             } else if (now - AWAY_SINCE.computeIfAbsent(player.getUUID(), uuid -> now) >= limit) {

@@ -34,11 +34,13 @@ public final class LightPlacing {
     }
 
     /**
-     * Whether {@code placed} at {@code pos} is a light source in a temple with a dungeon; a survival player's is
-     * remembered for the reset.
+     * Whether {@code placed} at {@code pos} is a light source in a temple with a dungeon, put into air; a survival
+     * player's is remembered for the reset. Only into air: grass, snow, vines or a water source there belong to the
+     * protected dungeon, and the reset puts air back where the light stood.
      */
-    public static boolean allows(LevelAccessor level, BlockPos pos, BlockState placed, @Nullable Entity by) {
-        if (!placed.is(LIGHT_SOURCES) || !(level instanceof ServerLevel serverLevel)) {
+    public static boolean allows(LevelAccessor level, BlockPos pos, BlockState placed, BlockState replaced,
+                                 @Nullable Entity by) {
+        if (!placed.is(LIGHT_SOURCES) || !replaced.isAir() || !(level instanceof ServerLevel serverLevel)) {
             return false;
         }
         DungeonInstance dungeon = owner(serverLevel, pos);
