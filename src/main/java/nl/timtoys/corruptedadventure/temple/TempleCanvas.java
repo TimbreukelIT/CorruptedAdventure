@@ -11,9 +11,12 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.CarvingMask;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.ImposterProtoChunk;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -230,17 +233,28 @@ public final class TempleCanvas {
 
     /**
      * The natural floor of a local column of this chunk as a local y (the first free one above solid ground, under water
-     * too): the terrain as the noise left it, before carvers, features and structures, from the chunk's worldgen
-     * heightmap, which nothing updates after the surface step. Unlike {@link #ground} it does not see a temple's walls
-     * or eaves. {@link Integer#MAX_VALUE} (no knowledge) on a finished chunk, which keeps no such heightmap.
+     * too), from the chunk's worldgen heightmap: the terrain as the noise left it, before features and structures,
+     * which no longer update it. Unlike {@link #ground} it does not see a temple's walls or eaves. The carvers still
+     * update that heightmap, so where one broke through the surface of the column the floor is unknown, as on a
+     * finished chunk, which keeps no such heightmap: {@link Integer#MAX_VALUE}.
      */
     public int naturalFloor(int x, int z) {
         BlockPos world = site.world(x, 0, z);
         ChunkAccess chunk = level.getChunk(world);
-        if (chunk instanceof LevelChunk) {
+        if (!(chunk instanceof ProtoChunk proto) || chunk instanceof ImposterProtoChunk) {
             return Integer.MAX_VALUE;
         }
-        return chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, world.getX(), world.getZ()) + 1 - site.origin().getY();
+        int floor = chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, world.getX(), world.getZ()) + 1;
+        if (floor < chunk.getMinBuildHeight() || floor >= chunk.getMaxBuildHeight()) {
+            return Integer.MAX_VALUE;
+        }
+        for (GenerationStep.Carving step : GenerationStep.Carving.values()) {
+            CarvingMask carved = proto.getCarvingMask(step);
+            if (carved != null && carved.get(world.getX(), floor, world.getZ())) {
+                return Integer.MAX_VALUE;
+            }
+        }
+        return floor - site.origin().getY();
     }
 
     private int sample(int x, int z) {

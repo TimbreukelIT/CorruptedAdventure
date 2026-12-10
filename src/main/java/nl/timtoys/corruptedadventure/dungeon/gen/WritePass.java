@@ -28,7 +28,6 @@ final class WritePass implements Pass {
     private static final StairsShape[] SHAPES = StairsShape.values();
     /** At most this thick a solid run with air under it is a roof (eaves, a cornice, a ledge), not the ground. */
     static final int THIN_ROOF = 3;
-    private static final int UNASKED = Integer.MIN_VALUE;
 
     @Override
     public void run(RoleBuffer b, PassContext ctx) {
@@ -49,25 +48,21 @@ final class WritePass implements Pass {
                 if (ground == Integer.MIN_VALUE) {
                     continue;
                 }
-                int shellTop = UNASKED;
+                // Read before anything of this column is written, so the walk under thin roofs sees no dungeon air.
+                int natural = canvas.naturalFloor(x, z);
+                int cx = x;
+                int cz = z;
+                int shellTop = shellTop(ground, natural, h -> canvas.groundAt(cx, h, cz), y0 - 1);
                 for (int y = y0; y <= y1; y++) {
                     Voxel v = b.get(x, y, z);
                     switch (v.role()) {
                         case KEEP -> {
                         }
                         case SHELL -> {
-                            if (y < ground && !TempleCanvas.isGround(canvas.get(x, y, z))) {
-                                if (shellTop == UNASKED) {
-                                    int cx = x;
-                                    int cz = z;
-                                    shellTop = shellTop(ground, canvas.naturalFloor(x, z), h -> canvas.groundAt(cx, h, cz),
-                                            y0 - 1);
-                                }
-                                if (y < shellTop) {
-                                    BlockPos world = canvas.site().world(x, y, z);
-                                    canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(),
-                                            world.getZ()));
-                                }
+                            if (y < shellTop && !TempleCanvas.isGround(canvas.get(x, y, z))) {
+                                BlockPos world = canvas.site().world(x, y, z);
+                                canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(),
+                                        world.getZ()));
                             }
                         }
                         case AIR, PORT -> {
@@ -92,7 +87,8 @@ final class WritePass implements Pass {
      * Below which local y a column takes shell: its ground as it lies now, unless something was built above the natural
      * floor, as a tower's cornice that the heightmap counts as ground. Then the ground under any thin roof (the court
      * the temple dug out under its eaves), and never above the natural floor, so no shell of rock hangs in the air
-     * against what was built. A natural column (a cave under a thin roof included) keeps its ground as it lies.
+     * against what was built. A natural column (a cave under a thin roof included), and one whose floor is unknown
+     * ({@link Integer#MAX_VALUE}: a carver broke through it, or the chunk is finished), keeps its ground as it lies.
      *
      * @param solid  whether the column is solid ground at a local y
      * @param bottom the lowest local y worth looking at

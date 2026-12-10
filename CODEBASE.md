@@ -1724,7 +1724,7 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
 - **bouw (`dungeon/gen/`):** `ChunkIndex` (elementen per chunk, bereik = extent + marge, + blend voor de trapmond),
   `RoleBuffer` (rollen per chunk + marge 4, prioriteit, verbindingsbits; `sink()` voor modules), `DungeonBuilder`
   (`build(plan, canvas, style)`: blend + write per chunk op `canvas.within(chunk)`, ook als het canvas de hele dungeon dekt; `roles(plan, chunk)` voor kaarten/tests), passes `CarvePass` → `StructurePass` → `ShellPass` (een expliciete `KEEP` is een schild: geen schil erop of eromheen) →
-  `LightPass` → `ConnectPass` → `BlendPass` → `WritePass` (schil alleen onder de grond van de kolom; staat die boven de natuurlijke vloer `TempleCanvas.naturalFloor` (de worldgen-heightmap `OCEAN_FLOOR_WG`, die na de surface-stap niets meer bijwerkt), zoals bij een torenkroonlijst, dan onder de grond onder dunne daken (`THIN_ROOF` 3) en nooit boven die vloer; D8), `DungeonPiece` (NBT: soort, versie, site; na de bouw `blueprint.furnish`; debugregel
+  `LightPass` → `ConnectPass` → `BlendPass` → `WritePass` (schil alleen onder de grond van de kolom; staat die boven de natuurlijke vloer `TempleCanvas.naturalFloor`, zoals bij een torenkroonlijst, dan onder de grond onder dunne daken (`THIN_ROOF` 3) en nooit boven die vloer; per kolom vooraf bepaald; D8), `DungeonPiece` (NBT: soort, versie, site; na de bouw `blueprint.furnish`; debugregel
   `"<soort> dungeon, chunk [x, z]: N us"` per chunk, D2 leest die).
 - **modules (`dungeon/module/`):** `Module`, `SurfaceModule` (met blendvoetafdruk), `ModuleContext`, `Transform`, `FrameSink`
   (module-frame → plan, geclipt), `Hall`, `Vault`, `Corridor`, `Stair`, `SpiralStair`, `SwitchbackStair`, `Shaft`,
@@ -1738,7 +1738,7 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
 - **commando's:** `command/dungeon/DungeonCommand` (`/ca dungeon`), `DungeonBuildCommand` (`build <wachter|sample> [here]`,
   `tp <wachter> <knoop>`, `sweep <wachter> <n>`: fallbacks, regels, tijd, laagste/hoogste origin-Y, per seed een logregel); `map` (D2, `DungeonMapCommand`), `export` (D3, `DungeonScanCommand`), `state` (D4, `DungeonStateCommand`) en `anim` (D4b, `DungeonAnimCommand`) in hun eigen klassen.
 - **haken in bestaande code:** `WardenTempleStructure` (voegt het piece toe), `TempleCanvas` (constructor met lokale bounds,
-  `lootChest`, `clip()`, `within(box)` = hetzelfde canvas met een kleinere clip, `naturalFloor` (uit `OCEAN_FLOOR_WG` van de proto-chunk, gratis; `MAX_VALUE` op een af chunk; D8), `groundAt`), `WardenSites.sampled` publiek, `TempleDesign.ports()`, `CommonConfig` `[dungeons] devSample`.
+  `lootChest`, `clip()`, `within(box)` = hetzelfde canvas met een kleinere clip, `naturalFloor` (uit `OCEAN_FLOOR_WG` van de proto-chunk, gratis; features en structures werken die niet meer bij, carvers wel: waar de carving mask de vloer raakt, en op een af chunk, `MAX_VALUE` = onbekend; D8), `groundAt`), `WardenSites.sampled` publiek, `TempleDesign.ports()`, `CommonConfig` `[dungeons] devSample`.
 - **runtime-contract (infra, D1·0):** `dungeon/runtime/` (`DungeonContext` (+ `markDirty()` voor systemen met eigen save-staat), `DungeonSystem(s)`, `Mechanism(s)`,
   `DungeonSignals`), payloads `network/DungeonRegionsPayload`, `DungeonStatePayload` (geregistreerd en verstuurd door D4, zie de payloadtabel bij Runtime).
 - **tests:** `src/test/java/.../dungeon/` (`SamplePlans` + determinisme, chunkindex, rollenbuffer, connect, schil, schilgrens (`WritePassTest`), loper,
