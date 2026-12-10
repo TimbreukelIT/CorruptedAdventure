@@ -20,8 +20,9 @@ public final class DungeonConfig {
         catchDamage = builder.comment("Damage when a fall into an abyss throws a player back to their seal hearth; never",
                         "deadly (at most health - 1), nothing is lost.")
                 .defineInRange("catchDamage", 4.0, 0.0, 40.0);
-        syncRange = builder.comment("Blocks round a dungeon within which players get its fog regions and state.")
-                .defineInRange("syncRange", 32, 8, 256);
+        syncRange = builder.comment("Blocks round a dungeon within which players get its fog regions and state, and the",
+                        "dungeon stays awake. 128: the mist plume over a dungeon shows from afar.")
+                .defineInRange("syncRange", 128, 8, 256);
         checkpointLeaveSeconds = builder.comment("Seconds outside the temple and dungeon (+ 32 blocks) before a player's seal",
                         "hearth forgets them.")
                 .defineInRange("checkpointLeaveSeconds", 30, 1, 86_400);

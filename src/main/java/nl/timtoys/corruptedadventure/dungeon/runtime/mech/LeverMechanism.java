@@ -48,6 +48,10 @@ final class LeverMechanism implements Mechanism {
         dungeon.mechanismAt(TYPE, event.getPos()).ifPresent(spec -> {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
+            // RightClickBlock comes before vanilla's spectator check: a spectator pulls nothing, like every trigger.
+            if (event.getEntity().isSpectator()) {
+                return;
+            }
             String flag = TYPE + "." + spec.id();
             if (!dungeon.flag(flag)) {
                 dungeon.setFlag(flag, true, spec.permanent());

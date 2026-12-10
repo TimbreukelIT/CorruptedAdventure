@@ -66,7 +66,8 @@ public final class TempleProtection {
     private static void onPlace(BlockEvent.EntityPlaceEvent event) {
         if (mayNot(event.getEntity(), event.getLevel(), event.getPos())
                 // dungeons (D4): light sources may be placed in a temple with a dungeon (decision 35).
-                && !LightPlacing.allows(event.getLevel(), event.getPos(), event.getPlacedBlock(), event.getEntity())) {
+                && !LightPlacing.allows(event.getLevel(), event.getPos(), event.getPlacedBlock(),
+                        event.getBlockSnapshot().getState(), event.getEntity())) {
             event.setCanceled(true);
         }
     }

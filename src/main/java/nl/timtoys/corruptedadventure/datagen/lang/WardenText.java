@@ -25,6 +25,8 @@ public final class WardenText {
         lang.add(COMMAND + "woke", "%1$s awakens");
         lang.add(COMMAND + "not_asleep", "%1$s cannot wake now");
         lang.add(COMMAND + "reset", "%1$s: arena restored, asleep");
+        lang.add(COMMAND + "struck", "%1$s strikes: %2$s");
+        lang.add(COMMAND + "cannot_strike", "%1$s cannot strike %2$s now (asleep, stunned or busy)");
         lang.add(COMMAND + "built", "Temple of %1$s built here");
         lang.add(COMMAND + "forgot", "Temple of %1$s back at its natural place");
         lang.add(COMMAND + "seal_broken", "Seal %1$s broken for %2$s players");
@@ -48,6 +50,8 @@ public final class WardenText {
         lang.add(COMMAND + "woke", "%1$s ontwaakt");
         lang.add(COMMAND + "not_asleep", "%1$s kan nu niet ontwaken");
         lang.add(COMMAND + "reset", "%1$s: arena hersteld, hij slaapt");
+        lang.add(COMMAND + "struck", "%1$s slaat: %2$s");
+        lang.add(COMMAND + "cannot_strike", "%1$s kan %2$s nu niet (slaapt, verdoofd of bezig)");
         lang.add(COMMAND + "built", "Tempel van %1$s hier gebouwd");
         lang.add(COMMAND + "forgot", "Tempel van %1$s weer op zijn natuurlijke plek");
         lang.add(COMMAND + "seal_broken", "Zegel %1$s gebroken voor %2$s spelers");

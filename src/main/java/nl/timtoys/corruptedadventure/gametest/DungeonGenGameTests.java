@@ -30,7 +30,8 @@ import java.util.Map;
 
 /**
  * The engine's sample built by {@link DungeonBuilder} into a tank of water high above the test area (a glass box, the
- * water up to the ground and a stone lid on it): the shell keeps every room dry, and a second build changes nothing.
+ * water up to the ground and a stone lid on it): the shell keeps every room dry, and a second build from the same
+ * start gives the same blocks.
  * Own batch: the tank is far wider than the space between tests.
  */
 @GameTestHolder(CorruptedAdventure.MOD_ID)
@@ -52,14 +53,11 @@ public final class DungeonGenGameTests {
         BoundingBox bounds = site.world(plan.bounds());
         BoundingBox tank = bounds.inflatedBy(1);
         int lid = site.origin().getY() - 1;
-        for (BlockPos pos : BlockPos.betweenClosed(tank.minX(), tank.minY(), tank.minZ(), tank.maxX(), lid, tank.maxZ())) {
-            boolean wall = pos.getX() == tank.minX() || pos.getX() == tank.maxX() || pos.getZ() == tank.minZ()
-                    || pos.getZ() == tank.maxZ() || pos.getY() == tank.minY();
-            level.setBlock(pos, wall ? Blocks.GLASS.defaultBlockState()
-                    : pos.getY() == lid ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(), FLAGS);
-        }
+        fillTank(level, tank, lid);
         build(level, plan, bounds);
         long first = hash(level, bounds);
+        // The same start again, as worldgen has it: the surface blend is not idempotent, a build on a build is no test.
+        fillTank(level, tank, lid);
         build(level, plan, bounds);
         helper.assertValueEqual(hash(level, bounds), first, "blocks after a second build");
         List<BlockPos> open = open(plan);
@@ -94,6 +92,18 @@ public final class DungeonGenGameTests {
             return 0;
         }
     };
+
+    /** Glass walls and floor, water up to the ground, a stone lid on it and air above. */
+    private static void fillTank(ServerLevel level, BoundingBox tank, int lid) {
+        for (BlockPos pos : BlockPos.betweenClosed(tank.minX(), tank.minY(), tank.minZ(), tank.maxX(), tank.maxY(), tank.maxZ())) {
+            boolean wall = pos.getX() == tank.minX() || pos.getX() == tank.maxX() || pos.getZ() == tank.minZ()
+                    || pos.getZ() == tank.maxZ() || pos.getY() == tank.minY();
+            BlockState state = pos.getY() > lid ? Blocks.AIR.defaultBlockState()
+                    : wall ? Blocks.GLASS.defaultBlockState()
+                    : pos.getY() == lid ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState();
+            level.setBlock(pos, state, FLAGS);
+        }
+    }
 
     private static void build(ServerLevel level, DungeonPlan plan, BoundingBox bounds) {
         DungeonBuilder.build(plan, new TempleCanvas(level, plan.site(), plan.bounds(), bounds,

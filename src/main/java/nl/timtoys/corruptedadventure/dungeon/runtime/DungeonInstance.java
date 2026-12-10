@@ -350,9 +350,18 @@ public final class DungeonInstance {
         }
     }
 
+    /** Its state changed (a system's own saved state): saved with the next save of the level. */
+    void markDirty() {
+        dirty.run();
+    }
+
     /** A light source a survival player placed: gone again at the reset. */
     public void recordLight(BlockPos pos) {
         if (lights.add(pos.immutable())) {
+            if (emptySince >= 0L) {
+                // Placed from outside (the arena): it stays a whole empty period, not until the next presence check.
+                emptySince = level.getGameTime();
+            }
             dirty.run();
         }
     }
@@ -482,6 +491,9 @@ public final class DungeonInstance {
             long resetTicks = ServerConfig.DUNGEONS.emptyResetSeconds.get() * 20L;
             if (!someoneInside && now - emptySince >= resetTicks && needsReset()) {
                 resetAll();
+                // The empty clock starts again: what changes from outside now (a light in the arena) waits a whole
+                // period, and a restore that takes longer than one check is not reset over and over.
+                emptySince = now;
             }
         } else {
             idleTicks += PRESENCE_TICKS;

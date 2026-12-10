@@ -58,4 +58,9 @@ final class ContextImpl implements DungeonContext {
     public void holdChunks(String owner, boolean hold) {
         DungeonTickets.hold(instance, owner, hold);
     }
+
+    @Override
+    public void markDirty() {
+        instance.markDirty();
+    }
 }

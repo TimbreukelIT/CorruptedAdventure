@@ -93,11 +93,14 @@ Dit vervangt het voorlopige punt "kort voorhof met de poort, geen vallen of mobs
     haard, je eigen bedspawn blijft bewaard (vult besluit 6 aan: wie sterft staat buiten de arena, bij de haard).
 34. **Staat en reset:** hybride; mechanismen en shortcuts gedeeld en blijvend; encounters en vallen resetten als de dungeon een tijd leeg is
     (nooit met spelers binnen); de eerste die uitspeelt opent een shortcut voorhof → arenadrempel voor iedereen.
-35. **Plaatsen:** alleen lichtbronnen (fakkels, lantaarns) mogen in de tempel; ze verdwijnen bij een reset; breken blijft verboden
-    (vult besluit 15 aan).
+35. **Plaatsen:** alleen lichtbronnen mogen in de tempel; ze verdwijnen bij een reset; breken blijft verboden (vult besluit 15 aan).
+    Sinds 2026-12-10 alleen **hangende lantaarns** (lantaarn/zielenlantaarn onder een plafond): geen fakkels (ook niet aan de muur),
+    geen staande lantaarns, dus niets om op te stapelen en mee te klimmen.
 36. **Zicht:** eerst zien, later bereiken: venster op de arena en een glimp van de volgende ring onderweg, eigen drempelvorm per grens.
 37. **Engine (techniek, alles volgens 30 §3):** één dungeon-piece met chunk-index naast het tempelpiece; tempels blijven als arena-module
     (`ports()`); rotsschil + feature-guard tegen grotten/vloeistof (aquifer-masker alleen als escalatie); bewegende delen = blokwissel +
     display-animatie, geen dragende platforms; enderparel/chorus verboden in dungeon en arena; fog/geluid per regio gesynct; paletten als
     Java-records; binnen alleen bestaande condities; lore strikt visueel; geen retrofit van bestaande werelden; Nether voorlopig zonder dungeon.
+    Synchronisatiebereik (`[dungeons] syncRange`) **128 blokken** (2026-12-10): de mistpluim van een dungeon (D6) is van ver te zien;
+    binnen dat bereik blijft de dungeon ook wakker.
 38. **Proef:** engine + De Onderkerk (1→2) eerst, met teststop voor de gebruiker; daarna 2→3, 3→4, 4→5 parallel.

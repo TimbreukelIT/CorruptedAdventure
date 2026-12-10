@@ -97,6 +97,10 @@ Scope: `mobs`. Worktree `P:/Projecten/Java/wt/f4-mbs`, branch `f4/motion-base`, 
   - Een Blockbench-lijst (`"[contact;, shake:1.5:16;]"` na GeckoLib) wordt ook goed gelezen: `parseAll` haalt de haken
     weg en splitst ook op `,`.
 - De animatie-JSON's zijn op deze branch niet aangeraakt. MB-T exporteert ze opnieuw op `f4/motion-tools`.
+- `anim_lint.py` (MB-T, vanaf 71a48a2d) leest de specs ook uit `AnimationContactTest.WARDENS`.
+  - Houd `file` daar een string-literal of een `static final String`.
+  - Staat dezelfde clip ook met andere getallen in de code, dan geeft de lint een melding en gebruikt hij de spec uit de
+    code.
 - Een wachter met de MB-8-indeling: `WardenControllers.body(...)` als laatste registreren, `attackController()` laten op
   `"body"`, `interruptClip` per reden overriden en de specs in `AnimationContactTest.WARDENS` zetten.
 

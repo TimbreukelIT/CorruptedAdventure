@@ -670,6 +670,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
 - [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
 - [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
+- [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10)
+- [infra] `/ca dungeon sweep <kind> <n>` klopt alleen voor het zaad van de draaiende wereld: `SpotContext.surface/floor` lezen de hoogtes van de draaiende overworld (`WardenSites.sampled`) en `RingLayout.current()` is die van de wereld, dus de plek (x/z) is voor elk geveegd zaad dezelfde en de oorsprong-Y een mengsel. Gemeten 2026-12-10: sweep zei 20260936 → [1174, 52, −991], de echte wereld van 20260936 heeft [1295, 74, 781]. Ook de ring-afhankelijke dichtheidsfuncties lezen `RingLayout.current()`. Een echte sweep vraagt een `SpotContext` met eigen hoogtebron + eigen `RingLayout` per zaad, of per zaad een wereld (`dungeon-scan.sh` doet dat al). (bron: INT-E)
 
 ### dungeons (D5)
 - [structures] De Onderkerk mist nog verval (`DecayField`), corruptie-aders (`CorruptionField`), sedimentlijn (`Sediment`), één
@@ -678,3 +680,25 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
 - [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
 - [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+
+### dungeons (INT-E-review, 2026-12-10)
+- [infra] `DungeonSystem` heeft `save`/`load`, maar `DungeonContext` geen `markDirty()`: een systeem dat alleen eigen staat wijzigt (golfteller, "baas dood") wordt niet opgeslagen tot iets anders `setDirty` doet. Raakt de eerste systeem-met-staat (D5/D7); contractwijziging → eigenaar D1·0.
+- [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
+- [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
+- [infra] `ChunkIndex.LAST` (één index per soort) wordt door de dev-commando's (`map`, studio, `build here`) overschreven en nooit geleegd bij server-stop: alleen kosten (worldgen bouwt de index opnieuw) en het plan van een gesloten wereld blijft in het geheugen.
+- [structures] `PlanChecks` negeert sloten bij het lopen van de graaf: een op slot gezette tweerichtings-shortcut laat de hoofdpad-randen als "shortcut zonder slot" melden, en een soft-lock door een slot (val in X vóór de hendel, X–doel op slot) wordt niet gezien. De checks waarschuwen alleen; de sample voldoet.
+- [structures] Latente validatie: `Rooms` met `bay < 1` (deling door 0 in worldgen) en `Weighted` met gewicht ≤ 0 (`nextInt(0)`). Niets gebruikt dat nu.
+- [structures] Een `crumble`-vloer valt met `FallingBlockEntity.fall` (`setBlock`, flag 3): wat eraan hangt (lantaarn, fakkel, kist) valt met drops en komt bij de reset terug → herhaalbare itembron. Alleen als een blueprint zoiets in of tegen een crumble-box zet.
+
+## Uit fase 4 motion, client (MB-C, 2026-12-09)
+- [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
+- [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
+- [mobs] De flinch van een wachter leunt weg van de dichtstbijzijnde speler: de client weet niet wie sloeg (`getHurtDir` is 0 voor mobs). Een echte richting vraagt een payload of een gesynct veld. (bron: MB-C)
+- [infra] `anim_lint.py`: controleer dat de locator van een particle-keyframe als bone in de geo bestaat (GeckoLib 4.9.3 bakt Blockbench-locators niet; een onbekende naam valt stil terug op het midden van het lijf), en weiger een NaN-radius in `shake`. (bron: review MB-C)
+
+## Uit fase 4 motion, De Asgezworene (M3, 2026-12-09)
+- [textures] Geen vonken of gloed van de zwaardpunt van de Asgezworene: de geo heeft geen `sword_tip`-bot (een particle-locator valt terug op het gevest). Een lege bot aan de punt toevoegen. (bron: M3)
+- [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3)
+- [mobs] De Asgezworene loopt even snel door lava als over basalt; een tragere pas (0,9×) in lava zou zijn gewicht laten voelen. (bron: M3)
+- [mobs] `SealWarden` slaat `transitionTicks` niet op: een wachter die midden in een fasewissel herladen wordt, vecht meteen door en zijn faseclip speelt niet. Opslaan, of de wissel na het laden bewust afbreken. (bron: review M3)
+- [textures] De wachter-geo's hebben geen enkelbot: zakt een wachter door de knieën, dan komen de hielen los of zakt de achterste voet licht weg (Asgezworene `slam`, `walk`). Een `foot_*`-bot per been lost dat op. (bron: M3)
