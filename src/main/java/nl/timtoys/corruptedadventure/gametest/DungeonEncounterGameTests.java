@@ -66,6 +66,8 @@ public final class DungeonEncounterGameTests {
     private static final String BATCH = "dungeon_d7";
     /** The hall inside: x and z -6..6, y 0..4. */
     private static final BoundingBox TRIGGER = new BoundingBox(-6, 0, -6, 6, 3, 6);
+    /** Rigs per forced chunk (GameTests run on the server thread). */
+    private static final Map<Long, Integer> FORCED = new HashMap<>();
 
     private DungeonEncounterGameTests() {
     }
@@ -213,8 +215,10 @@ public final class DungeonEncounterGameTests {
     public static void aMistbornBrotherIsMistOutsideTheLightAndSolidInIt(GameTestHelper helper) {
         Rig rig = Rig.create(helper, "mist", 60, List.of());
         Mob brother = rig.rosterMob(VeilBrotherRoster.ID, 0, 0);
-        // It stands where it is: the light round it is what the test moves.
+        // It stands where it is (no knockback either: a blow would throw it into the far lamp's circle); the light
+        // round it is what the test moves.
         brother.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0.0);
+        brother.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(1.0);
         ArmorStand attacker = new ArmorStand(rig.level, 0, 0, 0);
         Vec3 corner = Vec3.atBottomCenterOf(rig.world(-5, 0, 5));
         attacker.moveTo(corner.x, corner.y, corner.z);
@@ -440,11 +444,22 @@ public final class DungeonEncounterGameTests {
                     List.of(), List.of(), List.of(bounds), List.of(), Map.of());
         }
 
+        /**
+         * The halls of a batch stand above each other in the same chunks: a chunk is let go only when the last rig on
+         * it is done, or a test that ends first would stop its neighbours' mobs from ticking.
+         */
         static void force(ServerLevel level, WardenSite site, boolean forced) {
             ChunkPos middle = new ChunkPos(site.origin());
             for (int x = -1; x <= 1; x++) {
                 for (int z = -1; z <= 1; z++) {
-                    level.setChunkForced(middle.x + x, middle.z + z, forced);
+                    long chunk = ChunkPos.asLong(middle.x + x, middle.z + z);
+                    int users = FORCED.merge(chunk, forced ? 1 : -1, Integer::sum);
+                    if (users <= 0) {
+                        FORCED.remove(chunk);
+                    }
+                    if (forced ? users == 1 : users <= 0) {
+                        level.setChunkForced(middle.x + x, middle.z + z, forced);
+                    }
                 }
             }
         }
