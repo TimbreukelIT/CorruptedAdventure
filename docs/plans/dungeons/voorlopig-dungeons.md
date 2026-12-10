@@ -85,6 +85,11 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D4b — displays
 
 ## D5 — De Onderkerk
+- Alle VRAAG-punten in D5 §6 → a (glimp via torenvenster, lantaarn zweeft terug, achterpoort tralies + puin, uitworp bij de haard,
+  geen roosters in de stortstrook, zijloot eenmalig per wereld). Details: `D5.md` "Voorlopig".
+- Engine-haakjes V1–V3 (`DungeonBlueprint.furnish`, `sets`-producer in `PlanChecks`, expliciete `KEEP` schermt tegen de schil in
+  `ShellPass`); geen "entry"-port op het klooster.
+- Torenvoet = vrije wenteltrap (r 6) door de mistbron naar het poorthuis; poorthuis x ±4, hendel + haard aan de westkant.
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.
