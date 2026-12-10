@@ -5,12 +5,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import nl.timtoys.corruptedadventure.dungeon.SamplePlans;
 import nl.timtoys.corruptedadventure.dungeon.dev.PlanMap;
+import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonSite;
 import nl.timtoys.corruptedadventure.dungeon.plan.EncounterSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.PlanChecks;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
+import nl.timtoys.corruptedadventure.dungeon.style.Role;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
@@ -80,6 +82,54 @@ class VeilDungeonBlueprintTest {
                 .findFirst().orElseThrow();
         assertEquals(VeilDungeonLayout.VEIL_GATE, veilGate.box());
         assertEquals("true", veilGate.args().get("arenaGate"));
+    }
+
+    /** Every lamp thins the mist of the room it hangs in (the system counts the lamp marks inside a region's box). */
+    @Test
+    void everyLampLiesInTheMistOfItsRoom() {
+        DungeonPlan plan = VeilPlans.plan();
+        Map<String, String> rooms = Map.of("lamp.crypt_", "onderkerk", "lamp.middle", "onderkerk", "lamp.chapter_", "kapittel");
+        plan.marks().forEach((mark, pos) -> {
+            if (!mark.startsWith("lamp.")) {
+                return;
+            }
+            String room = rooms.entrySet().stream().filter(e -> mark.startsWith(e.getKey())).map(Map.Entry::getValue)
+                    .findFirst().orElseThrow(() -> new AssertionError("no room for " + mark));
+            List<String> inside = plan.regions().stream().filter(r -> r.box().isInside(pos)).map(r -> r.id()).toList();
+            assertEquals(List.of(room), inside, mark + " at " + pos);
+        });
+        assertEquals(2, VeilDungeonLayout.CHAPTER_LAMPS.size());
+    }
+
+    /** Nothing of higher priority (the Veil Gate's cut through the buttress) takes a tread, its bed or its walls. */
+    @Test
+    void theBankStairKeepsEveryTreadAndWall() {
+        for (Map.Entry<String, TerrainProbe> terrain : TERRAINS.entrySet()) {
+            DungeonPlan plan = VeilPlans.plan(terrain.getValue());
+            BankStair bank = (BankStair) plan.elements().stream().filter(e -> e.id().equals("bank_stair")).findFirst()
+                    .orElseThrow().module();
+            Map<Long, RoleBuffer> roles = SamplePlans.roles(plan);
+            for (int i = 0; i < bank.length(); i++) {
+                int x = bank.x(i);
+                int feet = bank.feet()[i];
+                int wallTop = Math.max(Math.min(bank.ground()[i] - 1, feet + 2), feet);
+                for (int across = -BankStair.HALF - BankStair.WALL; across <= BankStair.HALF + BankStair.WALL; across++) {
+                    int z = bank.z() + across;
+                    String at = terrain.getKey() + " step " + i + " at " + x + ", " + z;
+                    if (Math.abs(across) > BankStair.HALF) {
+                        for (int y = feet - 1; y <= wallTop; y++) {
+                            assertEquals(Role.WALL, SamplePlans.at(plan, roles, x, y, z).role(), at + ", y " + y);
+                        }
+                        continue;
+                    }
+                    assertEquals(Role.STAIR, SamplePlans.at(plan, roles, x, feet - 2, z).role(), at + ": its bed");
+                    Role tread = SamplePlans.at(plan, roles, x, feet - 1, z).role();
+                    assertTrue(tread == Role.STAIR || tread == Role.FLOOR, at + ": " + tread);
+                    assertTrue(SamplePlans.at(plan, roles, x, feet, z).role().open(), at + ": no room for the feet");
+                    assertTrue(SamplePlans.at(plan, roles, x, feet + 1, z).role().open(), at + ": no room for the head");
+                }
+            }
+        }
     }
 
     @Test

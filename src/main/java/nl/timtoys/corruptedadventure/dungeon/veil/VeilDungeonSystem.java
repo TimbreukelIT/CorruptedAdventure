@@ -33,6 +33,8 @@ import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.FONT_
 import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.FONT_Z;
 import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.LOWER;
 import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.SIDE_DOOR_Z;
+import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.TOWER_RADIUS;
+import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.TOWER_STAIR;
 
 /**
  * De Onderkerk's own behaviour, server-side, one per running dungeon:
@@ -305,13 +307,22 @@ public final class VeilDungeonSystem implements DungeonSystem {
         }
     }
 
-    /** Whether the wave reaches feet at {@code world}: in the font, below {@code height} over its floor. */
+    /**
+     * Whether the wave reaches feet at {@code world}: in the font, below {@code height} over its floor, and not on the
+     * tower stair (its treads fill the ring round the well, so anyone there above the floor stands on a step).
+     */
     static boolean caught(DungeonPlan plan, Vec3 world, int height) {
         Vec3 local = plan.site().local(world);
         double dx = local.x - FONT_X;
         double dz = local.z - FONT_Z;
         double feet = local.y - (FONT_FLOOR + 1);
-        return dx * dx + dz * dz <= FONT_RADIUS * FONT_RADIUS && feet > -0.5 && feet < height - 0.01;
+        if (dx * dx + dz * dz > FONT_RADIUS * FONT_RADIUS || feet <= -0.5 || feet >= height - 0.01) {
+            return false;
+        }
+        double sx = local.x - TOWER_STAIR.getX();
+        double sz = local.z - TOWER_STAIR.getZ();
+        double stair = TOWER_RADIUS - 0.5;
+        return feet < 0.5 || sx * sx + sz * sz > stair * stair;
     }
 
     // ------------------------------------------------------------------ the bell

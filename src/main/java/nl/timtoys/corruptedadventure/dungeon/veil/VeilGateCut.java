@@ -21,8 +21,10 @@ import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterBlocks;
  * @param gate    the grille's box in the wall
  * @param gallery how far into the court the way is cleared (the gallery's inner x)
  * @param outside how far out the buttress in front is taken away
+ * @param stair   the bank stair's box: it clears its own way there, and the cut's air (above the stair's priority)
+ *                must not take its treads
  */
-public record VeilGateCut(BoundingBox gate, int gallery, int outside) implements Module {
+public record VeilGateCut(BoundingBox gate, int gallery, int outside, BoundingBox stair) implements Module {
     @Override
     public BoundingBox bounds() {
         return new BoundingBox(outside, gate.minY(), gate.minZ() - 1, gallery, gate.maxY() + 10, gate.maxZ() + 1);
@@ -54,7 +56,7 @@ public record VeilGateCut(BoundingBox gate, int gallery, int outside) implements
             for (int z = gate.minZ(); z <= gate.maxZ(); z++) {
                 for (int y = gate.minY(); y <= gate.maxY() + 10; y++) {
                     BlockState temple = VeilCloisterBlocks.stateAt(bx, y, z);
-                    if (temple != null && !temple.isAir()) {
+                    if (temple != null && !temple.isAir() && !stair.isInside(bx, y, z)) {
                         s.put(bx, y, z, Voxel.AIR, 1);
                     }
                 }

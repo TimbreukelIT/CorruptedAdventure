@@ -239,7 +239,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
     }
 
     private static void exit(Parts parts, BankStair bank, ViewArch arch) {
-        VeilGateCut gate = new VeilGateCut(VEIL_GATE, VEIL_GATE.minX() + 2, bank.x(0) - 3);
+        VeilGateCut gate = new VeilGateCut(VEIL_GATE, VEIL_GATE.minX() + 2, bank.x(0) - 3, bank.bounds());
         parts.add("veil_gate", "uitgang", gate.shape(), gate, GATE, false);
         parts.add("bank_stair", "uitgang", bank.shape(), bank, PASSAGE, true);
         parts.add("view_arch", "uitgang", arch.shape(), arch, PASSAGE, true);

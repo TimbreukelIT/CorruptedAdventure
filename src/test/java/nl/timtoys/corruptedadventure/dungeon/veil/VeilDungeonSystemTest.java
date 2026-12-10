@@ -25,10 +25,13 @@ class VeilDungeonSystemTest {
     @Test
     void theBreathRollsOverTheFloorTwoHigh() {
         int floor = FONT_FLOOR + 1;
-        assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 3, floor, FONT_Z), 2), "on the floor");
+        assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 6, floor, FONT_Z), 2), "on the floor");
         assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X - 7, floor, FONT_Z + 2), 2), "by the wall");
-        assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X, floor + 1, FONT_Z + 3), 2), "on the stair's first step");
+        assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 5, floor + 0.4, FONT_Z), 2), "jumping beside the stair");
+        assertFalse(VeilDungeonSystem.caught(PLAN, feet(FONT_X, floor + 1, FONT_Z + 3), 2), "on the stair's lowest step");
+        assertFalse(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 4, floor + 1, FONT_Z + 2), 2), "on a step's outer edge");
         assertFalse(VeilDungeonSystem.caught(PLAN, feet(FONT_X, floor + 2, FONT_Z + 3), 2), "two steps up");
+        assertTrue(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 7, floor + 1, FONT_Z), 2), "on something low outside the stair");
         assertFalse(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 12, floor, FONT_Z), 2), "outside the font");
         assertFalse(VeilDungeonSystem.caught(PLAN, feet(FONT_X + 3, floor - 3, FONT_Z), 2), "under it");
     }

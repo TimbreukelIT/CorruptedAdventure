@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
+import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout;
 
 import java.util.List;
 
@@ -22,9 +23,9 @@ public final class VeilDungeonConfig {
         breathWarningSeconds = builder.comment("Seconds of warning before a breath: the mist gathers in the middle, a rumble,",
                         "one stroke of the bell. Always shorter than the interval.")
                 .defineInRange("breathWarningSeconds", 3, 1, 10);
-        breathHeight = builder.comment("How high the white wave rolls over the font's floor; on the platforms and the stair",
-                        "above it you are safe.")
-                .defineInRange("breathHeight", 2, 1, 4);
+        breathHeight = builder.comment("How high the white wave rolls over the font's floor; on the platforms (2 high) and",
+                        "the tower stair you are safe, so it is never higher than the platforms.")
+                .defineInRange("breathHeight", 2, 1, VeilDungeonLayout.PLATFORM_HEIGHT);
         breathBlindnessSeconds = builder.comment("Seconds of blindness the wave gives (no damage).")
                 .defineInRange("breathBlindnessSeconds", 3, 0, 30);
         breathSlownessSeconds = builder.comment("Seconds of slowness the wave gives.")
