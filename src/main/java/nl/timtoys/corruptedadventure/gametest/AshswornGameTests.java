@@ -375,6 +375,52 @@ public final class AshswornGameTests {
         });
     }
 
+    /**
+     * INT-M: what his fight goal picks hits a prey that stands still. Before each attack the prey is put straight ahead of
+     * him (7.5 blocks: under the sweep's blade, so the slam; 9.2: mostly the sweep) and then left where it stands, so his
+     * step of a block toward it counts. The bands were measured from where he stood after that step, so the sweep
+     * passed over a prey at 7.5.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_ash_still", timeoutTicks = 4000)
+    public static void whatHePicksHitsAPreyThatStandsStill(GameTestHelper helper) {
+        Temple temple = Temple.create(helper, "motion_ash_still");
+        ServerPlayer player = temple.player(0.5, 14.5);
+        AshswornWarden warden = temple.wake();
+        double[] distances = {7.5, 7.5, 9.2, 9.2, 9.2};
+        int[] done = {0};
+        float[] before = {Float.NaN};
+        String[] attack = {""};
+        boolean[] finished = {false};
+        helper.onEachTick(() -> {
+            if (finished[0] || warden.state() != WardenState.ACTIVE) {
+                return;
+            }
+            warden.setTarget(player);
+            player.setOnGround(true);
+            var runner = warden.attackRunner();
+            if (runner.isRunning()) {
+                if (Float.isNaN(before[0])) {
+                    before[0] = player.getHealth();
+                    attack[0] = runner.current().clip();
+                }
+                return;
+            }
+            if (!Float.isNaN(before[0])) {
+                helper.assertTrue(player.getHealth() < before[0], "attack " + (done[0] + 1) + " (" + attack[0]
+                        + ") from " + distances[done[0]] + " missed a prey that stood still");
+                before[0] = Float.NaN;
+                if (++done[0] == distances.length) {
+                    finished[0] = true;
+                    temple.done(player);
+                    helper.succeed();
+                    return;
+                }
+            }
+            player.setHealth(player.getMaxHealth());
+            around(warden, player, 0.0F, distances[done[0]]);
+        });
+    }
+
     /** A stone court of its own, high above the test position, with a woken Ashsworn in the middle facing +z. */
     private record Court(GameTestHelper helper, ServerLevel level, BlockPos middle) {
         static Court create(GameTestHelper helper) {

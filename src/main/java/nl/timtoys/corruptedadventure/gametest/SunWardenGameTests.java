@@ -267,6 +267,47 @@ public final class SunWardenGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * INT-M: a reload in the change to phase 2, before its break frame, still brings the pillars down (the change itself
+     * is not saved), and a spent dew wave stays spent over a reload.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_reload_change", timeoutTicks = 3000)
+    public static void aReloadInThePhaseChangeStillBringsThePillarsDown(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_reload_change");
+        ServerPlayer player = setup.player(0.5, 20.5);
+        player.setInvulnerable(true);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        int[] falling = SunTempleShape.pillars()[SunTempleShape.fallingPillars()[0]];
+        SunWarden[] loaded = {null};
+        helper.startSequence()
+                .thenWaitUntil(() -> setup.awake(warden))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.6F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2 && warden.isChangingPhase(), "changing"))
+                .thenExecute(() -> {
+                    helper.assertFalse(setup.block(falling[0], 3, falling[1]).isAir(), "before the break frame");
+                    loaded[0] = reload(helper, setup, warden);
+                    helper.assertFalse(loaded[0].isChangingPhase(), "the change is not saved");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(setup.block(falling[0], 3, falling[1]).isAir(), "the pillar falls"))
+                .thenExecute(() -> {
+                    helper.assertTrue(loaded[0].sendDewWave(setup.arena.pedestal(0), 0), "dew wave");
+                    SunWarden again = reload(helper, setup, loaded[0]);
+                    helper.assertFalse(again.sendDewWave(setup.arena.pedestal(0), 0), "still spent after a reload");
+                    setup.done(player);
+                })
+                .thenSucceed();
+    }
+
+    private static SunWarden reload(GameTestHelper helper, Setup setup, SunWarden warden) {
+        CompoundTag tag = new CompoundTag();
+        helper.assertTrue(warden.save(tag), "saved");
+        warden.discard();
+        SunWarden loaded = (SunWarden) EntityType.create(tag, setup.level).orElseThrow();
+        helper.assertTrue(setup.level.addFreshEntity(loaded), "loaded back");
+        return loaded;
+    }
+
     /** The arena resets while it is stunned: the next fight starts without a rise (no 24 ticks standing still). */
     @GameTest(template = "gametest/empty", batch = "motion_sun_reset", timeoutTicks = 3000)
     public static void aResetDuringAStunLeavesNoRiseForTheNextFight(GameTestHelper helper) {
