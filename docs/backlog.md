@@ -678,7 +678,6 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
 - [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
 
 ### dungeons (D7)
@@ -703,6 +702,49 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 
 ### dungeons (D6)
 - [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
+
+### dungeons (D8, integratie + review 2026-12-10)
+- [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
+  `TempleShield` tegen de schil beschermt, tellen als `cave` (seed 20260930: 277 blokken in 19 groepen vóór D8, 6 hoog met dak,
+  y 73–81). Zo zegt de waterscan bij een dungeon onder een tempel niets over echte grotten. De scan moet tempellucht (ontwerp of
+  `KEEP`-schild) als opening zien. (bron: D8)
+- [structures] Schil onder een tempel: de worldgen-vloer (`OCEAN_FLOOR_WG`) bevat ook noise-grotingangen; ligt zo'n ingang onder
+  de fundering van de tempel, dan stopt de schil op de bodem ervan (carvers zijn afgevangen via de carving mask, noise-grotten
+  niet). Op een af chunk (`/ca dungeon build`, studio, GameTests) is de vloer onbekend en hangt de oude plaat rots weer tegen de
+  torengevel; daardoor test ook geen GameTest het nieuwe pad. (bron: review D8)
+- [structures] Eerste plan van De Onderkerk 1,1–1,25 s op de serverthread (budget 250 ms; gemeten in D8 op 3 werelden): vooraf
+  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5)
+- [structures] `VeilDungeonWalkTest` loopt de uitgang alleen op vlak land; de fallback-boog tegen een klif (rug −8 gezien) is
+  niet op begaanbaarheid getest. Op `cliff`/`slope` draaien of in de teststop meenemen. (bron: review D8)
+- [structures] `lamp.<id>` is transient (D5 §2), dus na de miniboss zijn er altijd vijf vlaggen aan en geeft `needsReset()` altijd
+  true: elke `emptyResetSeconds` een reset + herberekening zodra iemand binnen `syncRange` maar buiten de bounds staat (gechurn,
+  saves). Vlaggen die een systeem uit de wereld afleidt buiten `needsReset` houden. (bron: review D8)
+- [structures] Het zielvlamspoor van de lantaarn loopt vanaf de kapitteldeur in een rechte lijn door de muur en de zuilen;
+  tussenpunten door de deuropening en het middenschip. (bron: review D8)
+- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`, `maxActiveDisplays`) of een tank bouwen,
+  ruimen alleen op het succespad op; faalt er één, dan falen latere batches als gevolgschade. `@AfterBatch` gebruiken. De
+  watertank-test van de Onderkerk forceert ook geen chunks, dus water buiten de teststructuur stroomt daar niet. (bron: review D8)
+- [mobs] Encounters: `run.held` raakt uit de pas met de echte tickets (na `releaseAll` of een `hold` zonder spelers), dan houdt
+  een golf na terugkeer geen chunks meer vast; een omen-wek telt de beelden niet mee voor de cap; een mob van een vorige run loopt
+  na het laden nog tot 40 ticks rond; leiband kan pingpongen met een doelwit net buiten de bounds; `bearerHealth` mag tot 2048,
+  maar MAX_HEALTH stopt op 1024. (bron: review D8)
+- [mobs] Mistgeboren: een pijl die "door de mist" gaat, stuitert terug (hurt() false → deflect) en verraadt waar de onzichtbare
+  mob staat; een broeder onder water blijft voor altijd schudden (geannuleerde conversie); een zombielichaam brandt in daglicht
+  onder een open schacht; `keepRange × 0,8 > flashRange` (config) laat de Lantaarndrager nooit flitsen. (bron: review D8)
+- [atmosphere] Fog: de dungeonkleur wint naast de arena (registratievolgorde, tegen de javadoc in); een onbekend profiel wordt
+  NONE met `area=true` en boort zo een gat in een grotere mistregio; de fogstaat blijft na uitloggen of levelwissel nog ~1 s
+  hangen; `DungeonFxCommand.TABLES` wordt nooit geleegd. De pluim (`PLUME_RANGE` 256) is nooit verder te zien dan
+  `syncRange` (128) buiten de bounds. (bron: review D8)
+- [infra] Displays: een display die midden in een track met zijn chunk ontlaadt en terugkomt, blijft bevroren tot het eind van de
+  track; de settle van een sluitende track laadt chunks synchroon; `DungeonInstance.close()` stopt lopende tracks niet;
+  `DungeonAnimCommand` gaat buiten `DungeonInstance.apply` om (javadoc: alleen reload herstelt). (bron: review D8)
+- [infra] De controllermeting (`dungeon controller:`) telt `MechanismAnimator`, de mob-goals en de client niet mee; onder
+  `/tick freeze` op een veelvoud van 1200 logt hij elke tick. (bron: review D8)
+- [infra] Geen tooling voor kunstmatige latency bij de 2-clienttest (D8 stap 3). (bron: D8)
+- [worldgen] Determinisme rond het Sluierklooster (seed 20260930, chunks 72..84 × −56..−45): `det.sh --all` geeft 10/156 gelijke
+  chunks (own 124: dode bomen, zandschijven, droge aarde; other 2195: sculk, gras, bronnen; plus ertsblobs), ook met de
+  dungeon-piece uit. Andere gebieden zijn schoon. Verdacht: de feature-guard (`DungeonFeatureGuard`), de boomvrije zone van de
+  tempel (`WardenSites.keptClear`) of features over chunkgrenzen in ring 2. Uitzoeken vóór D9–D11. (bron: D8)
 
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)

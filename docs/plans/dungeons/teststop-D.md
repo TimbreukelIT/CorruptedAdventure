@@ -9,8 +9,13 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
   (gedeelde staat en helpers zijn de grootste onbekende).
 - **Erheen:** `/ca dungeon tp the_veil_warden geul` (aanloop), of een andere knoop: `duiker`, `onderkerk`, `knekelhuis`,
   `kapittel`, `bron`, `torenvoet`, `poorthuis`, `arena`, `uitgang`. Liefst één keer het hele stuk lopen vanaf de geul.
-- **Hulp bij het testen:** `/ca dungeon state` (vlaggen, waarden, encounters), `/ca dungeon flag the_veil_warden <vlag> on`
-  (een slot overslaan), `/ca dungeon reset the_veil_warden` (alles terug), `/ca warden ...` voor de Sluierwachter zelf.
+- **Hulp bij het testen:** `/ca dungeon state` (vlaggen, waarden, encounters), `/ca dungeon flag the_veil_warden <vlag> on true`
+  (een slot overslaan; zonder `true` is de vlag tijdelijk en zet de reset van zijn sectie hem weer uit, dan komt bv. de
+  Lantaarndrager terug), `/ca dungeon reset the_veil_warden` (alles terug), `/ca warden ...` voor de Sluierwachter zelf.
+- **Moeilijkheid:** niet op Vredig testen: vanilla haalt de monsters dan meteen weg, de encounters tellen dat als gewonnen en
+  de eenmalige Lantaarndrager is daarmee voorgoed weg (bewuste keuze D7, zie `voorlopig-dungeons.md`).
+- **Config:** `syncRange` in `[dungeons]` van `corruptedadventure-server.toml` moet 128 zijn (de default); een oude
+  testwereld kan nog 32 hebben, dan komen mist, pluim en geluid pas vlak bij de dungeon.
 - **Doel:** 8–12 min zonder de wachter. Noteer begin- en eindtijd.
 
 | | Begin | Eind | Spelers | Seed |
