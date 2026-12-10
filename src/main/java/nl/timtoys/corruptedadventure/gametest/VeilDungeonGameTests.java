@@ -126,7 +126,7 @@ public final class VeilDungeonGameTests {
                         "two at once open it for good"))
                 .thenWaitUntil(() -> helper.assertTrue(o.all(door, BlockState::isAir), "the door is open"))
                 .thenExecute(() -> {
-                    helper.assertValueEqual(o.dungeon().value(VeilDungeonSystem.FOG + "onderkerk"), 0.4F,
+                    helper.assertValueEqual(o.dungeon().value(VeilDungeonSystem.FOG + "onderkerk"), VeilDungeonSystem.THINNING * 2 / 5,
                             "two of the five lamps in the crypt burn");
                     o.done();
                 })

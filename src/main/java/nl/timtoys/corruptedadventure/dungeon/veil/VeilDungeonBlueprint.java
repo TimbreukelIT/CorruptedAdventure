@@ -63,6 +63,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
     private static final int TOWER = 16;
     private static final int GATE = 30;
     private static final int DETAIL = 40;
+    /** How high the plume's column stands over the culvert's mouth (the client draws it, D6). */
+    private static final int PLUME = 32;
     /** Below everything: the temple's rooms beside the parts in it stay as they are (no shell in them). */
     private static final int SHIELD = 1;
 
@@ -292,18 +294,22 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
     private static List<RegionSpec> regions() {
         return List.of(
                 new RegionSpec("geul", new BoundingBox(-12, 0, PORTCULLIS_Z + 1, 8, 14, MOUTH_Z + 4), "veil_low", 0.5F, null),
-                new RegionSpec("duiker", new BoundingBox(-13, -22, 14, 2, 4, MOUTH_Z), "veil_mist", 0.25F, null),
+                new RegionSpec("duiker", new BoundingBox(-13, -22, 14, 2, 4, MOUTH_Z), "veil_mist", 0.2F, null),
                 new RegionSpec("onderkerk", new BoundingBox(CRYPT.minX(), LOWER, CRYPT.minZ() - 2, CRYPT.maxX(), CRYPT.maxY(),
                         CRYPT.maxZ() + 2), "veil_mist", 0.5F, null),
-                new RegionSpec("kapittel", new BoundingBox(CRYPT.maxX() + 1, LOWER, CHAPTER.minZ(), CHAPTER.maxX(),
-                        CHAPTER.maxY(), CHAPTER.maxZ()), "veil_mist", 0.5F, null),
+                new RegionSpec("kapittel", new BoundingBox(CRYPT.maxX() + 1, LOWER, CHAPTER.minZ() - 2, CHAPTER.maxX(),
+                        CHAPTER.maxY(), CHAPTER.maxZ() + 2), "veil_mist", 0.5F, null),
                 new RegionSpec("knekelhuis", new BoundingBox(OSSUARY_AT.getX() - 4, LOWER - 4, -10, CRYPT.minX() - 1, -13, 10),
                         "veil_mist", 0.5F, null),
                 new RegionSpec("bron", new BoundingBox(FONT_X - 9, FONT_FLOOR + 1, FONT_Z - 12, MIST_STAIR.getX() + 5,
-                        FONT_CEILING, FONT_Z + 9), "veil_mist", 0.9F, null),
+                        FONT_CEILING, FONT_Z + 9), "veil_mist", 0.8F, null),
                 new RegionSpec("torenvoet", new BoundingBox(FONT_X - 6, FONT_CEILING + 1, FONT_Z - 6, FONT_X + 6, -2, FONT_Z + 6),
                         "veil_mist", 0.6F, null),
-                new RegionSpec("poorthuis", GATEHOUSE, "veil_mist", 0.25F, null));
+                new RegionSpec("poorthuis", GATEHOUSE, "veil_mist", 0.2F, null),
+                // For the client (D6): mist seeping out under the shut portcullis, and the white plume over the culvert.
+                new RegionSpec("valhek", PORTCULLIS, "veil_seep", 0.0F, null),
+                new RegionSpec("pluim", new BoundingBox(MOUTH_X - 1, mouthFeet(), MOUTH_Z - 1, MOUTH_X + 1, mouthFeet() + PLUME,
+                        MOUTH_Z + 1), "veil_plume", 0.0F, null));
     }
 
     private static List<HearthSpec> hearths() {

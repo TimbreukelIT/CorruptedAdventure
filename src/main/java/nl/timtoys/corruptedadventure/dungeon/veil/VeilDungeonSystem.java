@@ -39,7 +39,8 @@ import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.SIDE_
  * <ul>
  * <li>the veil lamps: each one's state as the transient flag {@code lamp.<id>}; enough burning at once in a
  * {@code veil_lamp} mechanism's box sets its {@code args.sets} for good (two in the crypt open the chapter house);
- * the share burning per region as the value {@code fog.<region>} (0 none, 1 all), with which the client thins the mist;</li>
+ * per region the value {@code fog.<region>}: {@link #THINNING} times the share of its lamps that burn, by which the
+ * client thins the mist (D6: density times one minus the value);</li>
  * <li>the Lanternbearer's fall: his light drifts from the chapter house to the middle pillar and burns there for good
  * (the crypt's lamps are the mechanism's work);</li>
  * <li>the breath of the mist font: with players in it, every {@code breathIntervalSeconds} a warning (the mist gathers in
@@ -56,6 +57,8 @@ public final class VeilDungeonSystem implements DungeonSystem {
     static final int LANTERN_FLIGHT_TICKS = 60;
     private static final int REFRESH_TICKS = 20;
     private static final String MIDDLE = "lamp.middle";
+    /** How far all of a region's lamps thin its mist: never quite away. */
+    public static final float THINNING = 0.75F;
 
     private int clock;
     /** Ticks to the next breath; -1 while nobody is in the font. */
@@ -136,7 +139,7 @@ public final class VeilDungeonSystem implements DungeonSystem {
                 }
             }
             if (total > 0) {
-                float share = lit / (float) total;
+                float share = THINNING * lit / total;
                 if (c.value(FOG + region.id()) != share) {
                     c.setValue(FOG + region.id(), share);
                 }
