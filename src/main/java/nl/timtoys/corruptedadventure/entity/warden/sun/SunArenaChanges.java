@@ -163,9 +163,13 @@ final class SunArenaChanges {
 
     // ------------------------------------------------------------------------------------------------ dew wave
 
-    /** Whether pedestal {@code index} still had its wave; once per pedestal per fight. */
+    /**
+     * Whether pedestal {@code index} still had its wave; once per pedestal per fight. Not during a phase change: its
+     * stagger would cut off the phase clip, the stun would fall in the change it cannot be hurt in, and the arena has
+     * not changed yet. The pedestal keeps its wave for after.
+     */
     boolean useDew(ServerLevel level, BlockPos pedestal, int index) {
-        if (warden.phase() < 2 || (spent & 1 << index) != 0) {
+        if (warden.phase() < 2 || warden.isChangingPhase() || (spent & 1 << index) != 0) {
             return false;
         }
         spent |= 1 << index;

@@ -502,9 +502,8 @@ public final class SunWarden extends SealWarden {
             WardenArena arena = arena();
             if (arena != null) {
                 entityData.set(DATA_CENTER, arena.site().origin());
-                if (state() == WardenState.SLEEPING) {
-                    entityData.set(DATA_RUNES, arena.filledPedestals());
-                }
+                // Awake all four burn (as onWakeStart sets them); also after a reload in the middle of a fight.
+                entityData.set(DATA_RUNES, state() == WardenState.SLEEPING ? arena.filledPedestals() : 15);
             }
         }
     }

@@ -94,7 +94,9 @@ final class SunAttacks {
         switch (attack) {
             case SWEEP, SWEEP_STRING, LUNGE_SWEEP -> {
                 if (t >= 4 && t % 4 == 0) {
-                    showArc(level, arcsOf(attack));
+                    // The lunge lands each next arc a step further on (SunAttack.step): the flames show where.
+                    showArc(level, arcsOf(attack),
+                            attack == SunAttack.LUNGE_SWEEP ? SunWardenMotion.LUNGE_DISTANCE / 4.0 : 0.0);
                 }
             }
             case SPIKES -> {
@@ -161,14 +163,18 @@ final class SunAttacks {
 
     // ------------------------------------------------------------------------------------------------ sweep
 
-    /** The blade's path of the coming blow, as flames on the floor under the tips (MB: follows the aim until the lock). */
-    private void showArc(ServerLevel level, List<GlaiveArc> arcs) {
+    /**
+     * The blade's path of the coming blow, as flames on the floor under the tips (MB: follows the aim until the lock).
+     * {@code stepPerArc}: blocks it has moved forward by the time each next arc lands (the lunge), at most its distance.
+     */
+    private void showArc(ServerLevel level, List<GlaiveArc> arcs, double stepPerArc) {
         float from = arcs.getFirst().fromDeg();
         float to = arcs.getLast().toDeg();
         for (int i = 0; i <= 12; i++) {
             float angle = from + (to - from) * i / 12.0F;
-            double distance = arcs.get(Math.min(arcs.size() - 1, i * arcs.size() / 13)).tipDist();
-            Vec3 at = local(angle, distance);
+            int arc = Math.min(arcs.size() - 1, i * arcs.size() / 13);
+            double ahead = Math.min(arc * stepPerArc, SunWardenMotion.LUNGE_DISTANCE);
+            Vec3 at = local(angle, arcs.get(arc).tipDist()).add(local(0.0F, ahead)).subtract(warden.position());
             level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, warden.getY() + 0.2, at.z, 1, 0.1, 0.05, 0.1, 0.0);
         }
     }

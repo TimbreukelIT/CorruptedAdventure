@@ -548,13 +548,14 @@ public class TheVeilWarden extends SealWarden {
         LivingEntity target = getTarget();
         VeilAttack next = completed && target != null
                 ? VeilRhythm.followUp(phase(), attack, distanceTo2d(target), veilConfig().slamRadius.get()) : null;
+        if (completed && attack.spec.recoveryEnd() < attack.spec.length()) {
+            // A string's opener: its clip plays out where it stands unless the second blow takes over. Also set before
+            // a follow-up, which can still fail to start (prey gone, a stun); a started one does not look at it.
+            stillUntil = Math.max(stillUntil, tickCount + attack.spec.length() - attack.spec.recoveryEnd());
+        }
         if (next != null) {
             followUp = next;
             return;
-        }
-        if (completed && attack.spec.recoveryEnd() < attack.spec.length()) {
-            // A string's opener without its second blow: its clip plays out where it stands.
-            stillUntil = Math.max(stillUntil, tickCount + attack.spec.length() - attack.spec.recoveryEnd());
         }
         rest(pause());
     }

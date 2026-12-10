@@ -64,8 +64,9 @@ public class UnboundWarden extends SealWarden {
     public static final int VALUE_CENTRE_RADIUS = 2;
 
     public static final int WAKE_TICKS = 100;
-    private static final int PHASE_CHANGE_TICKS = 60;
-    private static final int DEATH_TICKS = 100;
+    /** The phase clips (60) and {@code death} (100), each behind its blend. */
+    private static final int PHASE_CHANGE_TICKS = UnboundTimings.PHASE_BLEND + 60;
+    private static final int DEATH_TICKS = UnboundTimings.PHASE_BLEND + 100;
     /** Phase 2: he drifts no farther than this from the middle. */
     static final double WALK_REACH = ChainedPitLayout.CENTRE_RADIUS * 0.47;
     private static final double SUNK_DEPTH = 5.5;
@@ -161,7 +162,7 @@ public class UnboundWarden extends SealWarden {
 
     /** Whether the chains that bind him are still there: until they snap in the unbinding. */
     public boolean chained() {
-        return phase() <= 1 || phase() == 2 && phaseAge < UnboundTimings.CHAINS_GONE;
+        return phase() <= 1 || phase() == 2 && UnboundTimings.clipTick(phaseAge) < UnboundTimings.CHAINS_GONE;
     }
 
     // ------------------------------------------------------------------------------------------------ parts
@@ -324,12 +325,13 @@ public class UnboundWarden extends SealWarden {
 
     /** The phase clips' frames on the server's clock: the chains snap, he roars; he grabs the edge. */
     private void tickPhaseFrames(ServerLevel level) {
-        if (phase() == 2 && phaseAge == UnboundTimings.CHAINS_SNAP) {
+        int clip = UnboundTimings.clipTick(phaseAge);
+        if (phase() == 2 && clip == UnboundTimings.CHAINS_SNAP) {
             level.playSound(null, getX(), getY() + 6.0, getZ(), SoundEvents.CHAIN_BREAK, SoundSource.HOSTILE, 4.0F, 0.3F);
             UnboundEffects.burst(level, UnboundEffects.IRON, position().add(0.0, 6.0, 0.0), 80, 2.5, 3.0, 2.5);
-        } else if (phase() == 2 && phaseAge == UnboundTimings.UNBIND_ROAR) {
+        } else if (phase() == 2 && clip == UnboundTimings.UNBIND_ROAR) {
             level.playSound(null, getX(), getY() + 8.0, getZ(), SoundEvents.WARDEN_ROAR, SoundSource.HOSTILE, 3.0F, 0.5F);
-        } else if (phase() >= 3 && phaseAge == UnboundTimings.SINK_GRAB) {
+        } else if (phase() >= 3 && clip == UnboundTimings.SINK_GRAB) {
             Vec3 edge = position().add(forward().scale(SUNK_BEYOND_EDGE + 1.0)).add(0.0, SUNK_DEPTH, 0.0);
             level.playSound(null, edge.x, edge.y, edge.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.HOSTILE, 3.0F, 0.5F);
             UnboundEffects.burst(level, UnboundEffects.CRACK, edge, 60, 3.0, 0.4, 1.0);
@@ -609,9 +611,10 @@ public class UnboundWarden extends SealWarden {
             if (seenPhase == -1) {
                 // Loaded hanging in the pit (his fall's count is not saved): he holds the edge at once.
                 setPos(spot);
-            } else if (phaseAge < UnboundTimings.SINK_GRAB) {
+            } else if (UnboundTimings.clipTick(phaseAge) < UnboundTimings.SINK_GRAB) {
                 // Where the clip has him at the end of this tick, a little ahead for the client's lag behind it.
-                setPos(UnboundTimings.sinkPath(sinkFrom, spot, SUNK_DEPTH, phaseAge + 1 + UnboundTimings.SINK_LEAD));
+                setPos(UnboundTimings.sinkPath(sinkFrom, spot, SUNK_DEPTH,
+                        UnboundTimings.clipTick(phaseAge) + 1 + UnboundTimings.SINK_LEAD));
                 turnToYaw(arena.site().facing().toYRot(), turnRates().recovery());
             } else {
                 Vec3 step = spot.subtract(position());
@@ -687,7 +690,7 @@ public class UnboundWarden extends SealWarden {
     /** The plates' circle and his lean into the drift; numbers only, the renderer draws them. */
     private void clientTick() {
         boolean unbound = state() == WardenState.ACTIVE
-                && (phase() >= 3 || phase() == 2 && phaseAge >= UnboundTimings.CHAINS_SNAP);
+                && (phase() >= 3 || phase() == 2 && UnboundTimings.clipTick(phaseAge) >= UnboundTimings.CHAINS_SNAP);
         float wanted = unbound ? UnboundTimings.ORBIT_UNBOUND : UnboundTimings.ORBIT_BOUND;
         orbitSpeed = Mth.approach(orbitSpeed, wanted,
                 (UnboundTimings.ORBIT_UNBOUND - UnboundTimings.ORBIT_BOUND) / UnboundTimings.ORBIT_EASE);
@@ -725,7 +728,7 @@ public class UnboundWarden extends SealWarden {
         if (state() != WardenState.ACTIVE || phase() < 2) {
             return 1.0F;
         }
-        return phase() == 2 ? UnboundTimings.spread(phaseAge) : UnboundTimings.SPREAD_UNBOUND;
+        return phase() == 2 ? UnboundTimings.spread(UnboundTimings.clipTick(phaseAge)) : UnboundTimings.SPREAD_UNBOUND;
     }
 
     /** Client: his lean into the drift, degrees forward. */

@@ -2,12 +2,16 @@ package nl.timtoys.corruptedadventure.entity.warden.unbound;
 
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
 
 /**
  * The frames of the Unbound Warden's phase clips that the server and the renderer follow ({@code unbind}, {@code sink}),
- * and the numbers of the plates' circle and his lean. Ticks from the start of the phase (= the clip's tick).
+ * and the numbers of the plates' circle and his lean. The frames are the clip's own ticks: a phase clip starts with the
+ * interrupt blend, so its tick 0 falls {@link #PHASE_BLEND} ticks after the phase started ({@link #clipTick}).
  */
 final class UnboundTimings {
+    /** The blend in front of {@code unbind}, {@code sink} and {@code death}. */
+    static final int PHASE_BLEND = WardenControllers.INTERRUPT_BLEND;
     /** {@code unbind}: the chains snap ... */
     static final int CHAINS_SNAP = 30;
     /** ... and have whipped away to nothing; the renderer stops drawing them. */
@@ -18,8 +22,8 @@ final class UnboundTimings {
     /** ... and grabs the edge here; from here he may attack again once the phase change is over. */
     static final int SINK_GRAB = 32;
     /**
-     * The server sets his fall this many ticks ahead of the clip: the client draws him about that far behind (his
-     * position comes every other tick and is smoothed over three), while the clip runs from its trigger.
+     * The server sets his fall this many ticks ahead of the clip: the client draws his position about that far behind
+     * (it comes every other tick and is smoothed over three), the clip itself not.
      */
     static final int SINK_LEAD = 2;
     /** Ticks of the blend back to the stance after a triggered clip. */
@@ -43,6 +47,11 @@ final class UnboundTimings {
     static final float LEAN_EASE = 0.15F;
 
     private UnboundTimings() {
+    }
+
+    /** The phase clip's tick {@code phaseAge} ticks after the phase started; negative during the blend. */
+    static int clipTick(int phaseAge) {
+        return phaseAge - PHASE_BLEND;
     }
 
     /**
