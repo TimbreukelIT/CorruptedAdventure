@@ -94,7 +94,7 @@ final class StudioSession {
 
     static StudioSession require() throws CommandSyntaxException {
         if (current == null) {
-            throw fail("Nothing placed in the studio (/ca studio template|structure first)");
+            throw fail("Nothing placed in the studio (/ca studio template|structure|dungeon first)");
         }
         return current;
     }
@@ -106,6 +106,12 @@ final class StudioSession {
     /** Clears the previous placement, then places into every level (the first one is measured). */
     static StudioSession place(MinecraftServer server, String what, boolean inStudio, List<ServerLevel> levels, Placer placer)
             throws CommandSyntaxException {
+        return place(server, what, inStudio, levels, placer, null);
+    }
+
+    /** @param floors the walking surfaces of the cut-aways when the placement knows them (a dungeon plan), else detected */
+    static StudioSession place(MinecraftServer server, String what, boolean inStudio, List<ServerLevel> levels, Placer placer,
+                               @Nullable List<Integer> floors) throws CommandSyntaxException {
         clear(server);
         List<Stage> stages = new ArrayList<>();
         try {
@@ -144,7 +150,7 @@ final class StudioSession {
             }
         }
         Stage first = stages.getFirst();
-        StudioSession session = measure(server.getLevel(first.dimension()), what, inStudio, stages);
+        StudioSession session = measure(server.getLevel(first.dimension()), what, inStudio, stages, floors);
         current = session;
         return session;
     }
@@ -260,8 +266,8 @@ final class StudioSession {
     }
 
     /** The structure's blocks in the first level: what changed into something other than air. */
-    private static StudioSession measure(ServerLevel level, String what, boolean inStudio, List<Stage> stages)
-            throws CommandSyntaxException {
+    private static StudioSession measure(ServerLevel level, String what, boolean inStudio, List<Stage> stages,
+                                         @Nullable List<Integer> knownFloors) throws CommandSyntaxException {
         BlockSnapshot before = stages.getFirst().before();
         BoundingBox box = before.box();
         BitSet solid = new BitSet();
@@ -316,7 +322,8 @@ final class StudioSession {
                 }
             }
         }
-        List<Integer> floors = StudioFloors.detect(minY, solidAbove, spanning, columns.size());
+        List<Integer> floors = knownFloors != null ? List.copyOf(knownFloors)
+                : StudioFloors.detect(minY, solidAbove, spanning, columns.size());
         return new StudioSession(what, inStudio, stages, new BoundingBox(minX, minY, minZ, maxX, maxY, maxZ), floors,
                 List.copyOf(columns));
     }

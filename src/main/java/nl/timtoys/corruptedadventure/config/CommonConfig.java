@@ -4,6 +4,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -43,6 +44,8 @@ public final class CommonConfig {
     private static final ModConfigSpec.IntValue TRANSITION_WIDTH;
     private static final ModConfigSpec.ConfigValue<List<? extends Integer>> TRANSITION_WIDTH_OVERRIDES;
     private static final ModConfigSpec.BooleanValue WORLDGEN_WARMUP;
+    // dungeons (D1)
+    private static final ModConfigSpec.ConfigValue<String> DUNGEON_DEV_SAMPLE;
 
     static {
         int maxRadius = 29_999_984;
@@ -85,6 +88,14 @@ public final class CommonConfig {
                         "visited late in a long session can generate many times slower until the server restarts.",
                         "Turn off only to measure or debug.")
                 .define("worldgenWarmup", true);
+        builder.pop();
+        // dungeons (D1)
+        builder.push("dungeons");
+        DUNGEON_DEV_SAMPLE = builder
+                .comment("Development only: the name of a seal warden (the_veil_warden, sun_warden, ashsworn,",
+                        "unbound_warden) whose temple gets the engine's sample dungeon in NEW worlds, as long as that",
+                        "boundary has no dungeon of its own. Empty (the default) for none.")
+                .define("devSample", "", value -> value instanceof String name && (name.isEmpty() || isWarden(name)));
         builder.pop();
         SPEC = builder.build();
     }
@@ -186,6 +197,20 @@ public final class CommonConfig {
 
     private static List<Integer> radii() {
         return RING_OUTER_RADII.stream().map(ModConfigSpec.IntValue::get).toList();
+    }
+
+    /** The seal warden whose temple gets the sample dungeon (development), or empty. */
+    public static String dungeonDevSample() {
+        return DUNGEON_DEV_SAMPLE.get();
+    }
+
+    private static boolean isWarden(String name) {
+        for (WardenKind kind : WardenKind.values()) {
+            if (kind.getSerializedName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Whether the server warms the JIT on the ring terrain at start ({@code WorldgenWarmup}). */

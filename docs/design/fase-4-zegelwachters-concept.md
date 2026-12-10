@@ -100,4 +100,6 @@ Dit vervangt het voorlopige punt "kort voorhof met de poort, geen vallen of mobs
     (`ports()`); rotsschil + feature-guard tegen grotten/vloeistof (aquifer-masker alleen als escalatie); bewegende delen = blokwissel +
     display-animatie, geen dragende platforms; enderparel/chorus verboden in dungeon en arena; fog/geluid per regio gesynct; paletten als
     Java-records; binnen alleen bestaande condities; lore strikt visueel; geen retrofit van bestaande werelden; Nether voorlopig zonder dungeon.
+    Synchronisatiebereik (`[dungeons] syncRange`) **128 blokken** (2026-12-10): de mistpluim van een dungeon (D6) is van ver te zien;
+    binnen dat bereik blijft de dungeon ook wakker.
 38. **Proef:** engine + De Onderkerk (1→2) eerst, met teststop voor de gebruiker; daarna 2→3, 3→4, 4→5 parallel.

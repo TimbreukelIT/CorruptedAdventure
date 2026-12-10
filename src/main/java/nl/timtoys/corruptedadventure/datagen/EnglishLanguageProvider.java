@@ -20,7 +20,9 @@ import nl.timtoys.corruptedadventure.datagen.lang.NightmareText;
 import nl.timtoys.corruptedadventure.datagen.lang.AshswornText;
 import nl.timtoys.corruptedadventure.datagen.lang.RisenText;
 import nl.timtoys.corruptedadventure.datagen.lang.WeaknessText;
+import nl.timtoys.corruptedadventure.datagen.lang.DungeonBlockText;
 import nl.timtoys.corruptedadventure.datagen.lang.UnboundWardenText;
+import nl.timtoys.corruptedadventure.datagen.lang.DungeonRuntimeText;
 import nl.timtoys.corruptedadventure.datagen.lang.WardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.SunWardenText;
 import nl.timtoys.corruptedadventure.datagen.lang.ConsumableText;
@@ -282,6 +284,8 @@ final class EnglishLanguageProvider extends LanguageProvider implements LangOutp
         WardenText.addEnglish(this);
         SunWardenText.addEnglish(this);
         UnboundWardenText.addEnglish(this);
+        // dungeons (D4)
+        DungeonRuntimeText.addEnglish(this);
 
         // Phase 2 golf 1: one helper per stream.
         Golf1MaterialNames.addEnglish(this);
@@ -309,6 +313,8 @@ final class EnglishLanguageProvider extends LanguageProvider implements LangOutp
         // Phase 4 (stream R3): The Risen.
         RisenText.addEnglish(this);
         AshswornText.addEnglish(this);
+        // dungeons (D5b): the dungeon blocks.
+        DungeonBlockText.addEnglish(this);
 
         // Death messages of the conditions (damage types: ConditionDamageTypes).
         add("death.attack.corruptedadventure.dehydration", "%1$s dried out");

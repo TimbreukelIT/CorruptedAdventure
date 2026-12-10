@@ -9,6 +9,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.datagen.model.ArrowItemModels;
 import nl.timtoys.corruptedadventure.datagen.model.ConsumableItemModels;
+import nl.timtoys.corruptedadventure.datagen.model.DungeonBlockModels;
 import nl.timtoys.corruptedadventure.datagen.model.WeaknessItemModels;
 import nl.timtoys.corruptedadventure.item.coating.Coating;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
@@ -120,6 +121,8 @@ final class ModItemModelProvider extends ItemModelProvider {
         golf5SkyGlass();
         // Phase 4 (I): the weakness items.
         WeaknessItemModels.build(this);
+        // dungeons (D5b): the dungeon blocks.
+        DungeonBlockModels.items(this);
     }
 
     /**

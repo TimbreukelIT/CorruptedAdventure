@@ -2,9 +2,11 @@ package nl.timtoys.corruptedadventure.temple;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -14,6 +16,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -38,12 +41,21 @@ public final class TempleCanvas {
      */
     public TempleCanvas(WorldGenLevel level, WardenSite site, TempleLayout layout, BoundingBox clip,
                         ChunkGenerator generator, RandomState random) {
+        this(level, site, layout.bounds(), clip, generator, random);
+    }
+
+    /**
+     * @param localBounds local box that may ever be written (a dungeon's bounds)
+     * @param clip        world box that may be written now
+     */
+    public TempleCanvas(WorldGenLevel level, WardenSite site, BoundingBox localBounds, BoundingBox clip,
+                        ChunkGenerator generator, RandomState random) {
         this.level = level;
         this.site = site;
         this.seed = level.getSeed();
         this.heights = new HeightContext(new SiteSpot(site.origin().getX(), site.origin().getZ(), site.facing()),
                 generator, random, level);
-        BoundingBox bounds = site.world(layout.bounds());
+        BoundingBox bounds = site.world(localBounds);
         int minY = Math.max(Math.max(clip.minY(), bounds.minY()), level.getMinBuildHeight());
         int maxY = Math.min(Math.min(clip.maxY(), bounds.maxY()), level.getMaxBuildHeight() - 1);
         if (clip.intersects(bounds) && minY <= maxY) {
@@ -54,6 +66,29 @@ public final class TempleCanvas {
             this.clip = null;
             this.localClip = new BoundingBox(BlockPos.ZERO);
         }
+    }
+
+    private TempleCanvas(TempleCanvas whole, @Nullable BoundingBox clip) {
+        this.level = whole.level;
+        this.site = whole.site;
+        this.seed = whole.seed;
+        this.heights = whole.heights;
+        this.clip = clip;
+        this.localClip = clip == null ? new BoundingBox(BlockPos.ZERO) : site.local(clip);
+    }
+
+    /**
+     * This canvas, writing only where {@code worldBox} overlaps it: one chunk of a build that covers several, so a
+     * pass that walks {@link #columns} (a blend) touches each column once, as in worldgen.
+     */
+    public TempleCanvas within(BoundingBox worldBox) {
+        if (clip == null || !clip.intersects(worldBox)) {
+            return new TempleCanvas(this, null);
+        }
+        return new TempleCanvas(this, new BoundingBox(Math.max(clip.minX(), worldBox.minX()),
+                Math.max(clip.minY(), worldBox.minY()), Math.max(clip.minZ(), worldBox.minZ()),
+                Math.min(clip.maxX(), worldBox.maxX()), Math.min(clip.maxY(), worldBox.maxY()),
+                Math.min(clip.maxZ(), worldBox.maxZ())));
     }
 
     /** One local column. */
@@ -120,6 +155,24 @@ public final class TempleCanvas {
         if (pos != null) {
             level.setBlock(pos, state, FLAGS);
         }
+    }
+
+    /**
+     * A container (a chest, a barrel) that fills itself from {@code lootTable} when first opened, its seed from this
+     * position of this temple: the same loot in every world of the seed.
+     */
+    public void lootChest(int x, int y, int z, BlockState state, ResourceKey<LootTable> lootTable) {
+        BlockPos pos = at(x, y, z);
+        if (pos != null) {
+            set(x, y, z, state);
+            RandomizableContainer.setBlockEntityLootTable(level, random(x, y, z), pos, lootTable);
+        }
+    }
+
+    /** The world box that may be written now, or null when nothing may. */
+    @Nullable
+    public BoundingBox clip() {
+        return clip;
     }
 
     /** Whether a plant or the like can stand there now; false outside the clip. */

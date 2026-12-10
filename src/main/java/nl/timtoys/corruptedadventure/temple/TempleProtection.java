@@ -20,6 +20,8 @@ import net.neoforged.neoforge.event.level.BlockGrowFeatureEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
+import nl.timtoys.corruptedadventure.dungeon.protect.DungeonProtection;
+import nl.timtoys.corruptedadventure.dungeon.protect.LightPlacing;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
 
 /**
@@ -46,7 +48,9 @@ public final class TempleProtection {
 
     public static boolean isProtected(LevelAccessor level, BlockPos pos) {
         return level instanceof ServerLevel serverLevel && ServerConfig.SPEC.isLoaded()
-                && ServerConfig.WARDENS.protectTemples.get() && WardenArenas.of(serverLevel).protects(pos);
+                && (ServerConfig.WARDENS.protectTemples.get() && WardenArenas.of(serverLevel).protects(pos)
+                // dungeons (D4): the dungeon and its rock shell too.
+                || DungeonProtection.protects(serverLevel, pos));
     }
 
     private static boolean mayNot(Entity entity, LevelAccessor level, BlockPos pos) {
@@ -60,7 +64,10 @@ public final class TempleProtection {
     }
 
     private static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        if (mayNot(event.getEntity(), event.getLevel(), event.getPos())) {
+        if (mayNot(event.getEntity(), event.getLevel(), event.getPos())
+                // dungeons (D4): light sources may be placed in a temple with a dungeon (decision 35).
+                && !LightPlacing.allows(event.getLevel(), event.getPos(), event.getPlacedBlock(),
+                        event.getBlockSnapshot().getState(), event.getEntity())) {
             event.setCanceled(true);
         }
     }
@@ -75,8 +82,11 @@ public final class TempleProtection {
     /** The block keeps its own use (pedestals, doors); what is in the hand does nothing to the temple. */
     private static void onUseOnBlock(PlayerInteractEvent.RightClickBlock event) {
         Direction face = event.getFace();
-        if (mayNot(event.getEntity(), event.getLevel(), event.getPos())
-                || face != null && mayNot(event.getEntity(), event.getLevel(), event.getPos().relative(face))) {
+        if ((mayNot(event.getEntity(), event.getLevel(), event.getPos())
+                || face != null && mayNot(event.getEntity(), event.getLevel(), event.getPos().relative(face)))
+                // dungeons (D4): a light source is let through to its placing, which onPlace checks.
+                && !LightPlacing.mayTry(event.getLevel(), face == null ? event.getPos() : event.getPos().relative(face),
+                event.getItemStack())) {
             event.setUseItem(TriState.FALSE);
         }
     }
