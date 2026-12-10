@@ -746,6 +746,14 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   dungeon-piece uit. Andere gebieden zijn schoon. Verdacht: de feature-guard (`DungeonFeatureGuard`), de boomvrije zone van de
   tempel (`WardenSites.keptClear`) of features over chunkgrenzen in ring 2. Uitzoeken vóór D9–D11. (bron: D8)
 
+### dungeons (vflip, teststop 2026-12-10)
+- [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging: seeds die alleen in de lage bits
+  verschillen (de testseeds 20260930–41) trekken bijna dezelfde eerste double. Zon en Ontbonden (`defaultSpot`) staan daardoor
+  op alle 12 testseeds op dezelfde hoek (D8-werelden: Zon 2819…2901, −1997…−2054; Ontbonden 2641…2679, −7499…−7607), en het
+  Sluierklooster begint zijn zoektocht overal op dezelfde hoek. Tests over meerdere seeds meten zo één plek. Oplossing: een
+  mengende seed (`XoroshiroRandomSource(long)` of `RandomSupport.upgradeSeedTo128bit`); verschuift alle tempelplekken (alleen
+  nieuwe werelden). (bron: vflip)
+
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)

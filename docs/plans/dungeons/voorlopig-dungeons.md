@@ -98,8 +98,8 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 - Mistregio's op D6's schaal: duiker/poorthuis 0,2, onderkerk/kapittel/knekelhuis 0,5, torenvoet 0,6, bron 0,8, geul `veil_low` 0,5; plus `valhek` (`veil_seep`, box = valhek) en `pluim` (`veil_plume`, 3 × 3 × 33 boven de duikermond).
 - Adem van de bron: elke 20 s, 3 s waarschuwing, golf 2 hoog, blindheid 3 s + traagheid II 2 s (`[dungeons.veil]`).
 - Lantaarn van de miniboss: deeltjesspoor kapittel → middenzuil (3 s), dan een vaste lamp; na een reset meteen terug.
-- **Looprichting (vflip, teststop 2026-12-10):** de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant ligt
-  en de boog in ring 2 (optie 1 van 3; spiegelen of de tempel draaien niet gebouwd). Details: `D5.md` "Teststop: looprichting".
+- **Looprichting (vflip, teststop 2026-12-10), besloten (gebruiker, optie 1):** de plekzoeker neemt alleen plekken waar de
+  duikermond aan de ring 1-kant ligt en de boog in ring 2 (beslissingenlog). Details: `D5.md` "Teststop: looprichting".
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.

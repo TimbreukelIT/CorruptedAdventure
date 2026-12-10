@@ -18,11 +18,11 @@ import java.util.List;
  */
 final class VeilSiteFinder {
     /**
-     * Coarse on purpose (D5, user 2026-12-09): about 3 s once per world instead of ~27 (48 took 6.4 s); the dungeon
-     * under the cloister fits any land. Twice as many angles as are scored: about half run the wrong way and are out
-     * before a height is asked.
+     * Coarse on purpose (D5, user 2026-12-09): a few seconds once per world instead of ~27; the dungeon under the
+     * cloister fits any land. Per offset round the boundary; only the spots that {@link #runsOutward} are scored (about
+     * a fifth), so about as many as before that check (vflip: with 48 the sites got rougher, up to 94 where 96 find 46).
      */
-    private static final int ANGLES = 48;
+    private static final int ANGLES = 96;
     /** Sample points per side and their spacing: about the whole gully with its banks, in a 3 x 3 grid. */
     private static final int SAMPLES = 1;
     private static final int SPACING = 68;

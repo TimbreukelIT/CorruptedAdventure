@@ -1819,7 +1819,7 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   2026-12-10):** `VeilSiteFinder.runsOutward` laat alleen plekken door waar de dungeon van ring 1 naar ring 2 loopt: duikermond
   (`MOUTH_X/Z`) ≥ `LEAN` (6) effectieve afstand binnen grens én arena, de dichtstbije boogplek
   (`VeilDungeonLayout.ARCH_NEAREST_X`, −41; `ARCH_GAP` deelt de embed) ≥ 6 erbuiten. De voorkant (`front` = `inward.getClockWise()`)
-  volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 48 hoeken per offset en filtert vóór het scoren.
+  volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 96 hoeken per offset (was 24) en filtert vóór het scoren; ~50–65 plekken blijven over, zoektijd als vóór de check.
 - **tests:** unit `dungeon/veil/VeilDungeonBlueprintTest` (PlanChecks op vlak/laag/klif/helling, bereik, encounters, tempel ↔
   dungeon; plankaarten `build/test/dungeon-maps/veil-*`), `VeilDungeonWalkTest` (loper op de rollen + tempel + land: duiker →
   onderkerk, sloten, bron → toren → poorthuis → arena + venster, valheklus, Sluierpoort → boog), `VeilShellTest`,
