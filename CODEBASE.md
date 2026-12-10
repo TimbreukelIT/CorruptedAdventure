@@ -1756,6 +1756,28 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
 - **tests:** `src/test/java/.../dungeon/` (`SamplePlans` + determinisme, chunkindex, rollenbuffer, connect, schil, loper,
   planchecks, modulegrenzen, embedder); GameTest `gametest/DungeonGenGameTests` (batch `dungeon_d1`).
 
+### Fase 4 — Dungeon-sfeer (D6, `atmosphere`, client)
+Plan `docs/plans/dungeons/D6.md` (§8 voortgang), voorlopige keuzes `voorlopig-dungeons.md` §D6. Alleen client (`client/dungeon/`,
+via `ClientDungeons.register(NeoForge.EVENT_BUS)` onder het kopje "dungeons" in `CorruptedAdventureClient`), plus een dev-commando.
+- **staat:** `ClientDungeons` (handlers van `DungeonRegionsPayload`/`DungeonStatePayload` via `ClientboundHandlers.set`; regio's
+  per `WardenKind` in wereldboxen, waarden per kind; lege tabel = kind weg met zijn waarden; alles weg bij uitloggen en een ander
+  level; `regionAt` = kleinste gebiedsbox om de camera; elke clienttick fog → ambience → deeltjes). `ClientRegion` (record: box,
+  profiel, density, ambient). `FogProfile`/`FogProfiles` (`veil_mist`, `veil_low`, `none`; emitters `veil_seep`, `veil_plume`;
+  onbekend = niets).
+- **fog:** `DungeonFog` (`RenderFog` op `EventPriority.LOW` met `receiveCanceled`, vóór arena- en Hoedermist (lowest): neemt
+  alleen het minimum, bol-vorm; `ComputeFogColor`: wit-grijs × helderheid uit blok-/hemellicht bij de camera; sterkte en far
+  faden in ~1 s). `FogMath` (puur, unit-getest: zicht = 20 × (1 − density) ≥ 2, verdunning `fog.<regio>`, far = 2,3 × zicht,
+  `combine` = dichtste wint, `approach`/`step`).
+- **geluid:** `DungeonAmbience` (loop per regio (eigen `ambient` of die van het profiel) als `AbstractTickableSoundInstance`,
+  in/uit in 40 ticks, één loop per id; druppels als losse geluiden).
+- **deeltjes:** `DungeonParticles` (kniemist rond de camera in `veil_low`, stromend weg van de dichtstbijzijnde seep; sluiers in
+  en net vóór `veil_mist`; seep: leest elke tick de onderste laag van de box, dicht = mist naar de `veil_low`-kant; pluim tot 256
+  ver; vanilla-optie "Deeltjes" dunt uit). `MistWisp` (`TextureSheetParticle` met de sprites `textures/particle/dungeon_mist_0..3`
+  (16 px, zacht) rechtstreeks uit de deeltjesatlas, geen eigen particle type; minimaal bloklicht per soort).
+- **dev:** `command/dungeon/DungeonFxCommand`: `/ca dungeon fx region <kind> <id> <profiel> <density> <van> <tot>`, `fx value <kind>
+  <key> <waarde>`, `fx clear <kind>` (testregio's en -waarden rechtstreeks naar de speler, vaste Engelse teksten).
+- **tests:** `client/dungeon/FogMathTest`; `ClientIsolationTest`.
+
 ## Netwerk en persistente staat
 
 | Naam | Soort (payload / SavedData / attachment) | Richting / scope | Doel |
