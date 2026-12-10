@@ -1,30 +1,38 @@
 package nl.timtoys.corruptedadventure.entity.warden.ashsworn;
 
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.phys.Vec3;
-import nl.timtoys.corruptedadventure.config.AshswornConfig;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
+import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
+import nl.timtoys.corruptedadventure.entity.warden.motion.StandOff;
+import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.Nullable;
 import java.util.EnumSet;
 
-/** He walks at his prey and picks a blow by how far it is; while one runs he holds his ground. */
+/**
+ * Between attacks: during his pause he stalks his prey (slowly, a little aslant, never nearer than his stand-off), then
+ * walks up until his blow reaches, plants his feet, faces it and strikes with what his rhythm picked. Holds MOVE and
+ * LOOK; the base takes those away while an attack runs, so this goal is not running then (the runner does the attack).
+ */
 final class AshswornFightGoal extends Goal {
-    /** He stops walking this near, between the hitboxes' middles. */
-    private static final double STAND_OFF = 5.0;
-    /** Nearer than this the sweep and slam are chosen; further the grip. */
-    private static final double MELEE = 9.0;
+    /** He strikes only once his stride is down to this share (his feet are planted). */
+    private static final double PLANTED = 0.25;
+    /** A plan he could not start (his prey keeps moving) is made again after this many ticks. */
+    private static final int REPLAN_TICKS = 40;
+    /** The least rest before a backhand. */
+    private static final int REAR_REST = 10;
+    /** While he stalks he walks at this share of his pace (MOTION §3 M3). */
+    private static final double STALK_PACE = 0.4;
+    /** He stalks this many degrees aslant of the straight line to his prey. */
+    private static final float STALK_SLANT = 25.0F;
 
     private final AshswornWarden warden;
     @Nullable
-    private AshswornAttack attack;
-    private Vec3 aim = Vec3.ZERO;
-    private int tick;
-    private int pause;
-    private int grabCooldown;
+    private AshswornAttack planned;
+    private long plannedAt;
+    private StandOff standOff;
+    private int slantSide = 1;
 
     AshswornFightGoal(AshswornWarden warden) {
         this.warden = warden;
@@ -33,7 +41,7 @@ final class AshswornFightGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return warden.mayAttack() && warden.getTarget() != null && warden.getTarget().isAlive();
+        return warden.mayStrike() && warden.getTarget() != null && !warden.attackRunner().isRunning();
     }
 
     @Override
@@ -43,87 +51,90 @@ final class AshswornFightGoal extends Goal {
 
     @Override
     public void start() {
-        pause = 20;
-        attack = null;
+        standOff = warden.gait().standOff();
+        planned = null;
+        slantSide = warden.getRandom().nextBoolean() ? 1 : -1;
     }
 
     @Override
     public void stop() {
-        if (attack != null) {
-            warden.stopTriggeredAnim(AshswornAnimations.ACTIONS, attack.animation());
-            attack = null;
-        }
+        planned = null;
         warden.getNavigation().stop();
     }
 
     @Override
     public void tick() {
-        LivingEntity target = warden.getTarget();
-        if (grabCooldown > 0) {
-            grabCooldown--;
-        }
-        if (attack != null) {
-            run();
+        // Vanilla also ticks an every-tick goal on the odd tick after its own strike started (no flag check there):
+        // the attack owns the turning while it runs.
+        if (warden.attackRunner().isRunning() || !warden.mayStrike()) {
             return;
         }
+        LivingEntity target = warden.getTarget();
         if (target == null) {
             return;
         }
-        warden.getLookControl().setLookAt(target, 10.0F, 30.0F);
-        double distance = Math.hypot(target.getX() - warden.getX(), target.getZ() - warden.getZ());
-        if (distance > STAND_OFF) {
-            warden.getNavigation().moveTo(target, 1.0);
-        } else {
-            warden.getNavigation().stop();
-            turnTo(target.position(), 6.0F);
+        warden.getLookControl().setLookAt(target, 30.0F, 30.0F);
+        double distance = warden.distanceTo2d(target);
+        // The backhand answers a fighter who keeps behind him, even before the pause is over (but not straight away).
+        boolean rearDue = warden.phase() >= 2 && warden.behindTicks() >= ServerConfig.ASHSWORN.rearTicks.get()
+                && warden.ticksSinceAttack() >= REAR_REST && distance <= AshswornRhythm.BACKHAND_REACH;
+        if (rearDue) {
+            if (warden.walkShare() > PLANTED) {
+                // From his stance, like every attack: without a walk order his stride runs out first.
+                return;
+            }
+            if (warden.strike(AshswornAttack.BACKHAND, target)) {
+                return;
+            }
         }
-        if (--pause > 0) {
+        if (!warden.restedEnough()) {
+            stalk(target, distance);
             return;
         }
-        if (distance <= MELEE) {
-            begin(warden.getRandom().nextFloat() < 0.6F ? AshswornAttack.SWEEP : AshswornAttack.SLAM, target);
-        } else if (grabCooldown == 0 && distance <= ServerConfig.ASHSWORN.grabRange.get()) {
-            begin(AshswornAttack.GRAB, target);
+        long now = warden.level().getGameTime();
+        if (planned == null || now - plannedAt > REPLAN_TICKS
+                || planned.melee() && distance > AshswornRhythm.MELEE + 1.0) {
+            planned = warden.plan(target);
+            plannedAt = now;
         }
-    }
-
-    private void begin(AshswornAttack next, LivingEntity target) {
-        attack = next;
-        tick = 0;
-        aim = target.position();
-        warden.getNavigation().stop();
-        turnTo(aim, 180.0F);
-        warden.triggerAnim(AshswornAnimations.ACTIONS, next.animation());
-    }
-
-    private void run() {
-        AshswornConfig config = ServerConfig.ASHSWORN;
-        tick++;
-        warden.getNavigation().stop();
-        turnTo(aim, 4.0F);
-        ServerLevel level = (ServerLevel) warden.level();
-        if (tick < attack.hitTick()) {
-            AshswornStrikes.warn(warden, level, attack, aim, tick);
-        } else if (tick == attack.hitTick()) {
-            AshswornStrikes.land(warden, level, attack, aim);
+        if (planned == null) {
+            // Nothing reaches yet: he walks up at his full pace.
+            walkTo(target.getX(), target.getZ(), 1.0);
+            return;
         }
-        if (tick >= attack.endTick()) {
-            if (attack == AshswornAttack.GRAB) {
-                grabCooldown = config.grabCooldownTicks.get();
-                // The grip is followed up at once.
-                pause = 8;
-            } else {
-                pause = config.attackPauseTicks.get();
+        if (planned == AshswornAttack.BACKHAND) {
+            // It needs no facing, only his stance.
+            if (warden.walkShare() <= PLANTED) {
+                warden.strike(planned, target);
+                planned = null;
             }
-            attack = null;
+            return;
+        }
+        // Plant and face, then strike: an attack starts from his stance, never out of a stride or a turn.
+        warden.turnToward(target.getX(), target.getZ(), warden.turnRates().recovery());
+        if (warden.attackRunner().facing(target) && warden.walkShare() <= PLANTED) {
+            warden.strike(planned, target);
+            planned = null;
+            slantSide = -slantSide;
         }
     }
 
-    private void turnTo(Vec3 point, float step) {
-        float yaw = (float) (Mth.atan2(point.z - warden.getZ(), point.x - warden.getX()) * Mth.RAD_TO_DEG) - 90.0F;
-        float turned = Mth.approachDegrees(warden.yBodyRot, yaw, step);
-        warden.setYRot(turned);
-        warden.yBodyRot = turned;
-        warden.yHeadRot = turned;
+    /** During the pause: a slow walk aslant toward his prey while it is beyond his stand-off, else stand and turn. */
+    private void stalk(LivingEntity target, double distance) {
+        if (standOff.wantsToMove(distance)) {
+            float yaw = SealWarden.yawTo(warden.position(), target.position()) + STALK_SLANT * slantSide;
+            double ahead = Math.min(3.0, distance);
+            double x = warden.getX() - Mth.sin(yaw * Mth.DEG_TO_RAD) * ahead;
+            double z = warden.getZ() + Mth.cos(yaw * Mth.DEG_TO_RAD) * ahead;
+            // The walking push grows with the square of the speed, so the root gives the share of his pace.
+            walkTo(x, z, Math.sqrt(STALK_PACE));
+        } else {
+            warden.turnToward(target.getX(), target.getZ(), warden.turnRates().recovery());
+        }
+    }
+
+    /** The move control turns him on his way. */
+    private void walkTo(double x, double z, double speed) {
+        warden.getMoveControl().setWantedPosition(x, warden.getY(), z, speed);
     }
 }

@@ -48,6 +48,8 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 22. De vloer in fase 3 wordt een eigen tijdelijk blok `wet_basalt` (glad), textuur = gladde basalt.
 23. Maten bij Ø 55: poorten 7 en 11 breed, zuilen 3×3, greepbereik 40, bellen straal 4,5.
 24. Aanvalsritme en schade: zie `[warden_ashsworn]`.
+    Sinds M3 volgen veeg en draai-slag het gemeten zwaard (punt ~7,5–9 blok) en loopt de schokgolf van de slag uit de
+    bladpunt; de motion-keuzes (draai-slag, strings, pauzes, raakmodel) staan in `M3.md` onder "Voorlopig".
 25. Aswolk dunner gemaakt (was zicht 8: onleesbaar); minder en lagere particles bij alle aanvallen.
 26. De buitenring is op vier plekken ingestort; de binnenarena en podiummuur zijn gaaf.
 
