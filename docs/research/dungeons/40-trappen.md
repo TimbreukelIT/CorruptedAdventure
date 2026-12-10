@@ -36,8 +36,19 @@ Labels: **[feit]** = gemeten in code/plan of uit een bron (link onderaan), **[af
 - **[feit, Minecraft-bouwers]** Gangbare methode: een ring van treden rond een (bij voorkeur ronde) middenzuil in een
   toren van minstens 5 × 5; trappen stijgen een vol blok per trede, slabs een half; afwisselen van trappen en slabs, of
   **alles in slabs voor een gladdere klim**; elke trede rust op een blok eronder; een licht op de spil per omwenteling
-  (games.gg, diamondlobby, namehero; de "5 best designs" van sportskeeda tonen slabspiralen en spiralen met een open
-  put en leuning).
+  (games.gg, diamondlobby, namehero; de "5 best designs" van sportskeeda tonen volgens de zoekresultaten slabspiralen en
+  spiralen met een open put en leuning, maar die pagina gaf 403 en is niet gelezen).
+- **[feit, games.gg, gelezen]** Twee maten: een toren van 5 × 5 met een spil van 1 × 1 en een ring van 8 cellen, of 7 × 7
+  met een spil van 3 × 3 en 16 cellen per omwenteling. *Steil:* één trapblok per cel, telkens +1, dus +8 per omwenteling,
+  de richting per kwart gelijk (cel 1–2 west, 3–4 noord, 5–6 oost, 7–8 zuid; onderste helft rechtop). *Flauw:* slabs om
+  en om onder/boven per cel, +4 per omwenteling. Hoofdruimte: 2 lucht boven elke trede; haal de vloer boven de laatste
+  2–3 treden weg. Omgekeerde trappen kunnen onder de treden.
+- **[feit, namehero, gelezen]** Vul de ruimte onder en tussen de treden met omgekeerde trappen of slabs. Drie soorten:
+  basic (met spil), floating (zwevend) en grand (bredere treden).
+- **[feit, newcastlecastle, gelezen]** De draairichting van echte wenteltrappen wisselt (alleen met de klok mee is een
+  mythe); wenteltrappen besparen vooral ruimte; rechte trappen staan vaak buiten, naar een ingang op de eerste
+  verdieping; onder trappen staan steunbogen.
+- Niet op te halen: breezewiki (botbeveiliging) en sportskeeda (403).
 - **[afleiding] Waarom trapblokken in een ronde toren slecht uitpakken.** Een trapblok heeft maar vier richtingen. Op
   een rond pad wijst de raaklijn vaak schuin; elke kolom kiest dan de dichtstbijzijnde richting, dus binnen één trede
   wisselen de richtingen, ontstaan er hoeken (`ConnectPass`) en kom je van opzij op de hoge helft (een halve sprong).
@@ -80,6 +91,14 @@ trede (§1). In de sample wel: een drempel van een hogere prioriteit vervangt tr
    staat anders op een trede (het engine-voorbeeld had er twee).
 7. `StairAudit` draait in de unit-tests op het voorbeeld, de showcase (`/ca studio dungeon stairs`) en De Onderkerk op vier
    soorten land.
+
+## 6. Besluit (gebruiker, 2026-12-10)
+- **V1 a:** wenteltrappen in ronde torens van **slabs**, 16 per omwenteling (+8 per toer, 7 vrij onder elke trede), met
+  een stenen onderkant die meedraait (een top-slab onder elke halve trede). Trapblokken alleen waar het pad recht is.
+- **V2 a:** om een open put **muurtjes op een eigen stoeprand**, binnen de looprand van 2 breed; nooit op een trede.
+- Gebouwd: de torenvoet (r 6, 16 per omwenteling); de mist-trap om een spil (r 5) heeft 17 per omwenteling, zodat zijn
+  bordes naar de mistpoort en zijn uitgang naar de brondeur wijst (met 16 komt de uitgang noordwest uit en staat de
+  laatste trede een vol blok naast de deur).
 
 ## Bronnen
 - minecraft.wiki, Stairs (vormen en hoeken): https://minecraft.wiki/w/Sandstone_stairs, mirror

@@ -122,7 +122,6 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
 | D7 | Een dungeonmob die de dungeon uit loopt, verdwijnt in mist (geen achtervolging buiten) | |
 | D7 | Geen items van dungeonvijanden, wel vanilla-XP | |
 | D8 | Onderkerk 2 + 2 uit twee vaste hoeken; Sluierpoort schuift omhoog | |
-| Trappen | Wenteltrappen van slabs (halve treden); leuning = muurtje op een stoeprand om de put | |
 
 ## Algemene opmerkingen
 - **Trappen (2026-12-10, gebruiker):** "Je mag ook nog beter leren trappen maken: ze worden nu veel afgesneden, en in een

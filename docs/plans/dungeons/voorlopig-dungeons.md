@@ -101,8 +101,8 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 - **Looprichting (vflip, teststop 2026-12-10):** de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant ligt
   en de boog in ring 2 (optie 1 van 3; spiegelen of de tempel draaien niet gebouwd). Details: `D5.md` "Teststop: looprichting".
 
-- **Trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** wenteltrappen in ronde torens van slabs (V1 a); leuning om de put
-  een muurtje op een stoeprand (V2 a); torenvoet eindigt op een bordes + 3 rechte treden. Zie `D5.md` "Teststop: trappen".
+- **Trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** besloten door de gebruiker (beslissingenlog 2026-12-10): slabspiralen
+  16 per omwenteling, muurtjes op een stoeprand. Niets meer voorlopig; zie `D5.md` "Teststop: trappen".
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.
