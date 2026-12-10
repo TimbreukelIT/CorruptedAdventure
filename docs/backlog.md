@@ -744,7 +744,21 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [worldgen] Determinisme rond het Sluierklooster (seed 20260930, chunks 72..84 × −56..−45): `det.sh --all` geeft 10/156 gelijke
   chunks (own 124: dode bomen, zandschijven, droge aarde; other 2195: sculk, gras, bronnen; plus ertsblobs), ook met de
   dungeon-piece uit. Andere gebieden zijn schoon. Verdacht: de feature-guard (`DungeonFeatureGuard`), de boomvrije zone van de
-  tempel (`WardenSites.keptClear`) of features over chunkgrenzen in ring 2. Uitzoeken vóór D9–D11. (bron: D8)
+  tempel (`WardenSites.keptClear`) of features over chunkgrenzen in ring 2. Uitzoeken vóór D9–D11. (bron: D8) — **Onderzocht
+  (2026-12-10, `f4/det-veil`): geen modfout.** Twee controles zonder tempel (zelfde grens 1|2 aan de overkant, en alleen ring 1)
+  geven 17/156 en 3/156; de code van vóór de wachters (`af47d53a`) 12/156; dezelfde chunks in de vanilla-overworld
+  (`perftest:vanilla`) 3/156. Ook in dezelfde laadvolgorde verschilt ~22 % (klooster 123/156, vanilla 120/156): vanilla-features
+  over chunkgrenzen hangen af van laadvolgorde en threadtiming. Cijfers in `docs/plans/dungeons/D8-uitkomst.md` §3.
+- [worldgen] (besluit nodig) De eigen features van ring 1/2 die over chunkgrenzen schrijven, zijn volgorde-afhankelijk zoals
+  vanilla: `bare_patch` (zand/droge aarde), de dode bomen (`dead_tree*`, `riverbed_dead_tree*`: `minecraft:tree` met
+  `dead_log`) en `loose_sand` ↔ lucht/water onder de grond (ring 2, tot ~8.000 blokken per 156 chunks bij omgekeerd laden).
+  Optie: zoals ring 4 (`DeadTreeFeature`, `GroundObjects`): eigen random per object, binnen het eigen chunk, vaste voorrang.
+  Vanilla-bomen, sculk, bronnen en ertsen in ring 1 blijven hoe dan ook volgorde-afhankelijk. (bron: f4/det-veil)
+- [infra] `det.sh` zegt in ring 1/2 altijd "afwijking": omgekeerd laden geeft daar duizenden vanilla-verschillen, en `detcmp`
+  telt vanillabomen, sculk en bronnen als `other` en vanilla-`tree`-features met modblokken als `own`. Voorstel: een
+  basislijn in hetzelfde script (wereld c opnieuw vooruit, a/b afzetten tegen a/c), of een vanilla-controle in
+  `perftest:vanilla` (f4/det-veil deed dat met een server met `--perf` en een extra dimensie in `areas.DIMS`, regio's in
+  `dimensions/perftest/vanilla/region`). (bron: f4/det-veil)
 
 ### dungeons (vflip, teststop 2026-12-10)
 - [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging: seeds die alleen in de lage bits

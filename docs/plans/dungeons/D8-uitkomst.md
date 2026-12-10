@@ -25,7 +25,7 @@ ook wat de gebruiker vond.
 ## 3. Formele checks
 | Check | Budget | Gemeten | Oordeel |
 |---|---|---|---|
-| Determinisme (`det.sh --all`, area rond de sluiertempel, seed 20260930) | gelijk | 10/156 chunks gelijk; own 124, other 2195, noise 13 649. Met de dungeon-piece tijdelijk uit: 10/156, own 107, other 2231; 150 van de 156 chunks vallen in dezelfde klasse | **afwijking, niet door de dungeon** (zie onder) |
+| Determinisme (`det.sh --all`, area rond de sluiertempel, seed 20260930) | gelijk | 10/156 chunks gelijk; own 124, other 2195, noise 13 649. Met de dungeon-piece tijdelijk uit: 10/156, own 107, other 2231; 150 van de 156 chunks vallen in dezelfde klasse | **afwijking, niet door de dungeon** (zie onder); **na onderzoek (f4/det-veil): vanilla-gedrag, geen modfout** |
 | Dungeon-piece per chunk | p50 ≤ 5 ms, max ≤ 20 ms | p50 1,25 ms, max 9,9 ms (60 chunks) | ok |
 | Tempel + dungeon per chunk | gem. ≤ 10 ms, max ≤ 50 ms | gem. 3,6 ms, max 21,4 ms (171 chunks) | ok |
 | Plan (eerste keer) | ≤ 250 ms | 0,79–1,22 s over 12 seeds, 1,14–1,25 s op 20260930 | **over** → backlog: vooraf plannen buiten de serverthread vóór D9–D11 |
@@ -42,6 +42,23 @@ Toelichting bij de afwijkingen:
   ook alleen in dode bomen en gras. Eerdere `det.sh`-runs op andere gebieden waren schoon, dus dit hoort bij de plek van het
   Sluierklooster (verdacht: de feature-guard, de boomvrije zone van de tempel of features over chunkgrenzen in ring 2). Besluit
   nodig vóór D9–D11: oorzaak zoeken (backlog `[worldgen]`); de dungeon zelf is niet de bron.
+  **Onderzocht (2026-12-10, `f4/det-veil`, `tools/test/areas/veil-det.txt`): geen modfout, en niet gebonden aan het
+  klooster.** Werelden a (vooruit), b (omgekeerd) en c (opnieuw vooruit), telkens 156 chunks:
+
+  | Gebied | a/b (omgekeerd) | a/c (zelfde volgorde) |
+  |---|---|---|
+  | `veil` (klooster, grens 1\|2) | 10/156 | 123/156, own 0 |
+  | `ctl12` (zelfde grens, overkant, geen tempel) | 17/156 | 121/156 |
+  | `ctl1` (alleen ring 1, geen tempel) | 3/156 | 115/156 |
+  | `veil` op `af47d53a` (vóór de wachters en tempels) | 12/156 | — |
+  | dezelfde chunks in de vanilla-overworld (`perftest:vanilla`, zelfde seed) | 3/156 | 120/156, own 0 |
+
+  Vanilla geeft hetzelfde beeld: features over chunkgrenzen (bomen, sculk, bronnen, ertsblobs, ring 2: `bare_patch` en de
+  dode bomen, die `minecraft:tree` zijn) hangen af van welk buurchunk eerst decoreert, en dat hangt van de laadvolgorde én van
+  de timing van de workerthreads af (ook in dezelfde volgorde verschilt ~22 %). Geen commit heeft het geïntroduceerd; eerdere
+  schone runs lagen in ring 4/5 of waren kleine gebieden. INT3 zag in ring 1 al hetzelfde. `own` in ring 2 is vooral
+  `loose_sand` ↔ lucht/water onder de grond (een valblok; het mechanisme is niet verder uitgezocht, INT3 noemde het al
+  bekend). Wel bij te sturen: zie backlog `[worldgen]` en `[infra]`.
 - **Waterscan `cave`.** Alle groepen liggen op hofhoogte (y 73–81 bij 20260930): kloostergangen en -kamers van 6 hoog met dak, die
   `TempleShield` bewust tegen de schil beschermt. De scan kent tempelruimtes niet. Op 20260930: 277 blokken in 19 groepen vóór
   D8, 337 in 23 na de schilfix. De 4 nieuwe groepen zijn de lucht onder de kroonlijst (waar de plaat hing) en in de toren.
