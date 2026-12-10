@@ -693,6 +693,10 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [infra] GameTests met een mockspeler (`GameTestPlayers.survival`, vanilla `makeMockServerPlayerInLevel`) draaien niet via `/test` op een `runServer`-ringwereld: `RingLayoutSync` stuurt `ring_layout` naar de nepverbinding en de test faalt; de mockspeler blijft dan in de spelerlijst staan (naam 20 tekens) en elke echte client wordt bij het joinen gekickt (`player_info_update`: "String too big"). Oplossen: `kick @a[name=test-survival-player]`; structureel een korte naam en het kanaal overslaan voor nepverbindingen. Alleen `runGameTestServer` gebruiken. (bron: D4b)
 - [infra] Een animatie die midden in de beweging de andere kant op moet (poort sluit en gaat binnen ~2 s weer open) springt: de lopende displays verdwijnen en de nieuwe beginnen bij hun eigen beginpose; terugdraaien vanaf de huidige pose kan als het speelgevoel dat vraagt. (bron: D4b)
 
+### dungeons (D5c)
+- [blocks] Mistpoort `veil_mist_barrier`: "dichter naar onder, lichter boven" over de hele poort vraagt een blockstate (bijv. `part` = bottom/middle/top, gezet in `updateShape` of door de structuur); één texture per blok kent zijn plaats in de poort niet, en een verloop per blok geeft strepen. (bron: D5c, feedback main)
+- [blocks] `SealHearthBlock.SHAPE` (12 × 8 × 12) kan de brede onderrand van het D5c-model volgen (14 × 1 × 14 onderaan), zodat omlijning en model passen. (bron: D5c)
+
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
