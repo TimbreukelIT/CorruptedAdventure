@@ -168,12 +168,14 @@ public final class SampleBlueprint implements DungeonBlueprint {
         // hall: the vault with the fight and the shortcut's lever
         Vault hall = new Vault(parts.at(0, DEPTH, A + 17, Direction.SOUTH), 17, 21, 4, 6);
         parts.room("hall", "hall", hall);
-        // spiral: round an open well, sixteen steps down to the east door
-        SpiralStair spiral = new SpiralStair(parts.at(0, DEPTH, A + 44, Direction.SOUTH), 6, 16, 12, 4, true, 4);
+        // spiral: of stair blocks round an open well, fifteen steps down to the east door
+        SpiralStair spiral = new SpiralStair(parts.at(0, DEPTH, A + 44, Direction.SOUTH), 6, DEPTH - BOTTOM, 12, 0, 4,
+                SpiralStair.Tread.STAIR, SpiralStair.Core.WELL, 5, 1);
         parts.add("spiral", "spiral", spiral.shape(), spiral, STAIRS, false);
-        parts.gate("spiral_gate", "hall", 0, DEPTH, A + 35, Direction.SOUTH, 6, false);
+        // Into a round stair a doorway ends in its wall: its inner frame on the steps would cut them.
+        parts.gate("spiral_gate", "hall", 0, DEPTH, A + 35, Direction.SOUTH, 5, false);
         // gate: the passage east and the room behind the grille
-        parts.gate("spiral_exit", "spiral", 4, BOTTOM, A + 44, Direction.EAST, 4, false);
+        parts.gate("spiral_exit", "spiral", 5, BOTTOM, A + 44, Direction.EAST, 3, false);
         Corridor exit = new Corridor(parts.at(7, BOTTOM, A + 44, Direction.EAST), 8, 3, 3, 6, false);
         parts.add("exit_passage", "spiral", new Shape.Box(exit.bounds()), exit, PASSAGE, false);
         GateOpening grille = parts.gate("exit_gate", "gate", 14, BOTTOM, A + 44, Direction.EAST, 4, true);
