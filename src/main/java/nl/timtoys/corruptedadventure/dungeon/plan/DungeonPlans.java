@@ -8,7 +8,6 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import nl.timtoys.corruptedadventure.config.CommonConfig;
 import nl.timtoys.corruptedadventure.dungeon.gen.ChunkIndex;
@@ -18,60 +17,116 @@ import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.temple.HeightContext;
 import nl.timtoys.corruptedadventure.temple.SiteSpot;
+import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.WardenSites;
 import nl.timtoys.corruptedadventure.worldgen.chunk.RingChunkGenerator;
+import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * The plan of each dungeon of the running world, a pure function of the seed, the terrain and the blueprint; cached
- * like {@code WardenSites}: once per kind, computed again only for another seed, forgotten when the server stops.
- * Empty for a boundary without a blueprint (and without the development sample): then worldgen does not change at all.
+ * The plan of each dungeon of the running world, a pure function of the seed, the terrain and the blueprint; made once
+ * per kind and world, before anyone needs it ({@link DungeonPreparation}), forgotten when the server stops. Whoever asks
+ * while a plan is being made waits for it. Empty for a boundary without a blueprint (and without the development
+ * sample): then worldgen does not change at all.
  */
 public final class DungeonPlans {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** The shell round an element plus the connections' block: what features must stay out of. */
     private static final int SHELL = 4;
+    /**
+     * How far sideways from its temple's spot a dungeon's guard volumes reach at most: {@link PlanChecks} keeps a
+     * plan's bounds within {@link TempleLayout#MAX_REACH} of the temple's middle.
+     */
+    public static final int REACH = TempleLayout.MAX_REACH + SHELL;
+    private static final WardenKind[] KINDS = WardenKind.values();
 
-    private record Known(long seed, Optional<DungeonPlan> plan) {
+    /** The plan of a kind in one world: being made, or made ({@link #ready}). */
+    private static final class Known {
+        final long seed;
+        final CompletableFuture<Optional<DungeonPlan>> plan = new CompletableFuture<>();
+        /** Set just before {@link #plan} completes, and before {@link #GENERATION} counts it: what the guard reads. */
+        @Nullable
+        volatile Optional<DungeonPlan> ready;
+
+        Known(long seed) {
+            this.seed = seed;
+        }
     }
 
     private record Guard(long seed, int generation, List<BoundingBox> boxes) {
     }
 
-    private static final Map<WardenKind, Known> PLANS = new ConcurrentHashMap<>();
-    private static final Object[] LOCKS = new Object[WardenKind.values().length];
-    private static final AtomicInteger GENERATION = new AtomicInteger();
-    private static volatile Guard guard;
-
-    static {
-        for (int i = 0; i < LOCKS.length; i++) {
-            LOCKS[i] = new Object();
-        }
+    /** An entry, and whether its caller is the one to make it. */
+    private record Claim(Known known, boolean mine) {
     }
+
+    /** Makes a plan; may throw what embedding throws. */
+    private interface Planner {
+        Optional<DungeonPlan> make() throws Throwable;
+    }
+
+    private static final Map<WardenKind, Known> PLANS = new ConcurrentHashMap<>();
+    /** Counts the plans made, so the guard knows when its boxes are out of date. */
+    private static final AtomicInteger GENERATION = new AtomicInteger();
+    /** Plans being made, of any world: while there are none, the feature guard never waits. */
+    private static final AtomicInteger PENDING = new AtomicInteger();
+    private static volatile Guard guard;
 
     private DungeonPlans() {
     }
 
     public static void register(IEventBus gameBus) {
-        gameBus.addListener((ServerStartedEvent event) -> {
-            ServerLevel overworld = event.getServer().overworld();
-            for (WardenKind kind : WardenKind.values()) {
-                plan(kind, overworld).ifPresent(plan -> warmUp(kind, plan));
-            }
-        });
+        DungeonPreparation.register(gameBus);
         gameBus.addListener((ServerStoppedEvent event) -> {
             PLANS.clear();
             GENERATION.incrementAndGet();
             guard = null;
         });
+    }
+
+    /**
+     * Starts making the plan of {@code kind} in this overworld on {@code executor} once {@code spot} is found, unless it
+     * is made or being made; then builds what the first chunk would otherwise pay for. Whoever asks for the plan from
+     * now on waits for this one. Server thread, when the overworld loads.
+     */
+    static CompletableFuture<Optional<DungeonPlan>> prepare(WardenKind kind, ServerLevel overworld,
+                                                            CompletableFuture<SiteSpot> spot, Executor executor) {
+        Optional<DungeonBlueprint> blueprint = blueprint(kind);
+        if (blueprint.isEmpty() || !(overworld.getChunkSource().getGenerator() instanceof RingChunkGenerator generator)) {
+            return CompletableFuture.completedFuture(Optional.empty());
+        }
+        long seed = overworld.getSeed();
+        Claim claim = claim(kind, seed);
+        Known known = claim.known();
+        if (!claim.mine()) {
+            return known.plan;
+        }
+        spot.whenCompleteAsync((at, error) -> make(kind, known, () -> {
+            if (error != null) {
+                throw error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            }
+            return Optional.of(embed(kind, blueprint.get(), seed, new HeightContext(at, generator,
+                    overworld.getChunkSource().randomState(), overworld)));
+        }), executor);
+        known.plan.thenAcceptAsync(plan -> plan.ifPresent(made -> warmUp(kind, made)), executor).exceptionally(error -> {
+            // A failed plan is reported by whoever waits for it; only a failed warm-up is new here.
+            if (known.ready != null) {
+                LOGGER.warn("Warming up the {} dungeon failed", kind.getSerializedName(), error);
+            }
+            return null;
+        });
+        return known.plan;
     }
 
     /**
@@ -113,22 +168,23 @@ public final class DungeonPlans {
         return blueprint(kind).map(DungeonBlueprint::style).orElse(DungeonStyle.standard());
     }
 
-    /** The plan of {@code kind} at the temple of {@code heights}' spot. Thread-safe. */
+    /**
+     * The plan of {@code kind} at the temple of {@code heights}' spot. Thread-safe: waits while it is being made, and
+     * makes it here only if nobody did (for another seed than the running world's every time).
+     */
     public static Optional<DungeonPlan> plan(WardenKind kind, long seed, HeightContext heights) {
         Known known = PLANS.get(kind);
-        if (known != null && known.seed == seed) {
-            return known.plan;
-        }
-        // Not computeIfAbsent: embedding asks the generator for heights and must not block the map for other kinds.
-        synchronized (LOCKS[kind.ordinal()]) {
-            known = PLANS.get(kind);
-            if (known == null || known.seed != seed) {
-                known = new Known(seed, blueprint(kind).map(blueprint -> embed(kind, blueprint, seed, heights)));
-                PLANS.put(kind, known);
-                GENERATION.incrementAndGet();
+        if (known == null || known.seed != seed) {
+            if (!WardenSites.isCurrent(seed)) {
+                return blueprint(kind).map(blueprint -> embed(kind, blueprint, seed, heights));
+            }
+            Claim claim = claim(kind, seed);
+            known = claim.known();
+            if (claim.mine()) {
+                make(kind, known, () -> blueprint(kind).map(blueprint -> embed(kind, blueprint, seed, heights)));
             }
         }
-        return known.plan;
+        return await(kind, known);
     }
 
     /** The plan of {@code kind} in this overworld; empty outside a ring world. Server thread. */
@@ -140,6 +196,58 @@ public final class DungeonPlans {
         long seed = overworld.getSeed();
         return plan(kind, seed, new HeightContext(WardenSites.spot(kind, seed), generator,
                 overworld.getChunkSource().randomState(), overworld));
+    }
+
+    /** The entry of {@code kind} for {@code seed}: the one there, or a new one that its caller must make. */
+    private static Claim claim(WardenKind kind, long seed) {
+        Known fresh = new Known(seed);
+        // Counted before anyone can see it: a guard that finds it unmade also finds PENDING above 0.
+        PENDING.incrementAndGet();
+        Known known = PLANS.compute(kind, (key, old) -> old != null && old.seed == seed ? old : fresh);
+        if (known != fresh) {
+            PENDING.decrementAndGet();
+        }
+        return new Claim(known, known == fresh);
+    }
+
+    private static void make(WardenKind kind, Known known, Planner planner) {
+        try {
+            Optional<DungeonPlan> plan = planner.make();
+            known.ready = plan;
+            GENERATION.incrementAndGet();
+            known.plan.complete(plan);
+        } catch (Throwable e) {
+            // The next one to ask makes it again, as it would have without this attempt.
+            PLANS.remove(kind, known);
+            known.plan.completeExceptionally(e);
+        } finally {
+            PENDING.decrementAndGet();
+        }
+    }
+
+    private static Optional<DungeonPlan> await(WardenKind kind, Known known) {
+        if (known.plan.isDone()) {
+            return join(known.plan);
+        }
+        long start = System.nanoTime();
+        Optional<DungeonPlan> plan = join(known.plan);
+        LOGGER.debug("{} waited {} ms for the {} dungeon plan", Thread.currentThread().getName(),
+                (System.nanoTime() - start) / 1_000_000, kind.getSerializedName());
+        return plan;
+    }
+
+    private static <T> T join(CompletableFuture<T> future) {
+        try {
+            return future.join();
+        } catch (CompletionException e) {
+            if (e.getCause() instanceof RuntimeException runtime) {
+                throw runtime;
+            }
+            if (e.getCause() instanceof Error error) {
+                throw error;
+            }
+            throw e;
+        }
     }
 
     /**
@@ -162,7 +270,7 @@ public final class DungeonPlans {
         int y = kind.temple().originY(heights);
         WardenSite anchor = new WardenSite(new BlockPos(spot.x(), y, spot.z()), spot.facing());
         DungeonSite site = new DungeonSite(kind, anchor, kind.temple().ports());
-        TerrainProbe probe = shared ? GeneratorProbe.of(anchor, heights) : GeneratorProbe.isolated(anchor, heights);
+        TerrainProbe probe = shared ? GeneratorProbe.of(anchor, heights, seed) : GeneratorProbe.isolated(anchor, heights, seed);
         DungeonPlan plan = blueprint.embed(site, probe, seed);
         List<String> problems = PlanChecks.problems(blueprint.graph(), plan);
         if (!problems.isEmpty()) {
@@ -174,8 +282,34 @@ public final class DungeonPlans {
     }
 
     /**
+     * Waits for every plan of this seed still being made whose dungeon could reach within {@code margin} blocks of
+     * column ({@code x}, {@code z}), so {@link #guardVolumes} knows it: a feature near a dungeon is never placed before
+     * that dungeon's plan, however early its chunk generates (spawn and forced chunks while the world loads). Free
+     * once every plan is made. Thread-safe.
+     */
+    public static void awaitNear(long seed, int x, int z, int margin) {
+        if (PENDING.get() == 0) {
+            return;
+        }
+        for (WardenKind kind : KINDS) {
+            Known known = PLANS.get(kind);
+            if (known == null || known.seed != seed || known.ready != null) {
+                continue;
+            }
+            SiteSpot spot = WardenSites.spot(kind, seed);
+            if (Math.abs(x - spot.x()) <= REACH + margin && Math.abs(z - spot.z()) <= REACH + margin) {
+                try {
+                    await(kind, known);
+                } catch (RuntimeException e) {
+                    // A plan that failed guards nothing; its structure reports the failure.
+                }
+            }
+        }
+    }
+
+    /**
      * World boxes round every underground element plus its rock shell, of every dungeon of this seed planned so far:
-     * where features must not reach. A dungeon's plan is made with its structure start, before any feature near it.
+     * where features must not reach. {@link #awaitNear} first makes sure the plans near a column are among them.
      * Thread-safe and cheap after the first call.
      */
     public static List<BoundingBox> guardVolumes(long seed) {
@@ -186,8 +320,9 @@ public final class DungeonPlans {
         }
         List<BoundingBox> boxes = new ArrayList<>();
         for (Known plans : PLANS.values()) {
-            if (plans.seed == seed && plans.plan.isPresent()) {
-                DungeonPlan plan = plans.plan.get();
+            Optional<DungeonPlan> ready = plans.ready;
+            if (plans.seed == seed && ready != null && ready.isPresent()) {
+                DungeonPlan plan = ready.get();
                 for (Element element : plan.elements()) {
                     if (!element.surface()) {
                         boxes.add(plan.site().world(element.extent().inflatedBy(SHELL)));

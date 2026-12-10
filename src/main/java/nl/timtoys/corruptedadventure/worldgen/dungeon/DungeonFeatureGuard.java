@@ -18,7 +18,8 @@ import java.util.List;
  * caves, aquifers and features, and its rock shell covers those, but a neighbouring chunk decorated later still writes
  * lakes, springs, geodes or dripstone into it. Called for every feature of the world ({@code DungeonFeatureGuardMixin}),
  * so a position away from every dungeon is answered without allocation by one box comparison or one table lookup
- * ({@link GuardIndex}). Trees are left to {@link TempleTreeClearance}.
+ * ({@link GuardIndex}). Trees are left to {@link TempleTreeClearance}. A feature near a dungeon whose plan is still being
+ * made (spawn and forced chunks while the world loads) waits for that plan first, so the answer never depends on timing.
  */
 public final class DungeonFeatureGuard {
     /** The index of the volumes it was built from; a new list (another seed, one more dungeon planned) builds anew. */
@@ -35,7 +36,9 @@ public final class DungeonFeatureGuard {
                 || ring.dimension() != Level.OVERWORLD) {
             return false;
         }
-        return blocks(index(DungeonPlans.guardVolumes(level.getSeed())), feature, origin);
+        long seed = level.getSeed();
+        DungeonPlans.awaitNear(seed, origin.getX(), origin.getZ(), GuardVolumes.MARGIN);
+        return blocks(index(DungeonPlans.guardVolumes(seed)), feature, origin);
     }
 
     static boolean blocks(GuardIndex guard, ConfiguredFeature<?, ?> feature, BlockPos origin) {

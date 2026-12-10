@@ -13,8 +13,8 @@ import java.util.List;
  */
 final class VeilSiteFinder {
     /**
-     * Coarse on purpose (D5, user 2026-12-09): about 3 s once per world instead of ~27 (48 took 6.4 s); the dungeon
-     * under the cloister fits any land.
+     * Coarse on purpose (D5, user 2026-12-09): a few seconds once per world instead of ~27 (48 took 6.4 s); the dungeon
+     * under the cloister fits any land. Nearly all of it is noise columns (~30 ms each at a boundary, ~270 per search).
      */
     private static final int CANDIDATES = 24;
     /** Sample points per side and their spacing: about the whole gully with its banks, in a 3 x 3 grid. */
@@ -27,6 +27,11 @@ final class VeilSiteFinder {
     private static final int WET = 200;
     /** The sample offsets (in steps of {@link #SPACING}) in the order they are asked. */
     private static final int[][] ORDER = sampleOrder();
+    /**
+     * The first samples of every candidate on a line, asked all at once before the line is scored (the middle and the
+     * corners): most rough candidates are out after these, and most of the search's time is these noise columns.
+     */
+    private static final int PREFETCHED = 5;
 
     private VeilSiteFinder() {
     }
@@ -43,6 +48,7 @@ final class VeilSiteFinder {
         // On the boundary first, then a little to either side of it, still inside the transition zone.
         double[] offsets = {0.0, -context.halfZone() / 2.0, context.halfZone() / 2.0};
         for (int o = 0; o < offsets.length && bestScore > GOOD_ENOUGH; o++) {
+            prefetch(context, start, offsets[o]);
             for (int i = 0; i < CANDIDATES && bestScore > GOOD_ENOUGH; i++) {
                 int[] at = context.onBoundary(start + i * Math.PI * 2.0 / CANDIDATES, offsets[o]);
                 int score = score(context, at[0], at[1], bestScore);
@@ -55,6 +61,18 @@ final class VeilSiteFinder {
         CorruptedAdventure.LOGGER.info("Veil Cloister site {} {}, unevenness {} (searched in {} ms)", best[0], best[1],
                 bestScore, (System.nanoTime() - started) / 1_000_000L);
         return best;
+    }
+
+    /** The first {@link #PREFETCHED} surfaces of every candidate on this line, at once: the answers do not change. */
+    private static void prefetch(SpotContext context, double start, double offset) {
+        List<int[]> columns = new ArrayList<>(CANDIDATES * PREFETCHED);
+        for (int i = 0; i < CANDIDATES; i++) {
+            int[] at = context.onBoundary(start + i * Math.PI * 2.0 / CANDIDATES, offset);
+            for (int k = 0; k < PREFETCHED; k++) {
+                columns.add(new int[]{at[0] + ORDER[k][0] * SPACING, at[1] + ORDER[k][1] * SPACING});
+            }
+        }
+        context.prefetchSurfaces(columns);
     }
 
     /**

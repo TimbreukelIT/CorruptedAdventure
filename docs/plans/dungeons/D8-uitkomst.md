@@ -68,6 +68,25 @@ Kanttekeningen bij de metingen:
 ## 5. Lijst voor D9–D11 (engine)
 1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een
    haperende eerste aankomst. Bij het starten van de wereld of bij de structure-start plannen, en de chunk wachten laten.
+   **Gedaan (preplan, branch `f4/dungeon-preplan`, besluit 2026-12-10):** `DungeonPreparation` start bij `LevelEvent.Load` van de
+   overworld (vóór `setInitialSpawn` en `prepareLevels`) per soort de plekzoektocht en daarna het plan op eigen threads;
+   `DungeonPlans.plan`, `DungeonPiece` en `WardenTempleStructure` wachten op dat future, de feature-guard (`awaitNear`) alleen
+   binnen bereik van een plan in de maak (dekt nu ook spawn-/forceload-chunks bij het laden). `WardenSites` (plekken + hoogtes)
+   is zaadgebonden. De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
+   Gemeten (dedicated server, 20260930 en 20260936; vóór → na):
+
+   | | vóór | na |
+   |---|---|---|
+   | plan op de serverthread na `Done` | 1454 / 2031 (herstart) / 1165 ms | 0 (geen `waited`-regel) |
+   | plan klaar | bij `ServerStartedEvent` | 5,0 / 4,3 s na het laden (nieuw), 1,6 s (herstart): vóór `Done` resp. ~0,9 s erna, op de achtergrond |
+   | zoektocht Sluierklooster | 5161 / 6624 ms | 3921 / 3330 ms (prefetch) |
+   | `Done` nieuwe wereld | 16,2 / 16,9 s | 13,4 / 12,3 s |
+   | `Done` herstart | 1,75 s | 1,1–1,2 s |
+
+   Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na, op
+   beide zaden en na een herstart; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
+   forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
+   gewone route (verschillen alleen in vanilla blobs/geode/bron uit buurchunks die in de proef niet opnieuw genereerden).
 2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
    punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
 3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een
