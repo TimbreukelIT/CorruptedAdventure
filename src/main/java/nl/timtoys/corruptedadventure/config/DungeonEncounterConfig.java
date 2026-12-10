@@ -30,11 +30,8 @@ public final class DungeonEncounterConfig {
     public final ModConfigSpec.DoubleValue bearerHealth;
     public final ModConfigSpec.DoubleValue bearerScale;
     public final ModConfigSpec.DoubleValue bearerSpeedFactor;
-    public final ModConfigSpec.DoubleValue bearerDamage;
-    public final ModConfigSpec.DoubleValue bearerReach;
-    public final ModConfigSpec.IntValue bearerWindupTicks;
-    public final ModConfigSpec.IntValue bearerRecoverTicks;
-    public final ModConfigSpec.IntValue bearerCooldownTicks;
+    public final ModConfigSpec.DoubleValue bearerKeepRange;
+    public final ModConfigSpec.IntValue summonCount;
     public final ModConfigSpec.IntValue flashWindupTicks;
     public final ModConfigSpec.DoubleValue flashRange;
     public final ModConfigSpec.IntValue flashBlindTicks;
@@ -86,11 +83,8 @@ public final class DungeonEncounterConfig {
                 .defineInRange("scale", 1.35, 0.5, 3.0);
         bearerSpeedFactor = builder.comment("Movement speed as a share of a wither skeleton's.")
                 .defineInRange("speedFactor", 0.9, 0.1, 3.0);
-        bearerDamage = builder.defineInRange("damage", 8.0, 0.0, 100.0);
-        bearerReach = builder.defineInRange("reach", 3.0, 1.0, 8.0);
-        bearerWindupTicks = builder.defineInRange("windupTicks", 16, 4, 100);
-        bearerRecoverTicks = builder.defineInRange("recoverTicks", 40, 0, 200);
-        bearerCooldownTicks = builder.defineInRange("cooldownTicks", 70, 10, 600);
+        bearerKeepRange = builder.comment("He walks until he sees his target within this many blocks, then stands.")
+                .defineInRange("keepRange", 10.0, 2.0, 32.0);
         flashWindupTicks = builder.comment("Ticks the lantern is raised (glow and a rising tone) before it flashes.")
                 .defineInRange("flashWindupTicks", 20, 4, 200);
         flashRange = builder.comment("Blocks within which the flash blinds whoever sees the lantern (a pillar is cover).")
@@ -100,6 +94,8 @@ public final class DungeonEncounterConfig {
                 .defineInRange("flashRecoverTicks", 30, 0, 200);
         flashCooldownTicks = builder.comment("Ticks from the start of one flash to the earliest start of the next.")
                 .defineInRange("flashCooldownTicks", 240, 40, 2400);
+        summonCount = builder.comment("Veiled brothers he calls in while a flash has blinded someone (within the caps).")
+                .defineInRange("summonCount", 2, 0, 8);
         builder.pop();
 
         builder.pop(2);

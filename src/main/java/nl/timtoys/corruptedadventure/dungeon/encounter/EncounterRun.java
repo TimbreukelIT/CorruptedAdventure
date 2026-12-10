@@ -39,6 +39,8 @@ final class EncounterRun {
     final Set<UUID> alive = new LinkedHashSet<>();
     /** Mobs standing as statues until the run starts; also in {@link #alive}. */
     final Set<UUID> dormant = new LinkedHashSet<>();
+    /** Mobs called in by a summoner (not of a wave); also in {@link #alive}. */
+    final Set<UUID> summoned = new LinkedHashSet<>();
     /** Where each mob was last seen (its block), and where it stood up. */
     final Map<UUID, BlockPos> lastSeen = new LinkedHashMap<>();
     final Map<UUID, BlockPos> home = new LinkedHashMap<>();
@@ -68,6 +70,7 @@ final class EncounterRun {
         delay = 0;
         alive.clear();
         dormant.clear();
+        summoned.clear();
         lastSeen.clear();
         home.clear();
         misses.clear();
@@ -80,6 +83,7 @@ final class EncounterRun {
     void forget(UUID uuid) {
         alive.remove(uuid);
         dormant.remove(uuid);
+        summoned.remove(uuid);
         lastSeen.remove(uuid);
         home.remove(uuid);
         misses.remove(uuid);
@@ -98,6 +102,7 @@ final class EncounterRun {
             CompoundTag mob = new CompoundTag();
             mob.putUUID("id", uuid);
             mob.putBoolean("dormant", dormant.contains(uuid));
+            mob.putBoolean("summoned", summoned.contains(uuid));
             BlockPos seen = lastSeen.get(uuid);
             if (seen != null) {
                 mob.put("seen", NbtUtils.writeBlockPos(seen));
@@ -133,6 +138,9 @@ final class EncounterRun {
             run.alive.add(uuid);
             if (mob.getBoolean("dormant")) {
                 run.dormant.add(uuid);
+            }
+            if (mob.getBoolean("summoned")) {
+                run.summoned.add(uuid);
             }
             NbtUtils.readBlockPos(mob, "seen").ifPresent(pos -> run.lastSeen.put(uuid, pos));
             NbtUtils.readBlockPos(mob, "home").ifPresent(pos -> run.home.put(uuid, pos));

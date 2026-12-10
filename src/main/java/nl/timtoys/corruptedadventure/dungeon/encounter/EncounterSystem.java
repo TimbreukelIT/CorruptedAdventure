@@ -493,6 +493,10 @@ public final class EncounterSystem implements DungeonSystem {
                     if (!leash.isInside(mob.blockPosition())) {
                         callBack(level, run, mob);
                     }
+                    int asked = DungeonMob.takeSummons(mob);
+                    if (asked > 0 && run.status == EncounterRun.Status.ACTIVE && !run.summoned.contains(uuid)) {
+                        changed |= summon(c, spec, run, mob, asked);
+                    }
                     continue;
                 }
                 if (entity == null) {
@@ -509,10 +513,81 @@ public final class EncounterSystem implements DungeonSystem {
                 run.forget(uuid);
                 changed = true;
             }
+            changed |= fadeSummons(level, run);
             if (changed) {
                 publish(c, spec, run);
             }
         }
+    }
+
+    /**
+     * Mobs of the summoner's roster called in round it (not of a wave): as many as the caps leave room for, on free
+     * ground in the dungeon, each with the nearest fighter as its target.
+     */
+    private boolean summon(DungeonContext c, EncounterSpec spec, EncounterRun run, Mob summoner, int asked) {
+        ServerLevel level = c.level();
+        Roster summoning = Rosters.of(spec.roster()).orElse(null);
+        String id = summoning == null ? null : summoning.summons();
+        Roster called = id == null ? null : Rosters.of(id).orElse(null);
+        if (called == null) {
+            return false;
+        }
+        int room = EncounterScaling.aliveCap(run.peak) - aliveInDungeon();
+        int count = EncounterScaling.burst(asked, 0, run.spawned, ServerConfig.DUNGEON_ENCOUNTERS.maxPerRun.get(), room);
+        BoundingBox bounds = c.plan().site().world(c.plan().bounds());
+        List<BlockPos> taken = new ArrayList<>();
+        boolean any = false;
+        for (int i = 0; i < count; i++) {
+            Mob mob = called.create(level, summoner.position(), summoner.getYRot(), run.wave, Math.max(1, run.peak));
+            if (mob == null) {
+                break;
+            }
+            BlockPos spot = SummonSpots.find(level, mob, summoner.blockPosition(), bounds, taken);
+            if (spot == null) {
+                break;
+            }
+            taken.add(spot);
+            Vec3 at = Vec3.atBottomCenterOf(spot);
+            float yaw = (float) (Mth.atan2(at.z - summoner.getZ(), at.x - summoner.getX()) * Mth.RAD_TO_DEG) - 90.0F;
+            mob.moveTo(at.x, at.y, at.z, yaw, 0.0F);
+            mob.setYHeadRot(yaw);
+            mob.setYBodyRot(yaw);
+            DungeonMob.mark(mob, new DungeonMob.Mark(key(c.plan()), spec.id(), id));
+            UUID uuid = mob.getUUID();
+            run.alive.add(uuid);
+            run.summoned.add(uuid);
+            run.home.put(uuid, spot);
+            run.lastSeen.put(uuid, spot);
+            if (!level.addFreshEntity(mob)) {
+                run.forget(uuid);
+                continue;
+            }
+            run.spawned++;
+            target(c, spec, mob);
+            EncounterEffects.summoned(level, mob);
+            any = true;
+        }
+        return any;
+    }
+
+    /** Summons last as long as one who can call them: with no summoner of the run left, they fade into mist. */
+    private static boolean fadeSummons(ServerLevel level, EncounterRun run) {
+        if (run.summoned.isEmpty()) {
+            return false;
+        }
+        for (UUID uuid : run.alive) {
+            if (!run.summoned.contains(uuid) && !run.dormant.contains(uuid)) {
+                return false;
+            }
+        }
+        for (UUID uuid : List.copyOf(run.summoned)) {
+            if (level.getEntity(uuid) instanceof Mob mob) {
+                EncounterEffects.faded(level, mob);
+                mob.discard();
+            }
+            run.forget(uuid);
+        }
+        return true;
     }
 
     private static void callBack(ServerLevel level, EncounterRun run, Mob mob) {
@@ -613,7 +688,8 @@ public final class EncounterSystem implements DungeonSystem {
     @Nullable
     private static LivingEntity boss(ServerLevel level, EncounterRun run) {
         for (UUID uuid : run.alive) {
-            if (!run.dormant.contains(uuid) && level.getEntity(uuid) instanceof LivingEntity living && living.isAlive()) {
+            if (!run.dormant.contains(uuid) && !run.summoned.contains(uuid)
+                    && level.getEntity(uuid) instanceof LivingEntity living && living.isAlive()) {
                 return living;
             }
         }

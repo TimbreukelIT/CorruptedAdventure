@@ -16,17 +16,18 @@ import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.dungeon.encounter.EncounterScaling;
 import nl.timtoys.corruptedadventure.dungeon.encounter.Roster;
 import nl.timtoys.corruptedadventure.entity.dungeon.DungeonGoals;
+import nl.timtoys.corruptedadventure.entity.dungeon.KeepInSightGoal;
 import nl.timtoys.corruptedadventure.entity.dungeon.Mistborn;
 import nl.timtoys.corruptedadventure.entity.dungeon.PlaceholderBodies;
-import nl.timtoys.corruptedadventure.entity.dungeon.TelegraphedMeleeGoal;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * The First Lanternbearer ({@code "veil_lanternbearer"}), the miniboss of the chapter hall, placeholder: a tall wither
- * skeleton with a soul lantern (D7 §6 a), mistborn (in the mist only his lantern shows), with a boss bar. His one
- * mechanic is the flash ({@link LanternFlashGoal}); besides it he strikes like the brothers, heavier and slower
- * (provisional). One of him, more health per extra player. Whether he comes back after a reset is the spec's
- * {@code once} (D7 §6: once per world).
+ * skeleton with a soul lantern (D7 §6 a), mistborn (in the mist only his lantern shows), with a boss bar. He does not
+ * strike: his attack is the flash ({@link LanternFlashGoal}), and under its blindness he calls in veiled brothers
+ * ({@link #summons()}, decided 2026-12-10); he walks until he sees his target within {@code keepRange}. One of him,
+ * more health per extra player. Whether he comes back after a reset is the spec's {@code once} (D7 §6: once per
+ * world); his brothers fade when he falls.
  */
 public final class LanternBearerRoster implements Roster {
     public static final String ID = "veil_lanternbearer";
@@ -59,7 +60,13 @@ public final class LanternBearerRoster implements Roster {
     public void attach(Mob mob) {
         DungeonGoals.reset(mob);
         mob.goalSelector.addGoal(DungeonGoals.SPECIAL_PRIORITY, new LanternFlashGoal(mob));
-        mob.goalSelector.addGoal(DungeonGoals.ATTACK_PRIORITY, new TelegraphedMeleeGoal(mob, LanternBearerRoster::blow));
+        mob.goalSelector.addGoal(DungeonGoals.ATTACK_PRIORITY,
+                new KeepInSightGoal(mob, () -> ServerConfig.DUNGEON_ENCOUNTERS.bearerKeepRange.get()));
+    }
+
+    @Override
+    public String summons() {
+        return VeilBrotherRoster.ID;
     }
 
     @Override
@@ -70,11 +77,5 @@ public final class LanternBearerRoster implements Roster {
     @Override
     public BossEvent.BossBarColor bossColor() {
         return BossEvent.BossBarColor.WHITE;
-    }
-
-    public static TelegraphedMeleeGoal.Numbers blow() {
-        DungeonEncounterConfig config = ServerConfig.DUNGEON_ENCOUNTERS;
-        return new TelegraphedMeleeGoal.Numbers(config.bearerDamage.get(), config.bearerReach.get(),
-                config.bearerWindupTicks.get(), config.bearerRecoverTicks.get(), config.bearerCooldownTicks.get(), 1.0);
     }
 }

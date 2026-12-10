@@ -42,4 +42,13 @@ public interface Roster {
     default boolean dormant() {
         return false;
     }
+
+    /**
+     * The roster this one's mobs call in ({@link nl.timtoys.corruptedadventure.entity.dungeon.DungeonMob#requestSummons}),
+     * or null. Summons belong to the run (caps, reset, sweep) but not to a wave, and fade when no summoner is left.
+     */
+    @Nullable
+    default String summons() {
+        return null;
+    }
 }

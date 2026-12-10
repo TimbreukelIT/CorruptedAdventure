@@ -345,13 +345,65 @@ public final class DungeonEncounterGameTests {
                     EncounterSystem copy = new EncounterSystem();
                     copy.load(saved);
                     helper.assertValueEqual(copy.state("chapter"), 2, "state saved");
-                    helper.assertValueEqual(copy.spawned("chapter"), 1, "count saved");
+                    // His brothers count too, if a flash came before the blow (the player here is safe, not unseen).
+                    helper.assertValueEqual(copy.spawned("chapter"), rig.system().spawned("chapter"), "count saved");
                     rig.done(player);
                 })
                 .thenSucceed();
     }
 
     // ------------------------------------------------------------------------------------------------ reload, statue
+
+    @GameTest(template = "gametest/empty", batch = BATCH, timeoutTicks = 800)
+    public static void theFlashCallsInBrothersWhoGoWithAResetAndFadeWhenHeFalls(GameTestHelper helper) {
+        EncounterSpec spec = spec("chapter", List.of(new BlockPos(0, 0, -4)), LanternBearerRoster.ID, 1,
+                "miniboss.lanternbearer.dead", true);
+        Rig rig = Rig.create(helper, "summon", 180, List.of(spec));
+        // Safe: the brothers' blows do not matter here; the flash still blinds.
+        ServerPlayer player = rig.player(0, 4, true);
+        List<Mob> called = new ArrayList<>();
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(player.hasEffect(MobEffects.BLINDNESS), "the flash"))
+                .thenWaitUntil(() -> helper.assertValueEqual(rig.system().mobs("chapter").size(), 3, "two brothers called in"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rig.system().spawned("chapter"), 3, "they count for the run's cap");
+                    for (Mob mob : rig.living("chapter")) {
+                        if (mob instanceof Zombie) {
+                            helper.assertValueEqual(DungeonMob.mark(mob).roster(), VeilBrotherRoster.ID, "a brother");
+                            called.add(mob);
+                        }
+                    }
+                    helper.assertValueEqual(called.size(), 2, "two zombies");
+                    helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "the bar is still his");
+                    // A reset takes them with him (he has not fallen yet, so he comes again).
+                    player.removeEffect(MobEffects.BLINDNESS);
+                    rig.outside(player);
+                    rig.dungeon().resetSection("hall");
+                    helper.assertTrue(called.stream().allMatch(Entity::isRemoved), "the brothers go with the reset");
+                    helper.assertTrue(rig.system().mobs("chapter").isEmpty(), "nothing counted");
+                    called.clear();
+                    rig.inside(player, 0, 4);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(player.hasEffect(MobEffects.BLINDNESS), "he flashes again"))
+                .thenWaitUntil(() -> helper.assertValueEqual(rig.system().mobs("chapter").size(), 3, "and calls them again"))
+                .thenExecute(() -> {
+                    for (Mob mob : rig.living("chapter")) {
+                        if (mob instanceof Zombie) {
+                            called.add(mob);
+                        } else {
+                            mob.kill();
+                        }
+                    }
+                })
+                .thenWaitUntil(() -> helper.assertValueEqual(rig.system().state("chapter"), 2, "he fell: cleared"))
+                .thenExecute(() -> {
+                    helper.assertTrue(called.stream().allMatch(Entity::isRemoved), "his brothers faded with him");
+                    helper.assertTrue(rig.dungeon().isPermanent("miniboss.lanternbearer.dead"), "his flag, for good");
+                    player.removeEffect(MobEffects.BLINDNESS);
+                    rig.done(player);
+                })
+                .thenSucceed();
+    }
 
     @GameTest(template = "gametest/empty", batch = BATCH, timeoutTicks = 400)
     public static void aReloadedBrotherGetsItsGoalsBackAndStaysItsEncounters(GameTestHelper helper) {

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.DungeonEncounterConfig;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
+import nl.timtoys.corruptedadventure.entity.dungeon.DungeonMob;
 
 import java.util.EnumSet;
 
@@ -21,7 +22,9 @@ import java.util.EnumSet;
  * The Lanternbearer's flash: he stops and raises his lantern ({@code flashWindupTicks}: soul light gathers at it, a tone
  * that rises in steps, arms up), then it flashes: blindness ({@code flashBlindTicks}) for every player within
  * {@code flashRange} who has the lantern in sight; behind a pillar the light does not reach you (the six pillars of the
- * chapter hall are the cover). Then he stands still for {@code flashRecoverTicks}. The cooldown counts from the raise.
+ * chapter hall are the cover). When it blinded someone he asks his encounter for {@code summonCount} brothers
+ * ({@link DungeonMob#requestSummons}). Then he stands still for {@code flashRecoverTicks}. The cooldown counts from the
+ * raise.
  * Once raised, the flash always comes and nothing cuts it short.
  */
 public final class LanternFlashGoal extends Goal {
@@ -132,11 +135,18 @@ public final class LanternFlashGoal extends Goal {
     private void flash(ServerLevel level) {
         Vec3 at = lantern(1.0);
         double range = config().flashRange.get();
+        int blinded = 0;
         for (ServerPlayer player : level.players()) {
             if (player.isAlive() && !player.isSpectator() && !player.isCreative()
                     && player.distanceToSqr(mob) <= range * range && mob.hasLineOfSight(player)) {
                 player.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, config().flashBlindTicks.get()), mob);
+                blinded++;
             }
+        }
+        // Under cover of the blindness he calls in brothers (his encounter decides how many fit); who hid behind a
+        // pillar saw nothing, and nothing comes.
+        if (blinded > 0) {
+            DungeonMob.requestSummons(mob, config().summonCount.get());
         }
         level.sendParticles(ParticleTypes.FLASH, at.x, at.y, at.z, 1, 0.0, 0.0, 0.0, 0.0);
         level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 30, 0.6, 0.6, 0.6, 0.15);

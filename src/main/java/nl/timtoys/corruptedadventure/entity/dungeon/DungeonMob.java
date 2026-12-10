@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 public final class DungeonMob {
     public static final String TAG = "corruptedadventure.dungeon_mob";
     private static final String DATA = "corruptedadventure:dungeon_mob";
+    private static final String SUMMONS = "summons";
 
     private DungeonMob() {
     }
@@ -39,6 +40,29 @@ public final class DungeonMob {
         for (EquipmentSlot slot : EquipmentSlot.values()) {
             mob.setDropChance(slot, 0.0F);
         }
+    }
+
+    /**
+     * A dungeon mob asks its encounter for {@code count} more of its roster's summons (the encounter decides how many
+     * fit the caps, and where). Asked again before the encounter saw it: the larger count stands.
+     */
+    public static void requestSummons(Mob mob, int count) {
+        if (!is(mob) || count <= 0) {
+            return;
+        }
+        CompoundTag data = mob.getPersistentData().getCompound(DATA);
+        data.putInt(SUMMONS, Math.max(count, data.getInt(SUMMONS)));
+        mob.getPersistentData().put(DATA, data);
+    }
+
+    /** The summons a mob asked for since the last call, or 0; the request is gone after. */
+    public static int takeSummons(Mob mob) {
+        CompoundTag data = mob.getPersistentData().getCompound(DATA);
+        int count = data.getInt(SUMMONS);
+        if (count > 0) {
+            data.remove(SUMMONS);
+        }
+        return count;
     }
 
     @Nullable

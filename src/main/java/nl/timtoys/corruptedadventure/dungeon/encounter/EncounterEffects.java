@@ -78,6 +78,21 @@ final class EncounterEffects {
         level.sendParticles(ParticleTypes.CLOUD, to.x, to.y + 1.0, to.z, 10, 0.3, 0.6, 0.3, 0.02);
     }
 
+    /** Called in under the flash: mist and soul fire rise where it stands. */
+    static void summoned(ServerLevel level, Mob mob) {
+        level.sendParticles(ParticleTypes.CLOUD, mob.getX(), mob.getY(0.4), mob.getZ(), 14, mob.getBbWidth() * 0.5,
+                mob.getBbHeight() * 0.4, mob.getBbWidth() * 0.5, 0.02);
+        level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, mob.getX(), mob.getY(0.8), mob.getZ(), 6, 0.2, 0.3, 0.2, 0.02);
+        sound(level, mob.position(), SoundEvents.SOUL_ESCAPE.value(), 1.0F, 0.6F);
+    }
+
+    /** Its summoner is gone: it falls apart into mist. */
+    static void faded(ServerLevel level, Mob mob) {
+        level.sendParticles(ParticleTypes.CLOUD, mob.getX(), mob.getY(0.5), mob.getZ(), 18, mob.getBbWidth() * 0.5,
+                mob.getBbHeight() * 0.45, mob.getBbWidth() * 0.5, 0.03);
+        sound(level, mob.position(), SoundEvents.PHANTOM_FLAP, 0.8F, 0.6F);
+    }
+
     /** The last one fell. */
     static void cleared(ServerLevel level, Vec3 at) {
         sound(level, at, SoundEvents.TRIAL_SPAWNER_CLOSE_SHUTTER, 1.0F, 0.7F);
