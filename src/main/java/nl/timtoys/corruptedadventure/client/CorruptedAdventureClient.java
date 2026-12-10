@@ -10,6 +10,7 @@ import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.client.effect.DazzleOverlay;
 import nl.timtoys.corruptedadventure.client.ambient.SingingSandAmbience;
 import nl.timtoys.corruptedadventure.client.block.SignMaterials;
+import nl.timtoys.corruptedadventure.client.dungeon.ClientDungeons;
 import nl.timtoys.corruptedadventure.client.entity.EffectArrowRenderer;
 import nl.timtoys.corruptedadventure.client.entity.hollow.RiftOmenFlicker;
 import nl.timtoys.corruptedadventure.client.entity.hollow.TheHollowRenderer;
@@ -155,6 +156,8 @@ public final class CorruptedAdventureClient {
         Ring5ClientAtmosphere.register(NeoForge.EVENT_BUS);
         // The Lost Keeper's mist (phase 4): registered after the ring fogs, so at the same priority it runs after them.
         KeeperMistFog.register(NeoForge.EVENT_BUS);
+        // dungeons (D6): the fog, ambience and mist of the seal dungeons' regions the server sends.
+        ClientDungeons.register(NeoForge.EVENT_BUS);
     }
 
     private static void onRegisterParticleProviders(RegisterParticleProvidersEvent event) {
