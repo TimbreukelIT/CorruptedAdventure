@@ -1,5 +1,6 @@
 package nl.timtoys.corruptedadventure.entity.warden.unbound;
 
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -12,249 +13,292 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.config.UnboundWardenConfig;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenAttackSpec;
 import nl.timtoys.corruptedadventure.temple.unbound.ChainedPitLayout;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Unbound Warden's attacks, one at a time (server). Each starts with its animation, a sound and particles that show
- * where it will strike, and only then does harm: the sword arc, the thrown chain, the mantle's wave of poison mist, the
- * thrown plate (phase 2) and the slam from the pit (phase 3).
+ * What the Unbound Warden's attacks do, tick by tick, each announced before it lands: the sword's arc glows where it
+ * will pass, a line of light runs from his hand to where the chain will fly, mist gathers round him before the wave,
+ * his hand glints before the plate leaves it, and the slam's mark follows its prey until it turns white. The attack
+ * runner calls in here through {@link UnboundAttack}; the sweep hits only where the sword passes in that tick
+ * ({@link SwordArc}), the chain only as far as it has run out. Server only.
  */
 final class UnboundAttacks {
-    enum Attack {
-        SWEEP, CHAIN, MANTLE, PLATE, SLAM
-    }
-
-    private static final double SWEEP_HALF_ARC = Math.toRadians(100.0);
-    private static final int SWEEP_TOTAL = 48;
-    private static final int CHAIN_LOCK_BEFORE = 6;
     private static final double CHAIN_WIDTH = 1.4;
-    private static final int PLATE_TOTAL = 40;
-    private static final int SLAM_LOCK_BEFORE = 10;
-    private static final int SLAM_TOTAL = 56;
+    /** The chain runs out over this many ticks (the window's first ticks); the last one pulls. */
+    private static final int CHAIN_RUN = 3;
+    private static final int CHAIN_RETRACT = 8;
+    /** The slam's mark grows over its window: its share of the radius per damage tick. */
+    private static final double[] SLAM_GROWTH = {0.6, 0.85, 1.0};
 
     private final UnboundWarden warden;
     @Nullable
-    private Attack current;
-    @Nullable
-    private Attack previous;
-    private int ticks;
-    private int cooldown;
-    @Nullable
-    private LivingEntity target;
+    private LivingEntity prey;
+    /** Where the chain or plate flies (a chest), or the slam's mark; frozen at the lock. */
     private Vec3 aim = Vec3.ZERO;
     private final Set<UUID> struck = new HashSet<>();
+    private final List<ServerPlayer> caught = new ArrayList<>();
+    private Vec3 chainFrom = Vec3.ZERO;
+    private Vec3 chainTo = Vec3.ZERO;
+    private final List<Wave> waves = new ArrayList<>();
+    private final List<Trail> trails = new ArrayList<>();
+
+    /** A ring of poison mist running out over the floor from where he flung his mantle. */
+    private static final class Wave {
+        private final Vec3 centre;
+        private final Set<UUID> struck = new HashSet<>();
+        private int age;
+
+        private Wave(Vec3 centre) {
+            this.centre = centre;
+        }
+    }
+
+    /** The chain drawn back to his hand. */
+    private record Trail(Vec3 from, Vec3 to, int[] age) {
+    }
 
     UnboundAttacks(UnboundWarden warden) {
         this.warden = warden;
     }
 
-    /** Whether he is busy: he does not turn or walk then. */
-    boolean busy() {
-        return current != null;
+    void reset() {
+        prey = null;
+        struck.clear();
+        caught.clear();
+        waves.clear();
+        trails.clear();
+    }
+
+    /** Before an attack starts: whom it is meant for. */
+    void prepare(LivingEntity target) {
+        prey = target;
     }
 
     @Nullable
-    Attack current() {
-        return current;
+    LivingEntity prey() {
+        return prey;
     }
 
-    void cancel() {
-        if (current != null) {
-            warden.stopTriggeredAnim(UnboundAnimations.ACTION, null);
-        }
-        current = null;
-        target = null;
+    void begin(ServerLevel level, UnboundAttack attack, WardenAttackSpec spec) {
         struck.clear();
-        cooldown = ServerConfig.UNBOUND_WARDEN.attackGapTicks.get();
+        caught.clear();
+        if (prey != null) {
+            aim = aimAt(attack, prey);
+        }
+        switch (attack) {
+            case SWEEP -> sound(level, SoundEvents.CHAIN_HIT, 2.0F, 0.5F);
+            case CHAIN -> sound(level, SoundEvents.CHAIN_PLACE, 2.0F, 0.5F);
+            case MANTLE -> sound(level, SoundEvents.ELDER_GUARDIAN_CURSE, 1.2F, 0.5F);
+            case PLATE -> sound(level, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 2.5F, 0.5F);
+            case SLAM -> sound(level, SoundEvents.WARDEN_SONIC_CHARGE, 2.0F, 0.7F);
+        }
     }
 
-    void tick(ServerLevel level) {
-        if (!warden.mayAttack()) {
-            if (current != null) {
-                cancel();
-            }
+    /** Every tick of the tell, from tick 0: the aim follows its prey until the lock, and the telegraph shows. */
+    void tell(ServerLevel level, UnboundAttack attack, int t) {
+        WardenAttackSpec spec = warden.attackRunner().current();
+        if (spec == null) {
             return;
         }
-        if (current == null) {
-            if (cooldown > 0) {
-                cooldown--;
-                return;
-            }
-            LivingEntity prey = warden.getTarget();
-            if (prey != null && warden.isPrey(prey)) {
-                start(level, choose(prey), prey);
-            }
-            return;
-        }
-        ticks++;
-        boolean done = switch (current) {
-            case SWEEP -> sweep(level);
-            case CHAIN -> chain(level);
-            case MANTLE -> mantle(level);
-            case PLATE -> plate(level);
-            case SLAM -> slam(level);
-        };
-        if (done) {
-            previous = current;
-            current = null;
-            target = null;
-            struck.clear();
-            cooldown = ServerConfig.UNBOUND_WARDEN.attackGapTicks.get();
-        }
-    }
-
-    /** What fits the phase and how far the target is, never the same twice in a row. */
-    private Attack choose(LivingEntity prey) {
-        int phase = warden.phase();
-        boolean near = warden.horizontalDistance(prey.position()) <= ServerConfig.UNBOUND_WARDEN.sweepRange.get() - 1.0;
-        List<Attack> options = new ArrayList<>();
-        if (phase >= 3) {
-            options.add(Attack.SLAM);
-            options.add(Attack.SLAM);
-            options.add(Attack.CHAIN);
-            options.add(Attack.PLATE);
-            options.add(Attack.MANTLE);
-        } else {
-            if (near) {
-                options.add(Attack.SWEEP);
-                options.add(Attack.SWEEP);
-            } else {
-                options.add(Attack.CHAIN);
-                options.add(Attack.CHAIN);
-            }
-            options.add(Attack.MANTLE);
-            if (phase == 2) {
-                options.add(Attack.PLATE);
-                options.add(Attack.PLATE);
+        boolean locked = warden.attackRunner().isLocked();
+        if (!locked && prey != null && prey.isAlive()) {
+            aim = aimAt(attack, prey);
+            if (warden.phase() >= 3) {
+                // Hanging in the pit he turns inside his cone only; the runner has no prey to follow there.
+                warden.turnToward(aim.x, aim.z, spec.trackDegPerTick());
             }
         }
-        options.removeIf(attack -> attack == previous && options.stream().anyMatch(other -> other != previous));
-        return options.get(warden.getRandom().nextInt(options.size()));
-    }
-
-    void start(ServerLevel level, Attack attack, LivingEntity prey) {
-        current = attack;
-        target = prey;
-        ticks = 0;
-        struck.clear();
-        aim = prey.position();
-        warden.faceNow(prey.position());
+        int blow = spec.activeStart();
         switch (attack) {
             case SWEEP -> {
-                warden.triggerAnim(UnboundAnimations.ACTION, UnboundAnimations.SWEEP);
-                sound(level, SoundEvents.CHAIN_HIT, 3.0F, 0.5F);
+                if (t == blow - 3) {
+                    sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.4F);
+                }
+                if (t >= 6 && t % 4 == 0) {
+                    showSweep(level, UnboundEffects.CRACK);
+                }
             }
             case CHAIN -> {
-                warden.triggerAnim(UnboundAnimations.ACTION, UnboundAnimations.CHAIN_THROW);
-                sound(level, SoundEvents.CHAIN_PLACE, 3.0F, 0.5F);
+                if (t >= 6 && t % 3 == 0) {
+                    Vec3 hand = hand(attack);
+                    UnboundEffects.line(level, locked ? UnboundEffects.LIGHT : UnboundEffects.MIST, hand, chainEnd(hand), 1.6);
+                }
             }
             case MANTLE -> {
-                warden.triggerAnim(UnboundAnimations.ACTION, UnboundAnimations.MANTLE_SWEEP);
-                sound(level, SoundEvents.ELDER_GUARDIAN_CURSE, 1.2F, 0.5F);
+                if (t % 2 == 0) {
+                    double gather = ChainedPitLayout.CENTRE_RADIUS * 1.2 * (1.0 - (double) t / blow) + 3.0;
+                    UnboundEffects.arc(level, UnboundEffects.MIST, warden.waveCentre().add(0.0, 0.6, 0.0), gather, 0.0,
+                            Math.PI * 2.0);
+                }
             }
             case PLATE -> {
-                warden.triggerAnim(UnboundAnimations.ACTION, UnboundAnimations.PLATE_THROW);
-                sound(level, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 3.0F, 0.5F);
+                if (t >= 10 && t % 2 == 0) {
+                    UnboundEffects.burst(level, UnboundEffects.CRACK, hand(attack), 4, 0.5, 0.5, 0.5);
+                }
             }
             case SLAM -> {
-                warden.triggerAnim(UnboundAnimations.ACTION, UnboundAnimations.SLAM);
-                sound(level, SoundEvents.WARDEN_SONIC_CHARGE, 2.0F, 0.7F);
-            }
-        }
-    }
-
-    private boolean sweep(ServerLevel level) {
-        UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
-        int hit = config.sweepHitTicks.get();
-        double range = config.sweepRange.get();
-        double facing = warden.facingAngle();
-        Vec3 centre = warden.position().add(0.0, 1.2, 0.0);
-        if (ticks < hit && ticks % 4 == 0) {
-            UnboundEffects.arc(level, UnboundEffects.CRACK, centre, range, facing - SWEEP_HALF_ARC, facing + SWEEP_HALF_ARC);
-        }
-        if (ticks == hit) {
-            sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.4F);
-            for (double radius = 4.0; radius <= range; radius += 2.5) {
-                UnboundEffects.arc(level, UnboundEffects.LIGHT, centre, radius, facing - SWEEP_HALF_ARC, facing + SWEEP_HALF_ARC);
-            }
-            for (ServerPlayer player : warden.fighters()) {
-                double height = player.getY() - warden.getY();
-                if (warden.isPrey(player) && warden.horizontalDistance(player.position()) <= range && height > -3.0 && height < 6.0
-                        && Math.abs(angleFrom(facing, player.position())) <= SWEEP_HALF_ARC) {
-                    strike(player, config.sweepDamageFactor.get(), outward(player.position()).scale(0.9).add(0.0, 0.35, 0.0));
+                if (t == blow - 3) {
+                    sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 2.0F, 0.3F);
+                }
+                if (t % 3 == 0) {
+                    double radius = ServerConfig.UNBOUND_WARDEN.slamRadius.get();
+                    ParticleOptions mark = locked ? UnboundEffects.CRACK : UnboundEffects.IRON;
+                    UnboundEffects.arc(level, mark, aim, radius, 0.0, Math.PI * 2.0);
+                    UnboundEffects.arc(level, mark, aim, radius * Math.min(1.0, (double) t / blow), 0.0, Math.PI * 2.0);
                 }
             }
         }
-        return ticks >= Math.max(SWEEP_TOTAL, hit + 20);
     }
 
-    /** The chain follows its target, holds still a moment before it flies, and drags in whoever is in its path. */
-    private boolean chain(ServerLevel level) {
-        UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
-        int release = config.chainThrowTicks.get();
-        Vec3 hand = warden.handPosition();
-        if (ticks < release - CHAIN_LOCK_BEFORE && target != null && target.isAlive()) {
-            aim = target.position();
-            warden.faceNow(aim);
+    /** The aim is final: the chains rattle, the slam's mark turns white. */
+    void lock(ServerLevel level, UnboundAttack attack) {
+        switch (attack) {
+            case SWEEP, CHAIN -> sound(level, SoundEvents.CHAIN_STEP, 2.0F, 0.6F);
+            case SLAM -> level.playSound(null, aim.x, aim.y, aim.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE,
+                    2.0F, 0.5F);
+            default -> {
+            }
         }
-        Vec3 mid = aim.add(0.0, 1.0, 0.0);
-        Vec3 along = mid.subtract(hand);
-        double range = config.chainRange.get();
-        Vec3 end = along.length() > range ? hand.add(along.normalize().scale(range)) : mid.add(along.normalize().scale(2.0));
-        if (ticks < release && ticks % 3 == 0) {
-            UnboundEffects.line(level, UnboundEffects.LIGHT, hand, end, 1.6);
+    }
+
+    /** Damage tick {@code index} of the window (0 on the first). */
+    void land(ServerLevel level, UnboundAttack attack, int index) {
+        switch (attack) {
+            case SWEEP -> sweep(level, index);
+            case CHAIN -> chain(level, index);
+            case MANTLE -> {
+                sound(level, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3.0F, 0.5F);
+                waves.add(new Wave(warden.waveCentre()));
+            }
+            case PLATE -> {
+                UnboundPlate.throwFrom(level, warden, hand(attack), aim);
+                sound(level, SoundEvents.TRIDENT_THROW.value(), 3.0F, 0.5F);
+            }
+            case SLAM -> slam(level, index);
         }
-        if (ticks == release) {
+    }
+
+    /** The mantle's waves and the chain drawn back, after their attack (they outlive its clip). */
+    void tickWorld(ServerLevel level) {
+        for (Iterator<Wave> it = waves.iterator(); it.hasNext(); ) {
+            if (wave(level, it.next())) {
+                it.remove();
+            }
+        }
+        for (Iterator<Trail> it = trails.iterator(); it.hasNext(); ) {
+            Trail trail = it.next();
+            int age = ++trail.age()[0];
+            if (age % 2 == 0) {
+                double left = 1.0 - (double) age / CHAIN_RETRACT;
+                UnboundEffects.line(level, UnboundEffects.IRON, trail.from(),
+                        trail.from().add(trail.to().subtract(trail.from()).scale(left)), 0.8);
+            }
+            if (age >= CHAIN_RETRACT) {
+                it.remove();
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ the attacks
+
+    /** The sector the sword passes in this tick hits whoever the blade crosses. */
+    private void sweep(ServerLevel level, int index) {
+        SwordArc arc = arc(index);
+        if (index == 0) {
+            sound(level, SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.5F);
+        }
+        showArc(level, arc, UnboundEffects.LIGHT);
+        float yaw = warden.attackRunner().aimYaw() * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(yaw);
+        double cos = Mth.cos(yaw);
+        double damage = ServerConfig.UNBOUND_WARDEN.sweepDamageFactor.get();
+        for (ServerPlayer player : warden.fighters()) {
+            double dx = player.getX() - warden.getX();
+            double dz = player.getZ() - warden.getZ();
+            double forward = -dx * sin + dz * cos;
+            double left = dx * cos + dz * sin;
+            if (warden.isPrey(player) && !struck.contains(player.getUUID())
+                    && arc.hits(left, forward, player.getY() - warden.getY(), player.getBbHeight())) {
+                struck.add(player.getUUID());
+                strike(player, damage, outward(player.position()).scale(0.9).add(0.0, 0.35, 0.0));
+            }
+        }
+    }
+
+    private List<SwordArc> arcs() {
+        return warden.phase() == 2 ? UnboundWardenMotion.SWEEP_DRIFT_ARCS : UnboundWardenMotion.SWEEP_ARCS;
+    }
+
+    private SwordArc arc(int index) {
+        return arcs().get(index);
+    }
+
+    /** The chain runs out from his hand over three ticks, catching whoever its length crosses; then it pulls. */
+    private void chain(ServerLevel level, int index) {
+        if (index == 0) {
+            chainFrom = hand(UnboundAttack.CHAIN);
+            chainTo = chainEnd(chainFrom);
             sound(level, SoundEvents.CHAIN_BREAK, 3.0F, 0.7F);
-            UnboundEffects.line(level, UnboundEffects.IRON, hand, end, 0.4);
+        }
+        if (index < CHAIN_RUN) {
+            Vec3 reach = chainFrom.add(chainTo.subtract(chainFrom).scale((index + 1.0) / CHAIN_RUN));
+            UnboundEffects.line(level, UnboundEffects.IRON, chainFrom, reach, 0.5);
+            double damage = ServerConfig.UNBOUND_WARDEN.chainDamageFactor.get();
             for (ServerPlayer player : warden.fighters()) {
                 Vec3 chest = player.position().add(0.0, 1.0, 0.0);
-                if (warden.isPrey(player) && distanceToSegment(chest, hand, end) <= CHAIN_WIDTH) {
-                    Vec3 to = warden.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
-                    double pull = config.chainPull.get() * Mth.clamp(to.length() / 20.0, 0.35, 1.0);
-                    strike(player, config.chainDamageFactor.get(), to.normalize().scale(pull).add(0.0, 0.45, 0.0));
+                if (warden.isPrey(player) && !struck.contains(player.getUUID())
+                        && distanceToSegment(chest, chainFrom, reach) <= CHAIN_WIDTH) {
+                    struck.add(player.getUUID());
+                    caught.add(player);
+                    strike(player, damage, Vec3.ZERO);
                 }
             }
+            return;
         }
-        if (ticks > release && ticks < release + 8) {
-            UnboundEffects.line(level, UnboundEffects.IRON, hand, end, 0.8);
+        UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
+        for (ServerPlayer player : caught) {
+            if (player.isAlive()) {
+                Vec3 to = warden.position().subtract(player.position()).multiply(1.0, 0.0, 1.0);
+                double pull = config.chainPull.get() * Mth.clamp(to.length() / 20.0, 0.35, 1.0);
+                player.setDeltaMovement(to.normalize().scale(pull).add(0.0, 0.45, 0.0));
+                player.hurtMarked = true;
+            }
         }
-        return ticks >= release + 28;
+        caught.clear();
+        trails.add(new Trail(chainFrom, chainTo, new int[1]));
     }
 
-    /** Mist gathers round him, then a ring of poison runs outward and shoves whoever it reaches towards the edge. */
-    private boolean mantle(ServerLevel level) {
+    /** Where the chain ends: two blocks past its aim, or at its full length. */
+    private Vec3 chainEnd(Vec3 hand) {
+        Vec3 along = aim.subtract(hand);
+        double range = ServerConfig.UNBOUND_WARDEN.chainRange.get();
+        double length = Math.min(range, along.length() + 2.0);
+        return along.lengthSqr() < 1.0E-6 ? hand : hand.add(along.normalize().scale(length));
+    }
+
+    /** One ring of the wave; true when it has run its course. */
+    private boolean wave(ServerLevel level, Wave wave) {
         UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
-        int warn = config.mantleWarnTicks.get();
-        Vec3 floor = warden.floorCentre();
-        if (ticks < warn) {
-            if (ticks % 2 == 0) {
-                double gather = ChainedPitLayout.CENTRE_RADIUS * 1.2 * (1.0 - (double) ticks / warn) + 3.0;
-                UnboundEffects.arc(level, UnboundEffects.MIST, floor.add(0.0, 0.6, 0.0), gather, 0.0, Math.PI * 2.0);
-            }
-            return false;
-        }
-        if (ticks == warn) {
-            sound(level, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3.0F, 0.5F);
-        }
         double speed = config.mantleSpeed.get();
-        double radius = (ticks - warn) * speed + 2.0;
-        UnboundEffects.arc(level, UnboundEffects.MIST, floor.add(0.0, 0.5, 0.0), radius, 0.0, Math.PI * 2.0);
+        double radius = wave.age++ * speed + 2.0;
+        UnboundEffects.arc(level, UnboundEffects.MIST, wave.centre.add(0.0, 0.5, 0.0), radius, 0.0, Math.PI * 2.0);
         for (ServerPlayer player : warden.fighters()) {
-            double distance = Math.hypot(player.getX() - floor.x, player.getZ() - floor.z);
-            double height = player.getY() - floor.y;
+            double distance = Math.hypot(player.getX() - wave.centre.x, player.getZ() - wave.centre.z);
+            double height = player.getY() - wave.centre.y;
             // A jump timed well clears the wave.
-            if (warden.isPrey(player) && !struck.contains(player.getUUID()) && distance <= radius && distance > radius - speed - 0.6
-                    && height > -2.0 && height < 1.0) {
-                struck.add(player.getUUID());
-                Vec3 push = new Vec3(player.getX() - floor.x, 0.0, player.getZ() - floor.z).normalize()
+            if (warden.isPrey(player) && !wave.struck.contains(player.getUUID()) && distance <= radius
+                    && distance > radius - speed - 0.6 && height > -2.0 && height < 1.0) {
+                wave.struck.add(player.getUUID());
+                Vec3 push = new Vec3(player.getX() - wave.centre.x, 0.0, player.getZ() - wave.centre.z).normalize()
                         .scale(config.mantlePush.get()).add(0.0, 0.4, 0.0);
                 strike(player, config.mantleDamageFactor.get(), push);
                 if (config.mantlePoisonTicks.get() > 0) {
@@ -262,70 +306,89 @@ final class UnboundAttacks {
                 }
             }
         }
-        return radius >= config.mantleReach.get() && ticks >= warn + 20;
+        return radius >= config.mantleReach.get();
     }
 
-    private boolean plate(ServerLevel level) {
+    /** The sword comes down on its mark, which grows over the window. */
+    private void slam(ServerLevel level, int index) {
         UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
-        int release = config.plateWindupTicks.get();
-        Vec3 from = warden.position().add(0.0, 9.0, 0.0).add(warden.forward().scale(2.5));
-        if (ticks < release) {
-            if (target != null && target.isAlive()) {
-                aim = target.position();
-                warden.faceNow(aim);
-            }
-            if (ticks % 2 == 0) {
-                UnboundEffects.burst(level, UnboundEffects.CRACK, from, 6, 0.8, 0.8, 0.8);
-            }
-        } else if (ticks == release) {
-            UnboundPlate.throwFrom(level, warden, from, aim.add(0.0, 0.9, 0.0));
-            sound(level, SoundEvents.TRIDENT_THROW.value(), 3.0F, 0.5F);
+        double radius = config.slamRadius.get() * SLAM_GROWTH[Math.min(index, SLAM_GROWTH.length - 1)];
+        if (index == 0) {
+            level.playSound(null, aim.x, aim.y, aim.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.HOSTILE, 3.0F, 0.6F);
+            UnboundEffects.burst(level, UnboundEffects.LIGHT, aim, 40, radius * 0.5, 0.3, radius * 0.5);
         }
-        return ticks >= Math.max(PLATE_TOTAL, release + 10);
+        UnboundEffects.arc(level, UnboundEffects.CRACK, aim, radius, 0.0, Math.PI * 2.0);
+        for (ServerPlayer player : warden.fighters()) {
+            if (warden.isPrey(player) && !struck.contains(player.getUUID())
+                    && Math.hypot(player.getX() - aim.x, player.getZ() - aim.z) <= radius && Math.abs(player.getY() - aim.y) < 3.0) {
+                struck.add(player.getUUID());
+                Vec3 away = new Vec3(player.getX() - aim.x, 0.0, player.getZ() - aim.z).normalize();
+                strike(player, config.slamDamageFactor.get(), away.scale(0.8).add(0.0, 0.5, 0.0));
+            }
+        }
     }
 
-    /** The sword comes down on a marked circle on the platform; the mark stops moving before it falls. */
-    private boolean slam(ServerLevel level) {
-        UnboundWardenConfig config = ServerConfig.UNBOUND_WARDEN;
-        int hit = config.slamHitTicks.get();
-        double radius = config.slamRadius.get();
-        if (ticks < hit - SLAM_LOCK_BEFORE && target != null && target.isAlive()) {
-            aim = target.position();
-        }
-        Vec3 mark = new Vec3(aim.x, warden.floorCentre().y + 0.15, aim.z);
-        if (ticks < hit && ticks % 3 == 0) {
-            UnboundEffects.arc(level, UnboundEffects.CRACK, mark, radius, 0.0, Math.PI * 2.0);
-            UnboundEffects.arc(level, UnboundEffects.CRACK, mark, radius * (double) ticks / hit, 0.0, Math.PI * 2.0);
-        }
-        if (ticks == hit) {
-            sound(level, SoundEvents.MACE_SMASH_GROUND_HEAVY, 3.0F, 0.6F);
-            UnboundEffects.burst(level, UnboundEffects.LIGHT, mark, 40, radius * 0.5, 0.3, radius * 0.5);
-            for (ServerPlayer player : warden.fighters()) {
-                if (warden.isPrey(player) && Math.hypot(player.getX() - mark.x, player.getZ() - mark.z) <= radius
-                        && Math.abs(player.getY() - mark.y) < 3.0) {
-                    Vec3 away = new Vec3(player.getX() - mark.x, 0.0, player.getZ() - mark.z).normalize();
-                    strike(player, config.slamDamageFactor.get(), away.scale(0.8).add(0.0, 0.5, 0.0));
-                }
-            }
-        }
-        return ticks >= Math.max(SLAM_TOTAL, hit + 20);
+    // ------------------------------------------------------------------------------------------------ aiming
+
+    /** What {@code attack} aims at on {@code target}: a chest for the thrown ones, the mark for the slam. */
+    private Vec3 aimAt(UnboundAttack attack, LivingEntity target) {
+        return switch (attack) {
+            case SLAM -> warden.slamMark(target.position());
+            case CHAIN -> warden.intoCone(target.position().add(0.0, 1.0, 0.0));
+            case PLATE -> warden.intoCone(target.position().add(0.0, 0.9, 0.0));
+            default -> warden.intoCone(target.position());
+        };
     }
+
+    /** His left hand on the release frame of {@code attack} (chain or plate), from the clip, turned to his aim. */
+    private Vec3 hand(UnboundAttack attack) {
+        List<Vec3> hands = attack == UnboundAttack.PLATE ? UnboundWardenMotion.PLATE_HANDS : UnboundWardenMotion.CHAIN_HANDS;
+        Vec3 hand = hands.get(Mth.clamp(warden.phase(), 1, hands.size()) - 1);
+        return local(hand.x, hand.y, hand.z);
+    }
+
+    /** A point {@code left}/{@code up}/{@code forward} of his feet, turned to his aim. */
+    private Vec3 local(double left, double up, double forward) {
+        float yaw = warden.attackRunner().aimYaw() * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(yaw);
+        double cos = Mth.cos(yaw);
+        return warden.position().add(left * cos - forward * sin, up, left * sin + forward * cos);
+    }
+
+    // ------------------------------------------------------------------------------------------------ telegraphs
+
+    /** The whole sweep's path on the floor of his reach (the tell). */
+    private void showSweep(ServerLevel level, ParticleOptions particle) {
+        for (SwordArc arc : arcs()) {
+            showArc(level, arc, particle);
+        }
+    }
+
+    /** One sector of the sword's path, at the blade's height out at its point. */
+    private void showArc(ServerLevel level, SwordArc arc, ParticleOptions particle) {
+        Vec3 forward = warden.aimForward();
+        double facingAngle = Math.atan2(forward.z, forward.x);
+        // His left lies 90 degrees below his facing in these angles (0 = +x, turning toward +z).
+        double from = facingAngle - Math.toRadians(arc.toDeg());
+        double to = facingAngle - Math.toRadians(arc.fromDeg());
+        Vec3 centre = warden.position().add(0.0, arc.tipUp(), 0.0);
+        UnboundEffects.arc(level, particle, centre, arc.tipDist() - 0.5, from, to);
+    }
+
+    // ------------------------------------------------------------------------------------------------ helpers
 
     private void strike(ServerPlayer player, double factor, Vec3 velocity) {
         float damage = (float) (warden.attackDamage() * factor);
         if (damage > 0.0F && player.hurt(warden.damageSources().mobAttack(warden), damage) || factor <= 0.0) {
-            player.setDeltaMovement(velocity);
-            player.hurtMarked = true;
+            if (velocity.lengthSqr() > 0.0) {
+                player.setDeltaMovement(velocity);
+                player.hurtMarked = true;
+            }
         }
     }
 
     private Vec3 outward(Vec3 from) {
         return from.subtract(warden.position()).multiply(1.0, 0.0, 1.0).normalize();
-    }
-
-    private double angleFrom(double facing, Vec3 point) {
-        double angle = Math.atan2(point.z - warden.getZ(), point.x - warden.getX()) - facing;
-        return Math.atan2(Math.sin(angle), Math.cos(angle));
     }
 
     private static double distanceToSegment(Vec3 point, Vec3 from, Vec3 to) {

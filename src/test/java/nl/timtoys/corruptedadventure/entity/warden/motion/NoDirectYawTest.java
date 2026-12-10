@@ -27,8 +27,7 @@ class NoDirectYawTest {
     /** The turning API itself, and the arena, which places a statue (no turn). */
     private static final Set<String> ALLOWED = Set.of("SealWarden.java", "arena/WardenArena.java");
     /** M1–M4 remove their file here once their warden turns through the API. */
-    private static final Set<String> NOT_YET_MOVED = Set.of(
-            "unbound/UnboundWarden.java", "veil/VeilFight.java");
+    private static final Set<String> NOT_YET_MOVED = Set.of();
 
     @Test
     void noNewCodeSetsTheYawItself() throws IOException {

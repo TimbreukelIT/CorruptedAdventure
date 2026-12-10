@@ -682,7 +682,6 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
 
 ### dungeons (INT-E-review, 2026-12-10)
-- [infra] `DungeonSystem` heeft `save`/`load`, maar `DungeonContext` geen `markDirty()`: een systeem dat alleen eigen staat wijzigt (golfteller, "baas dood") wordt niet opgeslagen tot iets anders `setDirty` doet. Raakt de eerste systeem-met-staat (D5/D7); contractwijziging → eigenaar D1·0.
 - [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
 - [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
 - [infra] `ChunkIndex.LAST` (één index per soort) wordt door de dev-commando's (`map`, studio, `build here`) overschreven en nooit geleegd bij server-stop: alleen kosten (worldgen bouwt de index opnieuw) en het plan van een gesloten wereld blijft in het geheugen.
@@ -696,9 +695,20 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] De flinch van een wachter leunt weg van de dichtstbijzijnde speler: de client weet niet wie sloeg (`getHurtDir` is 0 voor mobs). Een echte richting vraagt een payload of een gesynct veld. (bron: MB-C)
 - [infra] `anim_lint.py`: controleer dat de locator van een particle-keyframe als bone in de geo bestaat (GeckoLib 4.9.3 bakt Blockbench-locators niet; een onbekende naam valt stil terug op het midden van het lijf), en weiger een NaN-radius in `shake`. (bron: review MB-C)
 
+## Uit fase 4 motion, de Sluierwachter (M1, 2026-12-09)
+- [textures] De mantelslippen van de Sluier (`ctrl_cloth`, MB-C) waaieren bij snelle diepe uitvallen (veeg, stoot) uit als spaken; demping of een hoekbegrenzing per keten. (bron: M1 beeldcheck)
+- [mobs] De GameTest `veil_warden` (drie fasen) laat zijn klooster boven het testgrid staan; ruim het op zoals de motion-tests (`Setup.done`), anders verliest een latere test op die plek zijn lucht. (bron: M1)
+- [mobs] Dichtbij onder het blad: de Zon (`GlaiveArc`, < ~8,5 gaat de glaive over je hoofd) en de Asgezworene (`SwordArc`) hebben dezelfde vraag als de Sluier (M1 Voorlopig 11: arm/gevest raakt onder het blad voor de helft). Het besluit bij de teststop voor alle drie tegelijk nemen. (bron: review M1)
+- [infra] De GameTest-verdiepingen van `VeilWardenGameTests` zijn op: verdieping 7 (y 301) is de hoogste waar het hof nog onder 320 past (de klokkentoren wordt afgekapt). Een volgende Sluier-test moet een verdieping delen of `STOREY` kleiner (het hof is 33 hoog). (bron: review M1)
+
 ## Uit fase 4 motion, De Asgezworene (M3, 2026-12-09)
 - [textures] Geen vonken of gloed van de zwaardpunt van de Asgezworene: de geo heeft geen `sword_tip`-bot (een particle-locator valt terug op het gevest). Een lege bot aan de punt toevoegen. (bron: M3)
-- [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3)
+- [mobs] `GlaiveArc` (Zon) en `SwordArc` (Asgezworene) zijn hetzelfde raakmodel (wig per schadetick + blad van hand naar punt); één gedeeld type in `entity/warden/motion/`. (bron: M3) `VeilBlade` (Sluier) hoort er ook bij, inclusief `hitsUnder`. (bron: review M1)
 - [mobs] De Asgezworene loopt even snel door lava als over basalt; een tragere pas (0,9×) in lava zou zijn gewicht laten voelen. (bron: M3)
 - [mobs] `SealWarden` slaat `transitionTicks` niet op: een wachter die midden in een fasewissel herladen wordt, vecht meteen door en zijn faseclip speelt niet. Opslaan, of de wissel na het laden bewust afbreken. (bron: review M3)
 - [textures] De wachter-geo's hebben geen enkelbot: zakt een wachter door de knieën, dan komen de hielen los of zakt de achterste voet licht weg (Asgezworene `slam`, `walk`). Een `foot_*`-bot per been lost dat op. (bron: M3)
+
+## Uit fase 4 motion, De Ontbonden Wachter (M4, 2026-12-09)
+- [textures] Bone `held_plate` in de hand van de Ontbonden (generator `unbound_warden_model.py` + herimport, MOTION-blockbench §5); daarna in `plate_throw` de plaat 10 → 1, 20 → 0 en de dichtstbijzijnde baanplaat laten krimpen en na 60 t teruggroeien (§5b; vraagt een gesynct "plaat weg"-moment voor de renderer). (bron: M4)
+- [mobs] `turn_l`/`turn_r` (voetverzet bij > 45° in fase 1) en een `roar`-clip bij de gevechtsstart van de Ontbonden. (bron: M4, MOTION §3 M4)
+- [mobs] Ontbonden: de platforms kantelen nog niet vóór ze vallen (BlockDisplay-kanteling, §5b "later"); nu brokkelt de rand 20 t eerder af. (bron: M4)
