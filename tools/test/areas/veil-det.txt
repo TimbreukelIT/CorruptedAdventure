@@ -1,6 +1,9 @@
 # Determinism round the Veil Cloister (seed 20260930, origin 1254 74 -804) and two controls without a temple.
 # name cx0 cz0 cx1 cz1 [dim]
 veil 72 -56 84 -45
+# After f4/veil-flip a fresh world puts the cloister at 316 93 -1445 (facing west); then use this line instead
+# (the line above becomes a third control without a temple):
+# veil 13 -97 25 -85
 # Same ring 1|2 boundary on the opposite side of the world (no temple).
 ctl12 -85 45 -73 56
 # Ring 1 only (r ~ 1000, no temple).
