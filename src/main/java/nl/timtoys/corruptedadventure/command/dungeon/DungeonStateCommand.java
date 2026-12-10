@@ -55,7 +55,7 @@ final class DungeonStateCommand {
                         .executes(context -> hearth(context, StringArgumentType.getString(context, "hearth"))))));
     }
 
-    private static RequiredArgumentBuilder<CommandSourceStack, String> dungeon() {
+    static RequiredArgumentBuilder<CommandSourceStack, String> dungeon() {
         return Commands.argument("dungeon", StringArgumentType.word()).suggests((context, builder) -> {
             Dungeons dungeons = Dungeons.of(context.getSource().getServer().overworld());
             return SharedSuggestionProvider.suggest(Stream.concat(dungeons.all().stream().map(DungeonInstance::id),
@@ -63,7 +63,7 @@ final class DungeonStateCommand {
         });
     }
 
-    private static DungeonInstance dungeon(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+    static DungeonInstance dungeon(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String id = StringArgumentType.getString(context, "dungeon");
         DungeonInstance dungeon = Dungeons.of(context.getSource().getServer().overworld()).find(id);
         if (dungeon == null) {

@@ -1,10 +1,11 @@
 package nl.timtoys.corruptedadventure.datagen.lang;
 
-/** The dungeon runtime (D4): the seal hearth, the catch, the teleport ban and {@code /ca dungeon state|flag|reset|hearth}. */
+/** The dungeon runtime (D4): the seal hearth, the catch, the teleport ban and {@code /ca dungeon state|flag|reset|hearth|anim}. */
 public final class DungeonRuntimeText {
     private static final String MESSAGE = "message.corruptedadventure.dungeon.";
     private static final String COMMAND = "commands.corruptedadventure.dungeon.";
     private static final String STATE = COMMAND + "state.";
+    private static final String ANIM = COMMAND + "anim.";
 
     private DungeonRuntimeText() {
     }
@@ -31,6 +32,11 @@ public final class DungeonRuntimeText {
         lang.add(STATE + "values", "Values: %1$s");
         lang.add(STATE + "sections", "Sections (* entered, ~ restoring, now/peak): %1$s");
         lang.add(STATE + "lights", "Placed lights: %1$s");
+        // D4b: /ca dungeon anim
+        lang.add(ANIM + "no_swap", "%1$s has no swap mechanism %2$s");
+        lang.add(ANIM + "bad_motion", "No motion %1$s (slide:x,y,z:ticks, dissolve:ticks or sink:depth:ticks)");
+        lang.add(ANIM + "open", "%1$s: %2$s opens (%3$s); the flags win again at the next reload");
+        lang.add(ANIM + "close", "%1$s: %2$s closes (%3$s); the flags win again at the next reload");
     }
 
     public static void addDutch(LangOutput lang) {
@@ -55,5 +61,10 @@ public final class DungeonRuntimeText {
         lang.add(STATE + "values", "Waarden: %1$s");
         lang.add(STATE + "sections", "Secties (* betreden, ~ herstel, nu/piek): %1$s");
         lang.add(STATE + "lights", "Geplaatste lichten: %1$s");
+        // D4b: /ca dungeon anim
+        lang.add(ANIM + "no_swap", "%1$s heeft geen wisselmechanisme %2$s");
+        lang.add(ANIM + "bad_motion", "Geen beweging %1$s (slide:x,y,z:ticks, dissolve:ticks of sink:diepte:ticks)");
+        lang.add(ANIM + "open", "%1$s: %2$s gaat open (%3$s); bij het volgende herladen gelden de vlaggen weer");
+        lang.add(ANIM + "close", "%1$s: %2$s gaat dicht (%3$s); bij het volgende herladen gelden de vlaggen weer");
     }
 }

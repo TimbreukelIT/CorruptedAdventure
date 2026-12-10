@@ -689,6 +689,10 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Latente validatie: `Rooms` met `bay < 1` (deling door 0 in worldgen) en `Weighted` met gewicht ≤ 0 (`nextInt(0)`). Niets gebruikt dat nu.
 - [structures] Een `crumble`-vloer valt met `FallingBlockEntity.fall` (`setBlock`, flag 3): wat eraan hangt (lantaarn, fakkel, kist) valt met drops en komt bij de reset terug → herhaalbare itembron. Alleen als een blueprint zoiets in of tegen een crumble-box zet.
 
+### dungeons (D4b)
+- [infra] GameTests met een mockspeler (`GameTestPlayers.survival`, vanilla `makeMockServerPlayerInLevel`) draaien niet via `/test` op een `runServer`-ringwereld: `RingLayoutSync` stuurt `ring_layout` naar de nepverbinding en de test faalt; de mockspeler blijft dan in de spelerlijst staan (naam 20 tekens) en elke echte client wordt bij het joinen gekickt (`player_info_update`: "String too big"). Oplossen: `kick @a[name=test-survival-player]`; structureel een korte naam en het kanaal overslaan voor nepverbindingen. Alleen `runGameTestServer` gebruiken. (bron: D4b)
+- [infra] Een animatie die midden in de beweging de andere kant op moet (poort sluit en gaat binnen ~2 s weer open) springt: de lopende displays verdwijnen en de nieuwe beginnen bij hun eigen beginpose; terugdraaien vanaf de huidige pose kan als het speelgevoel dat vraagt. (bron: D4b)
+
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
