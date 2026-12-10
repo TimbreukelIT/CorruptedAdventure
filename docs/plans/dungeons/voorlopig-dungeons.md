@@ -101,3 +101,34 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D6 — sfeer
 
 ## D7 — encounters
+- **Lantaarndrager basisaanval (vraag aan main 2026-12-10, a):** naast de flits dezelfde aangekondigde slag als de broeders,
+  zwaarder en trager (bereik 3, 8 schade, gloed 16 ticks, 2 s herstel); de flits blijft zijn enige eigen mechaniek.
+  `LanternBearerRoster.blow`, `[dungeons.encounters.lanternbearer]`.
+- **Mistgeboren en vastgehouden items (vraag aan main 2026-12-10, a):** vanilla-onzichtbaarheid; in de mist zie je van de
+  Lantaarndrager alleen zijn zwevende zielslantaarn (een tell), de broeders dragen niets. Hun gloed vóór een slag
+  (zielvlamdeeltjes) is ook in de mist te zien. `Mistborn`.
+- **Lichtcirkel:** horizontaal binnen `sightCircleRadius` (5) van de lamp en even ver omhoog/omlaag; ook een flakkerende lamp
+  houdt vast. Een slag in de mist geeft een wolkje en een zacht geflapper (vanilla speelt zijn "geen schade"-geluid).
+  Omgevingsschade (val, lava, `/kill`) gaat wel door. `Mistborn.inLight`, `Mistborn.onIncomingDamage`.
+- **Slag van de broeder:** 12 ticks gloed (kap: zielvlammen, lage zucht van `soul_escape`, armen omhoog) met de richting
+  vastgezet bij de start, dan een slag in een boog van 120° tot 2,5 blokken (zijwaarts of achteruit stappen ontwijkt hem),
+  5 schade, 1,5 s stil, op z'n vroegst 3 s na de vorige start. `TelegraphedMeleeGoal`, `[dungeons.encounters.brother]`.
+- **Flits:** 20 ticks heffen (zielvlammen en `end_rod` bij de lantaarn, vijf stijgende `chime`-tonen), dan flits (`flash` +
+  klok + knal): blindheid 3 s voor wie binnen 16 de lantaarn ziet, geen schade; 1,5 s stil; op z'n vroegst 12 s na de vorige.
+  `LanternFlashGoal`.
+- **Omen vóór elke spawn:** 20 ticks wolk en zielen die op het spawnpunt aanzwellen, één zucht en het trial-spawnergeluid aan
+  het begin; bij de start een lage "detect"-roep. `EncounterEffects`.
+- **Beeld (torenvoet, `veil_brother_statue`):** staat al vóór het betreden roerloos, zichtbaar en onkwetsbaar in zijn nis
+  (geen mistregel); bij ACTIVE 20 ticks steengruis + slijpgeluid, dan wakker en mistgeboren. Het beeld is de eerste golf.
+- **Golven:** 3 s rust tussen twee golven (`waveDelayTicks` 60); een golf komt in stoten zolang de cap ruimte laat.
+  Basisgrootte = aantal spawnpunten. Broeders +1 per extra speler; generiek (`sample`) +30 % mobs (naar boven) en +20 % HP
+  per extra speler; de Lantaarndrager altijd één, +20 % HP per extra speler. Caps: 4 tegelijk solo, +2 per extra speler,
+  nooit meer dan 10; 40 per run.
+- **Leiband:** een dungeonmob die > 3 blokken buiten de dungeon komt, verdwijnt in mist en staat weer op zijn spawnpunt.
+  Wie de dungeon uit vlucht, wordt dus niet achtervolgd.
+- **Wie telt:** creative- en spectatorspelers starten geen encounter en worden niet aangevallen; de piek van de sectie (D4)
+  telt wel elke aanwezige speler, dus een creative-toeschouwer vergroot de golf (alleen dev).
+- **Vrede (peaceful):** vanilla haalt monsters meteen weg, dus encounters ruimen zichzelf op en de poorten gaan open zonder
+  gevecht. Bewust zo gelaten (de moeilijkheidsgraad is de keuze van de speler).
+- **Miniboss-balk:** wit, titel "De Eerste Lantaarndrager", voor de spelers in zijn sectie en iedereen binnen 24 blokken.
+
