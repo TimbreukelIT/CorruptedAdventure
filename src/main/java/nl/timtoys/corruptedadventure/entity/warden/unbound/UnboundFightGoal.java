@@ -62,7 +62,9 @@ final class UnboundFightGoal extends Goal {
     @Override
     public void tick() {
         LivingEntity target = warden.getTarget();
-        if (target == null) {
+        // Vanilla ticks an every-tick goal once more on the odd tick after it struck (no flag check there): the attack
+        // turns him then, not this goal (M2 review lesson 4).
+        if (target == null || warden.attackRunner().isRunning() || !warden.mayStrike()) {
             return;
         }
         warden.getLookControl().setLookAt(target, 30.0F, 30.0F);

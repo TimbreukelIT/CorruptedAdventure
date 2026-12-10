@@ -38,7 +38,7 @@ class UnboundRhythmTest {
 
     @Test
     void chainedHeSweepsTheBandAndThrowsTheChainFar() {
-        double band = (UnboundWardenMotion.SWEEP_INNER + UnboundWardenMotion.SWEEP_REACH) / 2.0;
+        double band = (UnboundWardenMotion.sweepInner(1) + UnboundWardenMotion.sweepOuter(1)) / 2.0;
         assertTrue(picks(1, band, false).contains(UnboundAttack.SWEEP));
         assertFalse(picks(1, 16.0, false).contains(UnboundAttack.SWEEP));
         assertTrue(picks(1, 16.0, false).contains(UnboundAttack.CHAIN));
@@ -58,6 +58,16 @@ class UnboundRhythmTest {
             }
         }
         assertTrue(mantles > 300, "mantles " + mantles);
+    }
+
+    @Test
+    void driftingHeSweepsOnlyWhereHisHigherBladeComesDown() {
+        double band = (UnboundWardenMotion.sweepInner(2) + UnboundWardenMotion.sweepOuter(2)) / 2.0;
+        assertTrue(picks(2, band, false).contains(UnboundAttack.SWEEP));
+        // Where his standing blade would still come down, the drifting one passes over.
+        double standingOnly = (UnboundWardenMotion.sweepInner(1) + UnboundWardenMotion.sweepInner(2)) / 2.0;
+        assertFalse(picks(2, standingOnly, false).contains(UnboundAttack.SWEEP));
+        assertFalse(picks(2, UnboundWardenMotion.sweepOuter(2) + 0.2, false).contains(UnboundAttack.SWEEP));
     }
 
     @Test

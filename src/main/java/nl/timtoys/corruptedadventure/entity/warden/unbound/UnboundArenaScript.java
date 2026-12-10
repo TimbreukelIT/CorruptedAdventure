@@ -192,7 +192,8 @@ final class UnboundArenaScript {
         double[] outer = {0.0};
         forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> outer[0] = Math.max(outer[0], Math.hypot(x, z)));
         forEachBlock(level, arena, doomed.columns(), (pos, state, x, y, z) -> {
-            if (y == -1 && Math.hypot(x, z) >= outer[0] - SAG_DEPTH && level.random.nextInt(SAG_ONE_IN) == 0) {
+            if (y == -1 && Math.hypot(x, z) >= outer[0] - SAG_DEPTH && state.getFluidState().isEmpty()
+                    && level.random.nextInt(SAG_ONE_IN) == 0) {
                 tumble(level, pos, state);
             }
         });
@@ -228,9 +229,15 @@ final class UnboundArenaScript {
             level.playSound(null, middle, SoundEvents.CHAIN_BREAK, SoundSource.BLOCKS, 3.0F, 0.4F);
             level.playSound(null, middle, SoundEvents.DEEPSLATE_BREAK, SoundSource.BLOCKS, 3.0F, 0.5F);
         }
-        if (doomed.ring() > 0) {
-            arena.setValue(UnboundWarden.VALUE_CENTRE_RADIUS, (float) doomed.ring());
-        }
+        arena.setValue(UnboundWarden.VALUE_CENTRE_RADIUS, centreAfter(arena.value(UnboundWarden.VALUE_CENTRE_RADIUS), doomed.ring()));
+    }
+
+    /**
+     * The centre's radius after a part with {@code ring} (0: not the centre) went, from {@code now} (0: whole). It only
+     * shrinks: after a reload the schedule starts again, and an outer ring that already fell must not widen it back.
+     */
+    static float centreAfter(float now, double ring) {
+        return ring > 0.0 && (now <= 0.0F || ring < now) ? (float) ring : now;
     }
 
     /** One column goes: some of its floor tumbles into the pit for all to see, the rest breaks away in dust. */

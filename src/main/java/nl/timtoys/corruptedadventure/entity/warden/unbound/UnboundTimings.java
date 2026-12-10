@@ -17,6 +17,11 @@ final class UnboundTimings {
     static final int SINK_PULL = 20;
     /** ... and grabs the edge here; from here he may attack again once the phase change is over. */
     static final int SINK_GRAB = 32;
+    /**
+     * The server sets his fall this many ticks ahead of the clip: the client draws him about that far behind (his
+     * position comes every other tick and is smoothed over three), while the clip runs from its trigger.
+     */
+    static final int SINK_LEAD = 2;
     /** Ticks of the blend back to the stance after a triggered clip. */
     static final int RETURN_BLEND = 6;
 

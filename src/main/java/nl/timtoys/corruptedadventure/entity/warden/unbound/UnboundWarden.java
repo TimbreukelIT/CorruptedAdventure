@@ -227,7 +227,7 @@ public class UnboundWarden extends SealWarden {
         if (lockHit && phase() >= 3) {
             factor = Math.max(factor, config.lockDamageFactor.get());
         }
-        if (factor > 1.0 && level() instanceof ServerLevel level) {
+        if (factor > 1.0 && isAlive() && level() instanceof ServerLevel level) {
             UnboundEffects.burst(level, UnboundEffects.CRACK, lock.position().add(0.0, 1.0, 0.0), 12, 0.7, 0.7, 0.7);
             level.playSound(null, getX(), getY() + 6.0, getZ(), SoundEvents.AMETHYST_BLOCK_HIT, SoundSource.HOSTILE, 2.0F, 0.6F);
             if (tickCount >= nextFlinch && amount > 0.0F) {
@@ -394,9 +394,12 @@ public class UnboundWarden extends SealWarden {
 
     // ------------------------------------------------------------------------------------------------ attacks
 
-    /** The gate before he drifts or strikes: fighting, not stunned, not changing phase, and in phase 3 hanging on. */
+    /**
+     * The gate before he drifts or strikes: fighting, not stunned, not changing phase (in phase 3 he hangs on before
+     * the sink clip ends).
+     */
     public boolean mayStrike() {
-        return mayAttack() && (phase() < 3 || phaseAge >= UnboundTimings.SINK_GRAB);
+        return mayAttack();
     }
 
     /** Starts {@code attack} at {@code target} on the runner, in his stance's clip; false when he cannot. Public for tests. */
@@ -429,7 +432,7 @@ public class UnboundWarden extends SealWarden {
             behindTicks = 0;
         }
         LivingEntity target = attacks.prey();
-        UnboundAttack next = completed && target != null && target.isAlive()
+        UnboundAttack next = completed && target != null && isPrey(target)
                 ? UnboundRhythm.followUp(phase(), attack, stringLength, slamFits(target)) : null;
         if (next != null) {
             followUp = next;
@@ -447,17 +450,23 @@ public class UnboundWarden extends SealWarden {
             return;
         }
         LivingEntity target = attacks.prey();
-        if (!mayStrike() || target == null || !strike(next, target)) {
+        if (!mayStrike() || target == null || !isPrey(target) || !strike(next, target)) {
             stringLength = 0;
             nextAttackTime = level().getGameTime() + UnboundRhythm.pause(phase(), random);
         }
     }
 
-    /** Counts the ticks his prey keeps behind him (more than 120 degrees off his facing); in front it starts over. */
+    /**
+     * Counts the ticks his prey keeps behind him (more than 120 degrees off his facing); in front it starts over. While
+     * he may not strike (unbinding, stunned) the count holds, so the wave never comes the moment he is free.
+     */
     private void tickBehind() {
         LivingEntity target = getTarget();
         if (target == null || phase() != 2) {
             behindTicks = 0;
+            return;
+        }
+        if (!mayStrike()) {
             return;
         }
         float off = Math.abs(Mth.wrapDegrees(yawTo(position(), target.position()) - getYRot()));
@@ -597,16 +606,28 @@ public class UnboundWarden extends SealWarden {
         }
         if (phase() >= 3) {
             Vec3 spot = sunkSpot(arena);
-            if (phaseAge < UnboundTimings.SINK_GRAB) {
-                // Where the clip has him at the end of this tick.
-                setPos(UnboundTimings.sinkPath(sinkFrom, spot, SUNK_DEPTH, phaseAge + 1));
+            if (seenPhase == -1) {
+                // Loaded hanging in the pit (his fall's count is not saved): he holds the edge at once.
+                setPos(spot);
+            } else if (phaseAge < UnboundTimings.SINK_GRAB) {
+                // Where the clip has him at the end of this tick, a little ahead for the client's lag behind it.
+                setPos(UnboundTimings.sinkPath(sinkFrom, spot, SUNK_DEPTH, phaseAge + 1 + UnboundTimings.SINK_LEAD));
                 turnToYaw(arena.site().facing().toYRot(), turnRates().recovery());
             } else {
                 Vec3 step = spot.subtract(position());
                 setPos(step.length() <= EDGE_FOLLOW ? spot : position().add(step.normalize().scale(EDGE_FOLLOW)));
             }
             setDeltaMovement(Vec3.ZERO);
-        } else if (phase() == 2) {
+            return;
+        }
+        // Chained he stands, unbound he glides level: no blast or push lifts him or (chained) carries him off.
+        Vec3 motion = getDeltaMovement();
+        setDeltaMovement(phase() <= 1 ? Vec3.ZERO : new Vec3(motion.x, 0.0, motion.z));
+        double floor = floorY();
+        if (Math.abs(getY() - floor) > 1.0E-3) {
+            setPos(getX(), floor, getZ());
+        }
+        if (phase() == 2) {
             Vec3 home = arena.statuePosition();
             Vec3 from = new Vec3(getX() - home.x, 0.0, getZ() - home.z);
             if (from.length() > WALK_REACH + 0.5) {
@@ -728,6 +749,9 @@ public class UnboundWarden extends SealWarden {
         stringLength = 0;
         behindTicks = 0;
         nextAttackTime = 0L;
+        if (getMoveControl() instanceof WardenMoveControl move) {
+            move.brake();
+        }
     }
 
     @Override

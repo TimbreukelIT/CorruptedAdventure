@@ -1,5 +1,7 @@
 package nl.timtoys.corruptedadventure.entity.warden.unbound;
 
+import java.util.List;
+
 /**
  * Where the Unbound Warden's sword passes in one tick of its sweep (MOTION §5.0 Q2: the damage window follows the
  * blade): the wedge from {@code fromDeg} to {@code toDeg} around his feet, and in that wedge a blade that runs from the
@@ -30,6 +32,28 @@ public record SwordArc(float fromDeg, float toDeg, float hiltDist, float hiltUp,
         }
         double blade = bladeHeight(distance);
         return feetUp <= blade + BLADE && feetUp + height >= blade - BLADE;
+    }
+
+    /**
+     * The least distance from which the blade comes down to a fighter {@code height} tall (feet on his floor) in every
+     * sector of {@code arcs}: nearer, it passes over their head somewhere.
+     */
+    public static double innerEdge(List<SwordArc> arcs, double height) {
+        double edge = 0.0;
+        for (SwordArc arc : arcs) {
+            double over = arc.hiltUp - (height + BLADE);
+            if (over > 0.0) {
+                // The blade runs straight down from the hilt to the point; where it reaches the fighter's head.
+                double drop = Math.max(1.0E-3, arc.hiltUp - arc.tipUp);
+                edge = Math.max(edge, arc.hiltDist + over / drop * (arc.tipDist - arc.hiltDist));
+            }
+        }
+        return edge;
+    }
+
+    /** The farthest distance at which every sector of {@code arcs} still reaches a fighter (the shortest point, plus the blade). */
+    public static double outerEdge(List<SwordArc> arcs) {
+        return arcs.stream().mapToDouble(SwordArc::tipDist).min().orElse(0.0) + BLADE * 2;
     }
 
     /** Height of the blade at {@code distance} from his feet. */

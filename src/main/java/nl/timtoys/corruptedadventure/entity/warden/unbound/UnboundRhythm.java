@@ -43,9 +43,9 @@ final class UnboundRhythm {
         if (phase == 2 && behind) {
             return UnboundAttack.MANTLE;
         }
-        // The blade comes down from SWEEP_INNER out to just past its point; nearer, it passes over his prey's head.
-        boolean under = distance < UnboundWardenMotion.SWEEP_INNER;
-        boolean band = !under && distance <= UnboundWardenMotion.SWEEP_REACH + 1.0;
+        // The blade comes down from its inner edge out to just past its point; nearer, it passes over his prey's head.
+        boolean under = distance < UnboundWardenMotion.sweepInner(phase);
+        boolean band = !under && distance <= UnboundWardenMotion.sweepOuter(phase);
         UnboundAttack[] attacks = UnboundAttack.values();
         int[] weights = new int[attacks.length];
         if (phase <= 1) {

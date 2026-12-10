@@ -69,10 +69,21 @@ public final class UnboundWardenMotion {
             new SwordArc(-89.2F, -36.6F, 4.36F, 5.02F, 8.34F, 1.34F),
             new SwordArc(-36.6F, 16.9F, 4.24F, 5.19F, 7.94F, 1.15F),
             new SwordArc(16.9F, 71.3F, 3.98F, 5.27F, 7.40F, 1.19F));
-    /** How far the point reaches on the sweep, blocks from his middle ... */
+    /** How far the point reaches on the sweep, blocks from his middle. */
     public static final double SWEEP_REACH = 7.75;
-    /** ... and how close in the blade still comes down to a fighter's head (nearer, it passes over them). */
-    public static final double SWEEP_INNER = 6.0;
+    /** The height of a fighter the sweep is measured for (a player). */
+    public static final double FIGHTER_HEIGHT = 1.8;
+    /**
+     * Standing: from here out the blade comes down to a fighter's head in every sector (nearer, it passes over them),
+     * and out to here every sector still reaches.
+     */
+    public static final double SWEEP_INNER = SwordArc.innerEdge(SWEEP_ARCS, FIGHTER_HEIGHT);
+    public static final double SWEEP_OUTER = SwordArc.outerEdge(SWEEP_ARCS);
+    /** Drifting the same (he hangs higher, so the blade comes down farther out). */
+    public static final double SWEEP_DRIFT_INNER = SwordArc.innerEdge(SWEEP_DRIFT_ARCS, FIGHTER_HEIGHT);
+    public static final double SWEEP_DRIFT_OUTER = SwordArc.outerEdge(SWEEP_DRIFT_ARCS);
+    /** Drifting, the sweep carries him at most this far forward into the blow (ticks 25-28). */
+    public static final double SWEEP_DRIFT_STEP = 0.8;
 
     /** His left hand on the chain's release tick (20): standing, drifting, hanging; x left, y up, z forward. */
     public static final List<Vec3> CHAIN_HANDS = List.of(
@@ -87,5 +98,15 @@ public final class UnboundWardenMotion {
     public static final double SLAM_REACH = 9.3;
 
     private UnboundWardenMotion() {
+    }
+
+    /** Phase {@code phase}'s sweep comes down to a fighter from this distance out (nearer, it passes over them) ... */
+    public static double sweepInner(int phase) {
+        return phase == 2 ? SWEEP_DRIFT_INNER : SWEEP_INNER;
+    }
+
+    /** ... and reaches them out to this distance, with the drifting step into the blow. */
+    public static double sweepOuter(int phase) {
+        return phase == 2 ? SWEEP_DRIFT_OUTER + SWEEP_DRIFT_STEP : SWEEP_OUTER;
     }
 }

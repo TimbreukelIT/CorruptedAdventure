@@ -64,9 +64,11 @@ public final class UnboundWardenConfig {
         pausePhase3Max = builder.defineInRange("pausePhase3Max", 24, 0, 1200);
         rearTicks = builder.comment("Phase 2: ticks a fighter must keep behind him before the mantle's wave answers")
                 .defineInRange("rearTicks", 40, 1, 1200);
-        driftStop = builder.comment("Phase 2: he stops drifting toward his prey this near (blocks, middle to middle; where his sword arc comes down) ...")
-                .defineInRange("driftStop", 6.5, 0.0, 32.0);
-        driftGo = builder.comment("... and drifts again only beyond this").defineInRange("driftGo", 8.5, 0.0, 32.0);
+        driftStop = builder.comment("Phase 2: he stops drifting toward his prey this near (blocks, middle to middle; he coasts about 0.3 on,"
+                        + " and his drifting sword arc comes down from 7.4 out) ...")
+                .defineInRange("driftStandOffStop", 7.8, 0.0, 32.0);
+        // New keys (were driftStop/driftGo, 4.5/7.0 and 6.5/8.5): a config file that has the old ones gets these defaults.
+        driftGo = builder.comment("... and drifts again only beyond this").defineInRange("driftStandOffGo", 8.6, 0.0, 32.0);
 
         sweepDamageFactor = builder.comment("Sword arc: share of the attack damage").defineInRange("sweepDamageFactor", 1.0, 0.0, 10.0);
 

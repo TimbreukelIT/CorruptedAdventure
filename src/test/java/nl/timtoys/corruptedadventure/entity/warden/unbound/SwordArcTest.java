@@ -49,14 +49,34 @@ class SwordArcTest {
     }
 
     @Test
-    void theBladeComesDownToAFighterFromItsInnerEdge() {
-        // Between SWEEP_INNER and the point a standing fighter is hit somewhere in each sector; well inside, never.
-        for (SwordArc arc : UnboundWardenMotion.SWEEP_ARCS) {
-            double middle = Math.toRadians((arc.fromDeg() + arc.toDeg()) / 2.0);
-            double distance = UnboundWardenMotion.SWEEP_REACH - 0.5;
-            assertTrue(arc.hits(Math.sin(middle) * distance, Math.cos(middle) * distance, 0.0, 1.8));
-            double under = UnboundWardenMotion.SWEEP_INNER - 1.5;
-            assertFalse(arc.hits(Math.sin(middle) * under, Math.cos(middle) * under, 0.0, 1.8));
+    void theBladeComesDownToAFighterBetweenItsEdges() {
+        // From the inner edge to the outer one a standing fighter is hit in every sector; just inside, not in all.
+        for (List<SwordArc> arcs : List.of(UnboundWardenMotion.SWEEP_ARCS, UnboundWardenMotion.SWEEP_DRIFT_ARCS)) {
+            double inner = SwordArc.innerEdge(arcs, PLAYER);
+            double outer = SwordArc.outerEdge(arcs);
+            assertTrue(inner < outer - 0.5, "a band to hit in: " + inner + " to " + outer);
+            for (SwordArc arc : arcs) {
+                for (double distance : new double[]{inner + 0.01, (inner + outer) / 2.0, outer - 0.01}) {
+                    assertTrue(hitsInTheMiddle(arc, distance), arc + " at " + distance);
+                }
+            }
+            assertTrue(arcs.stream().anyMatch(arc -> !hitsInTheMiddle(arc, inner - 0.1)), "over a head just inside");
         }
+    }
+
+    @Test
+    void theStancesKeepTheirMeasuredEdges() {
+        // Hanging higher, the drifting blade comes down farther out (MOTION §5.0, measured in Blockbench).
+        assertEquals(6.42, UnboundWardenMotion.SWEEP_INNER, 0.01);
+        assertEquals(7.36, UnboundWardenMotion.SWEEP_DRIFT_INNER, 0.01);
+        assertEquals(UnboundWardenMotion.SWEEP_INNER, UnboundWardenMotion.sweepInner(1), 1.0E-9);
+        assertEquals(UnboundWardenMotion.SWEEP_DRIFT_INNER, UnboundWardenMotion.sweepInner(2), 1.0E-9);
+        assertEquals(UnboundWardenMotion.SWEEP_DRIFT_OUTER + UnboundWardenMotion.SWEEP_DRIFT_STEP,
+                UnboundWardenMotion.sweepOuter(2), 1.0E-9);
+    }
+
+    private static boolean hitsInTheMiddle(SwordArc arc, double distance) {
+        double middle = Math.toRadians((arc.fromDeg() + arc.toDeg()) / 2.0);
+        return arc.hits(Math.sin(middle) * distance, Math.cos(middle) * distance, 0.0, PLAYER);
     }
 }

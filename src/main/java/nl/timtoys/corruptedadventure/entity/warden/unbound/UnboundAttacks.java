@@ -336,7 +336,7 @@ final class UnboundAttacks {
             case SLAM -> warden.slamMark(target.position());
             case CHAIN -> warden.intoCone(target.position().add(0.0, 1.0, 0.0));
             case PLATE -> warden.intoCone(target.position().add(0.0, 0.9, 0.0));
-            default -> target.position();
+            default -> warden.intoCone(target.position());
         };
     }
 

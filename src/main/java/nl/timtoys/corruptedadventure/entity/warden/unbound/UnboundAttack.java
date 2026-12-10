@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.entity.warden.unbound;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenAttackSpec;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenMoves;
@@ -18,8 +19,12 @@ public enum UnboundAttack implements WardenMoves<UnboundWarden> {
     PLATE(UnboundWardenMotion.PLATE, UnboundWardenMotion.PLATE_DRIFT, UnboundWardenMotion.PLATE_SUNK),
     SLAM(null, null, UnboundWardenMotion.SLAM);
 
-    /** Blocks the drifting sweep carries him forward on each of its step ticks (MOTION §5.0 Q3: about 0.8). */
-    private static final double SWEEP_STEP = 0.2;
+    /** The drifting sweep's step ticks (25-28) ... */
+    private static final int SWEEP_STEP_TICKS = 4;
+    /** ... and the blocks it carries him forward on each (MOTION §5.0 Q3: about 0.8 in all). */
+    private static final double SWEEP_STEP = UnboundWardenMotion.SWEEP_DRIFT_STEP / SWEEP_STEP_TICKS;
+    /** He steps no nearer to his prey than this past the blade's inner edge. */
+    private static final double SWEEP_STEP_MARGIN = 0.2;
 
     @Nullable
     private final WardenAttackSpec standing;
@@ -69,12 +74,21 @@ public enum UnboundAttack implements WardenMoves<UnboundWarden> {
         }
     }
 
-    /** Drifting, the sweep carries him a little forward into the blow, as far as his reach allows. */
+    /**
+     * Drifting, the sweep carries him a little forward into the blow, as far as his reach allows, and only while his
+     * prey stays beyond the blade's inner edge (a step closer would swing the blade over their head).
+     */
     @Override
     public Vec3 step(UnboundWarden warden, int t) {
         WardenAttackSpec spec = spec(warden.phase());
-        if (this == SWEEP && warden.phase() == 2 && spec != null && t >= spec.activeStart() - 3 && t <= spec.activeStart()
-                && warden.mayDriftTo(warden.position().add(warden.aimForward().scale(SWEEP_STEP)))) {
+        if (this != SWEEP || warden.phase() != 2 || spec == null
+                || t < spec.activeStart() - (SWEEP_STEP_TICKS - 1) || t > spec.activeStart()) {
+            return Vec3.ZERO;
+        }
+        LivingEntity prey = warden.attacks().prey();
+        boolean roomToStep = prey != null
+                && warden.distanceTo2d(prey) - SWEEP_STEP >= UnboundWardenMotion.SWEEP_DRIFT_INNER + SWEEP_STEP_MARGIN;
+        if (roomToStep && warden.mayDriftTo(warden.position().add(warden.aimForward().scale(SWEEP_STEP)))) {
             return new Vec3(0.0, 0.0, SWEEP_STEP);
         }
         return Vec3.ZERO;
