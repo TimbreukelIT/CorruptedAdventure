@@ -26,6 +26,8 @@ while [ $# -gt 0 ]; do
         *) ca_die "unknown argument $1" ;;
     esac
 done
+# A running server of this stream is not ours to stop (the EXIT trap does) nor to give a new devSample under its feet.
+[ -z "$(ca_server_pid)" ] || ca_die "a server of this stream is still running (pid $(ca_server_pid)); server.sh stop first"
 out="$CA_OUT/d3-report"; mkdir -p "$out"
 config="$CA_WT/run/config/corruptedadventure-common.toml"
 backup="$out/.common-config.bak"
