@@ -8,7 +8,8 @@ import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
  * Wraps everything the elements put in rock: every voxel nothing was put in that lies within {@value #THICK} blocks
  * (Chebyshev; {@value #THICK_DEEP} round air below local y {@value #DEEP}) of one becomes shell. The writer only fills shell
  * where the world has no solid ground (a cave, a pocket of water or lava) and only below the natural surface, so
- * fluid behind it touches stone and never flows in.
+ * fluid behind it touches stone and never flows in. An explicit {@link Role#KEEP} (priority 1 or more) is a shield: no
+ * shell on it, and none grows from it.
  */
 final class ShellPass implements Pass {
     static final int THICK = 2;
@@ -29,7 +30,7 @@ final class ShellPass implements Pass {
                 int row = (y * sz + z) * sx;
                 int last = FAR;
                 for (int x = 0; x < sx; x++) {
-                    last = b.isSet(area.minX() + x, area.minY() + y, area.minZ() + z) ? 0 : Math.min(FAR, last + 1);
+                    last = seeds(b, area.minX() + x, area.minY() + y, area.minZ() + z) ? 0 : Math.min(FAR, last + 1);
                     d[row + x] = (byte) last;
                 }
                 last = FAR;
@@ -54,6 +55,14 @@ final class ShellPass implements Pass {
                 }
             }
         }
+    }
+
+    /**
+     * Whether shell grows round this voxel: anything an element put, except an explicit {@link Role#KEEP}. That one
+     * shields (a blueprint puts it over the temple's own rooms next to its parts, D5): no shell on it, none from it.
+     */
+    private static boolean seeds(RoleBuffer b, int x, int y, int z) {
+        return b.isSet(x, y, z) && b.get(x, y, z).role() != Role.KEEP;
     }
 
     /** One more axis of the Chebyshev distance: the min over k of max(|k|, the distance so far k further along). */
