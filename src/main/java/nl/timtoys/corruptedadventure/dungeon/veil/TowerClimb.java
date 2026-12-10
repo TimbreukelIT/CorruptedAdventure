@@ -19,7 +19,8 @@ import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
  * bank to the land of ring 2: the one glimpse of what lies beyond, before the fight. Plan coordinates.
  *
  * @param newel  the newel's column at the gatehouse floor (the first step's block lies at its y)
- * @param steps  steps up; the last one is the landing
+ * @param steps  cells up; the last one is the landing, level with the step before it (a flight's top step lies in
+ *               the layer of the floor it reaches)
  * @param first  the cell of the first step: 0 east, then clockwise seen from above
  * @param window the window's lower block in the tower's face, beside the landing
  */
@@ -36,7 +37,7 @@ public record TowerClimb(BlockPos newel, int steps, int first, BlockPos window) 
     /** Where the feet stand on the landing. */
     public BlockPos landing() {
         int[] c = cell(steps - 1);
-        return newel.offset(c[0], steps, c[1]);
+        return newel.offset(c[0], steps - 1, c[1]);
     }
 
     private int top() {
@@ -68,8 +69,8 @@ public record TowerClimb(BlockPos newel, int steps, int first, BlockPos window) 
             int[] c = cell(i);
             int x = newel.getX() + c[0];
             int z = newel.getZ() + c[1];
-            int y = y0 + i;
             boolean landing = i == steps - 1;
+            int y = y0 + (landing ? i - 1 : i);
             if (i < CELLS.length) {
                 // The first turn stands on the floor: no hollow under it.
                 s.fill(x, y0, z, x, y - 1, z, Voxel.of(Role.WALL), 1);
@@ -85,10 +86,13 @@ public record TowerClimb(BlockPos newel, int steps, int first, BlockPos window) 
                 Voxel.of(Role.RAIL, Form.PANE, Direction.UP), 2);
     }
 
-    /** Up the stair: towards the next cell. */
+    /**
+     * Up the stair: the way one comes in from the cell before. Whoever rounds a corner arrives on its low half and turns
+     * on its high one, so no step is ever met from the side of its high half.
+     */
     private Direction ascent(int i) {
-        int[] a = cell(i);
-        int[] b = cell(i + 1);
+        int[] a = cell(i - 1);
+        int[] b = cell(i);
         int dx = b[0] - a[0];
         int dz = b[1] - a[1];
         if (dx != 0) {

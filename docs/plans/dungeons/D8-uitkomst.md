@@ -79,8 +79,21 @@ Kanttekeningen bij de metingen:
 - **Valhek (structures):** schoof 5 omhoog bij een poort van 6, de onderste rij verdween aan het eind ineens.
 - **Druppels (atmosphere):** speelden achter het pauzemenu.
 - **Debugregel boog (structures):** miste de fallback tegen een klif.
+- **Displays (infra, review runtime-anim):** een display die met zijn chunk ontlaadt en terugkomt, joint niet meer (was: bevroren
+  tot het eind van de track, soms achtergebleven); `DungeonInstance.close()` stopt de tracks van zijn dungeon
+  (`MechanismAnimator.stopAll`); de budget-GameTest zet `maxActiveDisplays` terug in een `@AfterBatch`, ook na een fout;
+  javadoc `/ca dungeon anim` (alleen reload herstelt). Synchroon laden bij een late settle: gedocumenteerd, backlog.
+- **Besluit gebruiker (punt 3):** tijdens een sluitanimatie mag je door de poort glippen (D4b §9, teststop 6.5).
 - Eerder in de ronde: GameTest `theMinibossBar…` pakte soms een opgeroepen broeder i.p.v. de Lantaarndrager (`rig.bearer`).
 - Review: 7 reviewers (`build/test/review/d8-*.txt`); de rest staat in `docs/backlog.md` § dungeons (D8).
+
+## 4b. Besluiten na D8 (gebruiker, 2026-12-10)
+- **Determinisme rond het Sluierklooster:** eerst mergen (gedaan, `d48c24fc`), dan zoeken. De worldgen-agent vond vanilla-gedrag
+  (features over chunkgrenzen hangen van de laadvolgorde af), geen modfout (`9adfa2f0`, beslissingenlog).
+- **Plantijd:** vóór D9–D11 komt vooraf plannen buiten de serverthread (aparte agent).
+- **Vredig:** de eenmalige miniboss telt op Vredig niet als verslagen. Zijn encounter gaat terug naar wachten, de mistpoort
+  blijft dicht en hij staat er weer zodra de moeilijkheid hoger is (`EncounterSystem.waitsOutPeace`, GameTest
+  `onPeacefulTheMinibossWaitsAndIsNeverLost`). Gewone encounters ruimen zich op Vredig nog steeds zelf op.
 
 ## 5. Lijst voor D9–D11 (engine)
 1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een

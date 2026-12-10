@@ -220,13 +220,15 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         parts.add("font", "bron", font.shape(), font, ROOM, false);
         FontPlatforms platforms = new FontPlatforms(FONT_X, FONT_Z, FONT_FLOOR, PLATFORM_HEIGHT, FONT_PLATFORMS);
         parts.add("font_platforms", "bron", platforms.shape(), platforms, TOWER + 2, false);
-        SpiralStair down = new SpiralStair(new Transform(MIST_STAIR, net.minecraft.world.level.block.Rotation.NONE, true),
-                5, MIST_STAIR_STEPS, 12, 4, false, 0);
+        SpiralStair down = new SpiralStair(new Transform(MIST_STAIR, Rotation.NONE, false), 5, MIST_STAIR_RISE,
+                MIST_STAIR_TURN, MIST_STAIR_FIRST, 4, SpiralStair.Tread.SLAB, SpiralStair.Core.NEWEL, 0, 2);
         parts.add("mist_stair", "bron", down.shape(), down, STAIRS, false);
         parts.gate("font_door", "bron", MIST_STAIR.getX() - 4, FONT_FLOOR, MIST_STAIR.getZ(), Direction.WEST, 6, 3, false);
-        SpiralStair up = new SpiralStair(new Transform(TOWER_STAIR, Rotation.CLOCKWISE_180, true), TOWER_RADIUS,
-                TOWER_STEPS, 12, 4, true, 1);
-        TowerFoot foot = TowerFoot.of(up, -2, FONT_FLOOR, FONT_CEILING, TOWER_NICHE, GATEHOUSE);
+        // Turned half round: its head's landing (the last three wedges before step 0) lies south-east under the gatehouse.
+        SpiralStair up = new SpiralStair(new Transform(TOWER_STAIR, Rotation.CLOCKWISE_180, false), TOWER_RADIUS,
+                TOWER_RISE, 16, 0, 3, SpiralStair.Tread.SLAB, SpiralStair.Core.WELL, 1, 3);
+        TowerFoot foot = new TowerFoot(up, -2, FONT_FLOOR, FONT_CEILING, TOWER_FLIGHT_X0, TOWER_FLIGHT_X1, TOWER_FLIGHT_TOP,
+                TOWER_NICHE);
         parts.add("tower_foot", "torenvoet", foot.shape(), foot, TOWER, false);
     }
 

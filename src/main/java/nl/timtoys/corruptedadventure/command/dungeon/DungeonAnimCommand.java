@@ -22,7 +22,8 @@ import java.util.stream.Stream;
 /**
  * {@code /ca dungeon anim <dungeon> <mechanism> open|close [motion]} (D4b, dev): moves a swap mechanism with its own
  * {@code anim} or the given one ({@code slide:0,5,0:40}, {@code dissolve:30}, {@code sink:6:30}), without touching the
- * flags, so a permanent gate can be shown closing too. The flags win again at the next reload or reset.
+ * flags, so a permanent gate can be shown closing too. The flags win again at the next reload; a reset does not, as it
+ * applies only what changed against what the dungeon applied itself.
  */
 final class DungeonAnimCommand {
     private static final String TEXT = "commands.corruptedadventure.dungeon.anim.";

@@ -2,6 +2,7 @@ package nl.timtoys.corruptedadventure.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +28,7 @@ import nl.timtoys.corruptedadventure.dungeon.runtime.Dungeons;
 import nl.timtoys.corruptedadventure.dungeon.runtime.anim.MechanismAnimator;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -47,6 +49,10 @@ public final class DungeonDisplayGameTests {
     private static final BoundingBox SLIDE = new BoundingBox(-6, 0, 3, -4, 2, 3);
     private static final BoundingBox SINK = new BoundingBox(-1, 0, 3, 1, 2, 3);
     private static final BoundingBox DISSOLVE = new BoundingBox(4, 0, 3, 6, 2, 3);
+    /** What the budget test changed, for {@link #afterTheBudget} (also after a failure or a timeout). */
+    private static int budgetBefore = -1;
+    @Nullable
+    private static Rig budgetRig;
 
     private DungeonDisplayGameTests() {
     }
@@ -114,9 +120,10 @@ public final class DungeonDisplayGameTests {
     /** Over the budget a gate moves instantly: the bars go at once and no display shows. Own batch: it changes the config. */
     @GameTest(template = "gametest/empty", batch = BATCH + "_budget", timeoutTicks = 200)
     public static void overTheBudgetAGateMovesInstantly(GameTestHelper helper) {
-        int budget = ServerConfig.DUNGEONS.maxActiveDisplays.get();
+        budgetBefore = ServerConfig.DUNGEONS.maxActiveDisplays.get();
         ServerConfig.DUNGEONS.maxActiveDisplays.set(8);
         Rig rig = Rig.create(helper, "budget", 20);
+        budgetRig = rig;
         helper.startSequence()
                 .thenWaitUntil(() -> helper.assertTrue(rig.all(Blocks.IRON_BARS), "the gates are applied closed"))
                 .thenExecute(() -> {
@@ -125,10 +132,21 @@ public final class DungeonDisplayGameTests {
                     helper.assertValueEqual(rig.displaysAll(), 0, "9 bars a gate > 8: no displays");
                     rig.dungeon().setFlag(FLAG, false, false);
                     helper.assertTrue(rig.all(Blocks.IRON_BARS), "and closed at once");
-                    ServerConfig.DUNGEONS.maxActiveDisplays.set(budget);
-                    rig.done();
                 })
                 .thenSucceed();
+    }
+
+    /** The budget back and the rig gone however the budget test ended, or later batches fail on its leftovers. */
+    @AfterBatch(batch = BATCH + "_budget")
+    public static void afterTheBudget(ServerLevel level) {
+        if (budgetBefore >= 0) {
+            ServerConfig.DUNGEONS.maxActiveDisplays.set(budgetBefore);
+            budgetBefore = -1;
+        }
+        if (budgetRig != null) {
+            budgetRig.done();
+            budgetRig = null;
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ rig

@@ -84,6 +84,8 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 
 ## D4b — displays
 - (Deeltjes bij `dissolve` en de bewegingscurve: bevestigd 2026-12-10, zie D4b.md §9 en de beslissingenlog.)
+- (Door een sluitende poort glippen tot de echte blokken er zijn: bevestigd 2026-12-10, zie D4b.md §9; nog voelen in de
+  teststop, 6.5.)
 - Geen eigen geluid: het startgeluid van de swap (zuiger of `args.sound`) blijft; geen klap aan het eind van het sluiten.
 
 ## D5 — De Onderkerk
@@ -100,6 +102,9 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 - Lantaarn van de miniboss: deeltjesspoor kapittel → middenzuil (3 s), dan een vaste lamp; na een reset meteen terug.
 - **Looprichting (vflip, teststop 2026-12-10):** de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant ligt
   en de boog in ring 2 (optie 1 van 3; spiegelen of de tempel draaien niet gebouwd). Details: `D5.md` "Teststop: looprichting".
+
+- **Trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** besloten door de gebruiker (beslissingenlog 2026-12-10): slabspiralen
+  16 per omwenteling, muurtjes op een stoeprand. Niets meer voorlopig; zie `D5.md` "Teststop: trappen".
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.
@@ -176,12 +181,15 @@ Voorlopig (bevestigen bij de teststop):
   Wie de dungeon uit vlucht, wordt dus niet achtervolgd.
 - **Wie telt:** creative- en spectatorspelers starten geen encounter en worden niet aangevallen; de piek van de sectie (D4)
   telt wel elke aanwezige speler, dus een creative-toeschouwer vergroot de golf (alleen dev).
-- **Vrede (peaceful):** vanilla haalt monsters meteen weg, dus encounters ruimen zichzelf op en de poorten gaan open zonder
-  gevecht. Bewust zo gelaten (de moeilijkheidsgraad is de keuze van de speler).
+- **Vrede (peaceful):** vanilla haalt monsters meteen weg, dus gewone encounters ruimen zichzelf op en hun poorten gaan open
+  zonder gevecht. De eenmalige miniboss niet meer: zie het besluit bij D8 hieronder.
 - **Miniboss-balk:** wit, titel "De Eerste Lantaarndrager", voor de spelers in zijn sectie en iedereen binnen 24 blokken.
 
 
 ## D8 — integratie (koppeling)
+- (Besluiten van de gebruiker na D8, 2026-12-10, zie D8-uitkomst.md §4b en de beslissingenlog: de eenmalige miniboss telt
+  op Vredig niet als verslagen en wacht tot de moeilijkheid hoger is; eerst mergen, het determinisme rond het Sluierklooster
+  apart uitzoeken (bleek vanilla-gedrag, geen modfout); vóór D9–D11 vooraf plannen buiten de serverthread.)
 - Onderkerk 2 + 2: D7 maakt per golf zoveel broeders als er spawnpunten zijn (+1 per extra speler). De spec heeft daarom 2
   punten (was 4, dat gaf solo 4 + 4): de hoeken (−11, −9) en (11, 9), weg van de voet van de duikertrap (−10, +11). Beide
   golven komen uit dezelfde twee hoeken. `VeilDungeonBlueprint.encounters`.
