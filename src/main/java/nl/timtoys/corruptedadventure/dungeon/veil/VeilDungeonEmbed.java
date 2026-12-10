@@ -1,10 +1,12 @@
 package nl.timtoys.corruptedadventure.dungeon.veil;
 
+import com.mojang.logging.LogUtils;
 import nl.timtoys.corruptedadventure.dungeon.gen.ChunkIndex;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
 import nl.timtoys.corruptedadventure.dungeon.plan.Embedder;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +16,8 @@ import java.util.List;
  * out climbs the -x bank as high as the land of ring 2 stands there. Pure: the same terrain gives the same stair.
  */
 final class VeilDungeonEmbed {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
     private VeilDungeonEmbed() {
     }
 
@@ -52,10 +56,27 @@ final class VeilDungeonEmbed {
         int end = bank.x(bank.length() - 1);
         int reach = ViewArch.CREST_HALF_X + ViewArch.RAMP;
         int near = Math.max(end - reach - 2, FURTHEST + reach + 1);
-        return Embedder.firstFit(seed, ARCH_TRIES,
+        ViewArch arch = Embedder.firstFit(seed, ARCH_TRIES,
                 i -> at(terrain, near - 2 * (i / 3), ARCH_SIDE[i % 3]),
-                arch -> fits(terrain, arch, bank.top()),
+                candidate -> fits(terrain, candidate, bank.top()),
                 () -> new ViewArch(near, bank.z(), bank.top()));
+        if (LOGGER.isDebugEnabled()) {
+            // D8's embed sweep: how often the arch falls back and how high its ridge stands over the land.
+            boolean fallback = !fits(terrain, arch, bank.top());
+            LOGGER.debug("veil arch at local {} {} base {}: ridge {} over the lowest land under its crest{}", arch.x(),
+                    arch.z(), arch.base(), arch.base() - lowest(terrain, arch), fallback ? ", fallback" : "");
+        }
+        return arch;
+    }
+
+    private static int lowest(TerrainProbe terrain, ViewArch arch) {
+        int low = Integer.MAX_VALUE;
+        for (int px = arch.x() - ViewArch.CREST_HALF_X; px <= arch.x() + ViewArch.CREST_HALF_X; px++) {
+            for (int pz = arch.z() - ViewArch.CREST_HALF_Z; pz <= arch.z() + ViewArch.CREST_HALF_Z; pz++) {
+                low = Math.min(low, terrain.surface(px, pz));
+            }
+        }
+        return low;
     }
 
     private static final int ARCH_TRIES = 16;
