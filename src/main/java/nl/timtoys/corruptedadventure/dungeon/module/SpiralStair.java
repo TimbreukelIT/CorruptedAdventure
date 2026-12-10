@@ -74,6 +74,7 @@ public record SpiralStair(Transform at, int radius, int steps, int perTurn, int 
                 } else if (d <= NEWEL) {
                     if (well) {
                         s.put(x, bottom, z, Role.FLOOR);
+                        s.put(x, headroom + 1, z, Role.CEILING);
                     } else {
                         s.fill(x, bottom, z, x, headroom + 1, z, Voxel.of(Role.PILLAR), 0);
                     }

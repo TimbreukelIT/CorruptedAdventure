@@ -37,7 +37,12 @@ public final class DungeonBuilder {
                 List<Element> elements = index.at(cx, cz);
                 RoleBuffer buffer = roles(plan, elements, new ChunkPos(cx, cz));
                 if (buffer != null) {
-                    PassContext ctx = new PassContext(plan, elements, canvas, style);
+                    // This chunk only, also when the canvas covers the whole dungeon (commands, studio, tests): the
+                    // blend walks every column of its canvas and is not idempotent.
+                    TempleCanvas chunk = canvas.within(new BoundingBox(SectionPos.sectionToBlockCoord(cx), clip.minY(),
+                            SectionPos.sectionToBlockCoord(cz), SectionPos.sectionToBlockCoord(cx, 15), clip.maxY(),
+                            SectionPos.sectionToBlockCoord(cz, 15)));
+                    PassContext ctx = new PassContext(plan, elements, chunk, style);
                     BLEND.run(buffer, ctx);
                     WRITE.run(buffer, ctx);
                 }
