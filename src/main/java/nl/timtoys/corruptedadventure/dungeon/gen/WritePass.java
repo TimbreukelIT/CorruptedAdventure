@@ -16,6 +16,8 @@ import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
 import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 
+import java.util.function.IntSupplier;
+
 /**
  * Turns the chunk's roles into blocks through the style and writes them on the canvas, connections and stair corners
  * included. Air only where the world is not air already; shell only below the natural ground and only where the
@@ -24,6 +26,12 @@ import nl.timtoys.corruptedadventure.temple.TempleCanvas;
  */
 final class WritePass implements Pass {
     private static final StairsShape[] SHAPES = StairsShape.values();
+    /**
+     * How far the ground of a column may stand above the sampled natural surface before it is in doubt: the
+     * interpolation is a block or two off on rough ground.
+     */
+    static final int SURFACE_SLACK = 2;
+    private static final int UNASKED = Integer.MIN_VALUE;
 
     @Override
     public void run(RoleBuffer b, PassContext ctx) {
@@ -44,6 +52,7 @@ final class WritePass implements Pass {
                 if (ground == Integer.MIN_VALUE) {
                     continue;
                 }
+                int shellTop = UNASKED;
                 for (int y = y0; y <= y1; y++) {
                     Voxel v = b.get(x, y, z);
                     switch (v.role()) {
@@ -51,8 +60,16 @@ final class WritePass implements Pass {
                         }
                         case SHELL -> {
                             if (y < ground && !TempleCanvas.isGround(canvas.get(x, y, z))) {
-                                BlockPos world = canvas.site().world(x, y, z);
-                                canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(), world.getZ()));
+                                if (shellTop == UNASKED) {
+                                    int cx = x;
+                                    int cz = z;
+                                    shellTop = shellTop(ground, canvas.surface(x, z), () -> canvas.naturalFloor(cx, cz));
+                                }
+                                if (y < shellTop) {
+                                    BlockPos world = canvas.site().world(x, y, z);
+                                    canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(),
+                                            world.getZ()));
+                                }
                             }
                         }
                         case AIR, PORT -> {
@@ -71,6 +88,15 @@ final class WritePass implements Pass {
                 }
             }
         }
+    }
+
+    /**
+     * Below which local y a column takes shell: its ground as it lies now, unless that stands well above the natural
+     * surface, as under a temple's eaves or against a tower whose cornice the heightmap counts as ground; then the
+     * exact natural floor (asked only then: it is slow), so no shell of rock hangs in the air against what was built.
+     */
+    static int shellTop(int ground, int surface, IntSupplier naturalFloor) {
+        return ground > surface + SURFACE_SLACK ? Math.min(ground, naturalFloor.getAsInt()) : ground;
     }
 
     /** The connections and corner the connect pass worked out, on the block that came of the voxel. */

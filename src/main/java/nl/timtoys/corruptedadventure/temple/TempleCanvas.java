@@ -221,6 +221,17 @@ public final class TempleCanvas {
         return (int) Math.round(height) - site.origin().getY();
     }
 
+    /**
+     * The natural floor of a local column as a local y (the first free one above solid ground, under water too), exact
+     * from the generator and from before anything was built: unlike {@link #ground} it does not see a temple's walls or
+     * eaves. Slow (the generator works out the whole column, nothing is remembered), so only where {@link #ground} is
+     * in doubt.
+     */
+    public int naturalFloor(int x, int z) {
+        BlockPos world = site.world(x, 0, z);
+        return heights.floor(world.getX(), world.getZ()) - site.origin().getY();
+    }
+
     private int sample(int x, int z) {
         return WardenSites.sampled(Heightmap.Types.WORLD_SURFACE_WG, x, z, () -> heights.surface(x, z));
     }
