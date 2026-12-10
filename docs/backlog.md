@@ -711,6 +711,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [infra] De testlopers (`VoxelWalkerTest`, `VeilPlans.World`) rekenen slabs als volle blokken en stappen alleen hele blokken;
   een halve-blok-loper zou slab-trappen preciezer meten. (bron: f4-stairs)
 - [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
+- [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
+  2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
+  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
 
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
