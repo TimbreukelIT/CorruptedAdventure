@@ -3,6 +3,7 @@ package nl.timtoys.corruptedadventure.gametest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -327,10 +328,10 @@ public final class DungeonEncounterGameTests {
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "his bar again"))
                 // Lost his target (as when vanilla lets an unseen player go): the fight gives it back.
-                .thenExecute(() -> rig.living("chapter").get(0).setTarget(null))
-                .thenWaitUntil(() -> helper.assertTrue(rig.living("chapter").get(0).getTarget() == player, "his target again"))
+                .thenExecute(() -> rig.bearer("chapter").setTarget(null))
+                .thenWaitUntil(() -> helper.assertTrue(rig.bearer("chapter").getTarget() == player, "his target again"))
                 .thenExecute(() -> {
-                    Mob bearer = rig.living("chapter").get(0);
+                    Mob bearer = rig.bearer("chapter");
                     helper.assertValueEqual((double) bearer.getMaxHealth(), ServerConfig.DUNGEON_ENCOUNTERS.bearerHealth.get(),
                             "solo health");
                     helper.assertTrue(rig.spy.held("encounter.chapter"), "chunks held");
@@ -582,6 +583,12 @@ public final class DungeonEncounterGameTests {
             Vec3 at = Vec3.atBottomCenterOf(world(1, 0, 14));
             player.teleportTo(at.x, at.y, at.z);
             player.setDeltaMovement(Vec3.ZERO);
+        }
+
+        /** The Lanternbearer himself: after a flash his summoned brothers live in the same run, in no fixed order. */
+        Mob bearer(String encounter) {
+            return living(encounter).stream().filter(mob -> mob.getType() == EntityType.WITHER_SKELETON).findFirst()
+                    .orElseThrow(() -> new GameTestAssertException("no Lanternbearer in " + encounter));
         }
 
         List<Mob> living(String encounter) {
