@@ -33,6 +33,12 @@ record ClientRegion(WardenKind kind, String id, BoundingBox box, FogProfile prof
         return (box.minZ() + box.maxZ() + 1) * 0.5;
     }
 
+    /** Distance squared from {@code at} to the box (0 inside it). */
+    double distanceSqr(Vec3 at) {
+        double dy = Math.max(0.0, Math.max(box.minY() - at.y, at.y - (box.maxY() + 1)));
+        return flatDistanceSqr(at) + dy * dy;
+    }
+
     /** Horizontal distance squared from {@code at} to the box (0 inside it). */
     double flatDistanceSqr(Vec3 at) {
         double dx = Math.max(0.0, Math.max(box.minX() - at.x, at.x - (box.maxX() + 1)));

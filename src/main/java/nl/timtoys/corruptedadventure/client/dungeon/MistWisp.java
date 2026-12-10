@@ -11,8 +11,8 @@ import net.minecraft.world.phys.AABB;
 /**
  * One soft blob of dungeon mist ({@link DungeonParticles}): fades in, swells by {@link Look#growth} over its life and
  * thins out again, never more opaque than {@link Look#alpha}. Added straight to the particle engine with the soft
- * {@code waterfall_mist} sprites, so it needs no particle type of its own. Lit by the world, but never darker than
- * {@link Look#minLight} block light (the plume stays a beacon at night).
+ * {@code dungeon_mist} sprites from the particle atlas, so it needs no particle type of its own. Lit by the world, but
+ * never darker than {@link Look#minLight} block light (the plume stays a beacon at night).
  */
 final class MistWisp extends TextureSheetParticle {
     /**

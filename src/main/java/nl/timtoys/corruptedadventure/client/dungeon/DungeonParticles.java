@@ -23,7 +23,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>{@code veil_low}: a knee-high layer on the ground round you, flowing away from the nearest seep (the river
  *       of the plate, against you as you walk up the gully);</li>
- *   <li>{@code veil_mist}: a few faint wisps hanging in the air;</li>
+ *   <li>{@code veil_mist}: a few faint wisps hanging in the air, also just inside a mist region ahead of you (the
+ *       fog itself only starts when the camera is in it);</li>
  *   <li>{@code veil_seep}: mist flowing out under the closed blocks of the box (the portcullis) towards the nearest
  *       {@code veil_low} region; it reads the blocks in the box each tick, so it stops when the gate opens without
  *       any state of its own;</li>
@@ -32,16 +33,17 @@ import org.jetbrains.annotations.Nullable;
  * Vanilla's "Particles" option thins all of it. Client only.
  */
 final class DungeonParticles {
-    private static final ResourceLocation[] SPRITES = {CorruptedAdventure.id("waterfall_mist_0"),
-            CorruptedAdventure.id("waterfall_mist_1"), CorruptedAdventure.id("waterfall_mist_2"),
-            CorruptedAdventure.id("waterfall_mist_3")};
+    /** Soft round blobs of 16 px ({@code textures/particle/dungeon_mist_0..3}, stitched without a particle type). */
+    private static final ResourceLocation[] SPRITES = {CorruptedAdventure.id("dungeon_mist_0"),
+            CorruptedAdventure.id("dungeon_mist_1"), CorruptedAdventure.id("dungeon_mist_2"),
+            CorruptedAdventure.id("dungeon_mist_3")};
 
-    private static final MistWisp.Look KNEE = new MistWisp.Look(0.8F, 110, 0.28F, 0.4F, 0, 0.99F, true);
+    private static final MistWisp.Look KNEE = new MistWisp.Look(0.75F, 120, 0.22F, 0.4F, 0, 0.99F, true);
     private static final MistWisp.Look WISP = new MistWisp.Look(0.7F, 130, 0.12F, 0.5F, 3, 0.98F, true);
     private static final MistWisp.Look SEEP = new MistWisp.Look(0.35F, 90, 0.4F, 1.6F, 0, 0.97F, true);
-    private static final MistWisp.Look PLUME = new MistWisp.Look(0.9F, 160, 0.4F, 2.0F, 8, 1.0F, false);
+    private static final MistWisp.Look PLUME = new MistWisp.Look(1.2F, 160, 0.55F, 3.0F, 8, 1.0F, false);
 
-    private static final float KNEE_PER_TICK = 3.0F;
+    private static final float KNEE_PER_TICK = 5.0F;
     private static final float KNEE_RADIUS = 14.0F;
     private static final double KNEE_FLOW = 0.015;
     private static final float WISP_PER_TICK = 0.8F;
@@ -52,7 +54,7 @@ final class DungeonParticles {
     private static final double SEEP_FLOW = 0.05;
     /** Seep boxes larger than this many columns are sampled, not read whole. */
     private static final int SEEP_COLUMNS = 64;
-    private static final float PLUME_PER_TICK = 0.6F;
+    private static final float PLUME_PER_TICK = 1.2F;
     private static final double PLUME_RANGE = 256.0;
     private static final double PLUME_RISE = 0.12;
     /** Blocks scanned down for the ground under a knee-mist spot. */
@@ -69,16 +71,17 @@ final class DungeonParticles {
             case DECREASED -> 0.5F;
             case MINIMAL -> 0.25F;
         };
-        if (region != null) {
-            switch (region.profile().mist()) {
-                case KNEE -> knee(region, level, camera, share);
-                case WISPS -> wisps(region, level, camera, share);
-                default -> {
-                }
-            }
+        if (region != null && region.profile().mist() == FogProfile.Mist.KNEE) {
+            knee(region, level, camera, share);
         }
         for (ClientRegion emitter : ClientDungeons.regions()) {
             switch (emitter.profile().mist()) {
+                // Also in a mist region just ahead: the camera fog only starts inside, the wisps show it coming.
+                case WISPS -> {
+                    if (emitter.distanceSqr(camera) < WISP_RADIUS * WISP_RADIUS) {
+                        wisps(emitter, level, camera, share);
+                    }
+                }
                 case SEEP -> {
                     if (emitter.flatDistanceSqr(camera) < SEEP_RANGE * SEEP_RANGE) {
                         seep(emitter, level, share);
@@ -110,7 +113,7 @@ final class DungeonParticles {
                 continue;
             }
             double[] flow = awayFromSeep(x, z);
-            add(level, x, ground + 0.15 + RANDOM.nextFloat() * 0.35, z,
+            add(level, x, ground + 0.1 + RANDOM.nextFloat() * 0.2, z,
                     flow[0] * KNEE_FLOW + jitter(0.004), 0.0, flow[1] * KNEE_FLOW + jitter(0.004), KNEE);
         }
     }
