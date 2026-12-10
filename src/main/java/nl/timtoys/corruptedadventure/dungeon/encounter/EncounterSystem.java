@@ -12,6 +12,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -518,9 +519,11 @@ public final class EncounterSystem implements DungeonSystem {
                     continue;
                 }
                 if (entity == null) {
-                    // Missing: gone only if the chunk it was last seen in is ticking (else it is merely unloaded).
+                    // Missing: gone only if the chunk it was last seen in is ticking with its entities loaded (else it
+                    // is merely unloaded, or its entities are still on their way from disk after a login or restart).
                     BlockPos seen = run.lastSeen.get(uuid);
-                    if (seen != null && !level.isPositionEntityTicking(seen)) {
+                    if (seen != null && (!level.isPositionEntityTicking(seen)
+                            || !level.areEntitiesLoaded(ChunkPos.asLong(seen)))) {
                         run.misses.remove(uuid);
                         continue;
                     }
