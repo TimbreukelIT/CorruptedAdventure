@@ -70,6 +70,13 @@ Kanttekeningen bij de metingen:
 - Eerder in de ronde: GameTest `theMinibossBar…` pakte soms een opgeroepen broeder i.p.v. de Lantaarndrager (`rig.bearer`).
 - Review: 7 reviewers (`build/test/review/d8-*.txt`); de rest staat in `docs/backlog.md` § dungeons (D8).
 
+## 4b. Besluiten na D8 (gebruiker, 2026-12-10)
+- **Determinisme rond het Sluierklooster:** eerst mergen (gedaan, `d48c24fc`); een aparte worldgen-agent zoekt de oorzaak.
+- **Plantijd:** vóór D9–D11 komt vooraf plannen buiten de serverthread (aparte agent).
+- **Vredig:** de eenmalige miniboss telt op Vredig niet als verslagen. Zijn encounter gaat terug naar wachten, de mistpoort
+  blijft dicht en hij staat er weer zodra de moeilijkheid hoger is (`EncounterSystem.waitsOutPeace`, GameTest
+  `onPeacefulTheMinibossWaitsAndIsNeverLost`). Gewone encounters ruimen zich op Vredig nog steeds zelf op.
+
 ## 5. Lijst voor D9–D11 (engine)
 1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een
    haperende eerste aankomst. Bij het starten van de wereld of bij de structure-start plannen, en de chunk wachten laten.

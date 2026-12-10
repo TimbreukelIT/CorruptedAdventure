@@ -176,12 +176,15 @@ Voorlopig (bevestigen bij de teststop):
   Wie de dungeon uit vlucht, wordt dus niet achtervolgd.
 - **Wie telt:** creative- en spectatorspelers starten geen encounter en worden niet aangevallen; de piek van de sectie (D4)
   telt wel elke aanwezige speler, dus een creative-toeschouwer vergroot de golf (alleen dev).
-- **Vrede (peaceful):** vanilla haalt monsters meteen weg, dus encounters ruimen zichzelf op en de poorten gaan open zonder
-  gevecht. Bewust zo gelaten (de moeilijkheidsgraad is de keuze van de speler).
+- **Vrede (peaceful):** vanilla haalt monsters meteen weg, dus gewone encounters ruimen zichzelf op en hun poorten gaan open
+  zonder gevecht. De eenmalige miniboss niet meer: zie het besluit bij D8 hieronder.
 - **Miniboss-balk:** wit, titel "De Eerste Lantaarndrager", voor de spelers in zijn sectie en iedereen binnen 24 blokken.
 
 
 ## D8 — integratie (koppeling)
+- (Besluiten van de gebruiker na D8, 2026-12-10, zie D8-uitkomst.md §4b en de beslissingenlog: de eenmalige miniboss telt
+  op Vredig niet als verslagen en wacht tot de moeilijkheid hoger is; eerst mergen, het determinisme rond het Sluierklooster
+  apart uitzoeken; vóór D9–D11 vooraf plannen buiten de serverthread.)
 - Onderkerk 2 + 2: D7 maakt per golf zoveel broeders als er spawnpunten zijn (+1 per extra speler). De spec heeft daarom 2
   punten (was 4, dat gaf solo 4 + 4): de hoeken (−11, −9) en (11, 9), weg van de voet van de duikertrap (−10, +11). Beide
   golven komen uit dezelfde twee hoeken. `VeilDungeonBlueprint.encounters`.
