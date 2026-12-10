@@ -7,6 +7,7 @@ import nl.timtoys.corruptedadventure.dungeon.module.FrameSink;
 import nl.timtoys.corruptedadventure.dungeon.module.Module;
 import nl.timtoys.corruptedadventure.dungeon.module.ModuleContext;
 import nl.timtoys.corruptedadventure.dungeon.module.Transform;
+import nl.timtoys.corruptedadventure.dungeon.module.Treads;
 import nl.timtoys.corruptedadventure.dungeon.plan.Shape;
 import nl.timtoys.corruptedadventure.dungeon.style.Form;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
@@ -78,8 +79,9 @@ public record BankStair(int startX, int z, int[] feet, int[] ground) implements 
             }
             int f = feet[i];
             int g = ground[i];
-            boolean rising = i + 1 < feet.length && feet[i + 1] > f;
-            Voxel tread = rising ? Voxel.of(Role.STAIR, Form.STAIR, Direction.WEST) : Voxel.of(Role.FLOOR);
+            // Out of the gate at its own level: the first column is never a step.
+            Voxel tread = Treads.at(i == 0 ? f : feet[i - 1], f, i + 1 < feet.length ? feet[i + 1] : f, Direction.WEST,
+                    Voxel.of(Role.FLOOR));
             int wallTop = Math.max(Math.min(g - 1, f + 2), f);
             for (int across = -HALF - WALL; across <= HALF + WALL; across++) {
                 int zz = z + across;

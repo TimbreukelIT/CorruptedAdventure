@@ -33,7 +33,9 @@ public record FontPlatforms(int centreX, int centreZ, int floor, int height, Lis
     public BoundingBox bounds() {
         BoundingBox box = null;
         for (BlockPos c : centres) {
-            BoundingBox one = new BoundingBox(c.getX() - 2, floor + 1, c.getZ() - 2, c.getX() + 2, floor + height, c.getZ() + 2);
+            int reach = height + 1;
+            BoundingBox one = new BoundingBox(c.getX() - reach, floor + 1, c.getZ() - reach, c.getX() + reach, floor + height,
+                    c.getZ() + reach);
             box = box == null ? one : BoundingBox.encapsulatingBoxes(List.of(box, one)).orElseThrow();
         }
         return box;
@@ -68,10 +70,12 @@ public record FontPlatforms(int centreX, int centreZ, int floor, int height, Lis
                     s.put(p.getX() + dx, top, p.getZ() + dz, Voxel.of(dx == 0 && dz == 0 ? Role.FLOOR_ACCENT : Role.FLOOR), 0);
                 }
             }
-            // The step on the font's side: the wall stands close behind.
+            // The steps on the font's side, one per level: the highest in the dais's top layer, against it.
             Direction in = outward(p.getX(), p.getZ()).getOpposite();
-            BlockPos step = p.relative(in, 2);
-            for (int y = floor + 1; y < top; y++) {
+            for (int k = 0; k < height; k++) {
+                BlockPos step = p.relative(in, 2 + k);
+                int y = top - k;
+                s.fill(step.getX(), floor + 1, step.getZ(), step.getX(), y - 1, step.getZ(), Voxel.of(Role.STAIR), 0);
                 s.put(step.getX(), y, step.getZ(), Voxel.of(Role.STAIR, Form.STAIR, in.getOpposite()), 0);
             }
         }

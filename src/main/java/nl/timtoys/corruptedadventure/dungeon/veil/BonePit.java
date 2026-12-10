@@ -29,10 +29,18 @@ public record BonePit(BoundingBox floor, BoundingBox pit) implements Module {
         return new Shape.Box(new BoundingBox(pit.minX(), pit.minY() - 1, pit.minZ(), pit.maxX(), floor.maxY(), pit.maxZ()));
     }
 
-    /** The walking level of the step at column {@code x}, or the pit's floor where there is none. */
+    /** How many levels the pit lies under the floor's walking level. */
+    public int depth() {
+        return floor.maxY() + 1 - pit.minY();
+    }
+
+    /**
+     * The walking level of the step at column {@code x}, or the pit's floor where there is none: one up per column to
+     * the floor's own level just past the pit's +x side, where the top step lies in the floor's layer.
+     */
     public int feet(int x) {
-        int up = x - (pit.maxX() - 2);
-        return up < 0 ? pit.minY() : pit.minY() + 1 + up;
+        int up = x - (pit.maxX() - (depth() - 2));
+        return up < 0 ? pit.minY() : Math.min(pit.minY() + depth(), pit.minY() + 1 + up);
     }
 
     @Override
@@ -47,6 +55,10 @@ public record BonePit(BoundingBox floor, BoundingBox pit) implements Module {
                 boolean inside = x >= pit.minX() && x <= pit.maxX() && z >= pit.minZ() && z <= pit.maxZ();
                 if (!inside) {
                     s.fill(x, pit.minY() - 1, z, x, floor.maxY() - 1, z, Voxel.of(Role.WALL), 0);
+                    if (x == pit.maxX() + 1 && z >= pit.minZ() && z <= pit.maxZ()) {
+                        // The top step, cut into the rim in the floor's own layer.
+                        s.put(x, floor.maxY(), z, Role.STAIR, Form.STAIR, Direction.EAST);
+                    }
                     continue;
                 }
                 int f = feet(x);
