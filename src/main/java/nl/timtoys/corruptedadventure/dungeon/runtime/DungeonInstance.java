@@ -350,6 +350,11 @@ public final class DungeonInstance {
         }
     }
 
+    /** Its state changed (a system's own saved state): saved with the next save of the level. */
+    void markDirty() {
+        dirty.run();
+    }
+
     /** A light source a survival player placed: gone again at the reset. */
     public void recordLight(BlockPos pos) {
         if (lights.add(pos.immutable())) {

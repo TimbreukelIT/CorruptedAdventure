@@ -31,4 +31,11 @@ public interface DungeonContext {
 
     /** Keeps the chunks of the active sections loaded for {@code owner}, or lets them go. */
     void holdChunks(String owner, boolean hold);
+
+    /**
+     * The dungeon is saved again ({@link DungeonSystem#save}): a system whose own saved state changed without a flag or
+     * value changing calls this, or the change is lost at the next stop. Flags and values mark it themselves.
+     */
+    default void markDirty() {
+    }
 }
