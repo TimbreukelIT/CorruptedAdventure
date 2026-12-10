@@ -20,6 +20,8 @@ public final class DungeonCommand {
         DungeonStateCommand.attach(root);
         DungeonAnimCommand.attach(root);
         DungeonEncounterCommand.attach(root);
+        // dungeons (D6): test regions and values for the client's fog.
+        DungeonFxCommand.attach(root);
         return root;
     }
 }

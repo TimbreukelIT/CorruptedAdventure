@@ -680,6 +680,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
 - [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
 - [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
 - [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7)
@@ -699,6 +700,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 ### dungeons (D5c)
 - [blocks] Mistpoort `veil_mist_barrier`: "dichter naar onder, lichter boven" over de hele poort vraagt een blockstate (bijv. `part` = bottom/middle/top, gezet in `updateShape` of door de structuur); één texture per blok kent zijn plaats in de poort niet, en een verloop per blok geeft strepen. (bron: D5c, feedback main)
 - [blocks] `SealHearthBlock.SHAPE` (12 × 8 × 12) kan de brede onderrand van het D5c-model volgen (14 × 1 × 14 onderaan), zodat omlijning en model passen. (bron: D5c)
+
+### dungeons (D6)
+- [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
 
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)

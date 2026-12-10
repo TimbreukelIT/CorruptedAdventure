@@ -112,6 +112,25 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D5c — textures
 
 ## D6 — sfeer
+**Besloten (gebruiker 2026-12-10, niet meer voorlopig; in `02-beslissingenlog.md`):** geluid (lage wind + druppels), mistkleur
+gedimd met het licht, pluim dag en nacht met gloed, `syncRange` 128. Details in `D6.md` §8.
+- **Geluid → vanilla:** loop `ambient.soul_sand_valley.loop` (volume 0,35, toonhoogte 0,7: "lage wind") in `veil_mist`, plus verre
+  druppels (`pointed_dripstone.drip_water`, elke 3–8 s op 6–14 blokken); de vanilla grot-mood speelt gewoon mee. Een regio met een
+  eigen `ambient` speelt die (0,5, toonhoogte 1). `FogProfiles`, `DungeonAmbience`. *(besloten)*
+- **Mistkleur:** wit-grijs (0,80/0,82/0,85), gedimd door het licht bij de camera: donker 0,30, bij vol licht 0,85; in de mist
+  `veil_mist` gaat de fogkleur 90 % die kant op, in `veil_low` 50 %. `DungeonFog`, `FogMath.DARK/BRIGHT`. *(besloten)*
+- **Pluim:** dag en nacht, met een minimaal bloklicht 8 (baken in het donker; overdag zwak tegen de lichte lucht);
+  `veil_plume`-regio = de kolom. *(besloten)*
+- **Pluim op ~150 en `syncRange`:** default `[dungeons] syncRange` 128 (bouwt dint-finish op `f4/dungeon-int`). *(besloten)*
+
+Nog voorlopig:
+- **Geulmist voor wie het zegel brak (VRAAG §6) → a:** gelijk voor iedereen tot fase 5; geen extra sync.
+- **Dichtheid → zicht:** zicht = 20 × (1 − density), minimaal 2 (0,2 → 16, 0,5 → 10, 0,6 → 8, 0,8 → 4); far = 2,3 × zicht
+  (conventie van de arenamist); de lampen dunnen met de waarde `fog.<regio-id>` (0–1): density × (1 − waarde). `FogMath`.
+- **`veil_low`:** geen muur maar een waas: far 3 × die van dezelfde density, near op 45 % daarvan, plus kniemist die van de
+  dichtstbijzijnde seep af stroomt.
+- **Mistsluiers in `veil_mist`:** een paar vage plukken rond je, ook net binnen een mistregio vóór je (de camerafog begint pas als
+  je erin staat). Mistdeeltjes met eigen zachte sprites `dungeon_mist_0..3` (16 px).
 
 ## D7 — encounters
 Besloten door de gebruiker (2026-12-10, niet meer voorlopig; zie D7.md "Besluiten" en de beslissingenlog):
