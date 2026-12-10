@@ -683,6 +683,11 @@ public final class DungeonEncounterGameTests {
                     held.put(owner, hold);
                     c.holdChunks(owner, hold);
                 }
+
+                @Override
+                public void markDirty() {
+                    c.markDirty();
+                }
             };
         }
 

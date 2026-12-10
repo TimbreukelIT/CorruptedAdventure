@@ -29,12 +29,19 @@ import nl.timtoys.corruptedadventure.temple.WardenSite;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 import software.bernie.geckolib.animation.AnimatableManager;
-import software.bernie.geckolib.animation.AnimationController;
 import software.bernie.geckolib.animation.AnimationState;
 import software.bernie.geckolib.animation.PlayState;
-import software.bernie.geckolib.animation.RawAnimation;
-import java.util.Map;
+import nl.timtoys.corruptedadventure.entity.warden.motion.CancelReason;
+import nl.timtoys.corruptedadventure.entity.warden.motion.GaitTracker;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenAttackRunner;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenBodyController;
 import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenGait;
+import nl.timtoys.corruptedadventure.entity.warden.motion.WardenMoveControl;
+import software.bernie.geckolib.animation.RawAnimation;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * The Sun Warden, seal warden of boundary 2 to 3 (plate zegelwachter-grens2-3): a four-armed sandstone sentinel.
@@ -44,8 +51,11 @@ import nl.timtoys.corruptedadventure.entity.warden.motion.WardenControllers;
  * A touched seal pedestal sends out a dew wave that sweeps the sand away and stuns it, once per pedestal.</li>
  * <li>Phase 3: the storm wall closes to about half the floor, blind and hurt outside it; the heart stays bare.</li>
  * </ul>
- * The attacks are in {@link SunAttacks}, the arena in {@link SunArenaChanges}. The client reads the synced runes, heart,
- * storm radius and arena middle and draws the storm wall's particles itself.
+ * The attacks are in {@link SunAttacks}, timed by the shared attack runner ({@link SunWardenMotion}'s specs) and chosen
+ * by {@link SunRhythm}; the arena is in {@link SunArenaChanges}. It walks with weight and turns only through the turning
+ * API (MOTION §3 M2). A stun plays {@code stagger_in}, then kneels, then {@code rise}; a phase change plays its break,
+ * and the new skin, dunes or storm start on the break's frame. The client reads the synced runes, heart, storm radius
+ * and arena middle and draws the storm wall's particles itself.
  */
 public final class SunWarden extends SealWarden {
     private static final EntityDataAccessor<Integer> DATA_RUNES =
@@ -56,6 +66,10 @@ public final class SunWarden extends SealWarden {
             SynchedEntityData.defineId(SunWarden.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<BlockPos> DATA_CENTER =
             SynchedEntityData.defineId(SunWarden.class, EntityDataSerializers.BLOCK_POS);
+    /** Height of the sun disc's middle above its feet, blocks. */
+    private static final double DISC_HEIGHT = 9.5;
+    /** Blocks a tick the walk clip's feet cover at speed 1 (the clip's stride over its length). */
+    private static final double WALK_STRIDE = 0.16;
     private static final DustParticleOptions STORM_DUST = new DustParticleOptions(new Vector3f(0.82F, 0.66F, 0.42F), 4.0F);
 
     private final SunWardenPart heart;
@@ -66,6 +80,21 @@ public final class SunWarden extends SealWarden {
     private boolean heartHit;
     /** Client: ticks since the awakening began. */
     private int wakeAge;
+    /** Both sides: the phase it last saw and the ticks since it changed (the break frame shows the new phase). */
+    private int seenPhase = -1;
+    private int phaseAge = Integer.MAX_VALUE / 2;
+    /** Server: game time from which it may choose its next attack, and when the last one ended. */
+    private long nextAttackTime;
+    private long lastAttackEnd;
+    private long nextStormCallTime;
+    /** Server: what follows the attack that just ended, on the same tick (a string). */
+    @Nullable
+    private SunAttack followUp;
+    /** Server: no attack and no walking before this tick count (it rises from a stun, or a sweep plays out). */
+    private int stillUntil;
+    private boolean wasStunned;
+    /** Server: ticks its prey has kept behind it. */
+    private int behindTicks;
 
     public SunWarden(EntityType<? extends SunWarden> type, Level level) {
         super(type, level);
@@ -74,6 +103,7 @@ public final class SunWarden extends SealWarden {
         attacks = new SunAttacks(this);
         changes = new SunArenaChanges(this);
         setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
+        useWardenMoveControl();
     }
 
     @Override
@@ -84,8 +114,7 @@ public final class SunWarden extends SealWarden {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(1, new SunWardenAttackGoal(this));
-        goalSelector.addGoal(2, new SunWardenMoveGoal(this));
+        goalSelector.addGoal(1, new SunWardenFightGoal(this));
     }
 
     @Override
@@ -114,6 +143,27 @@ public final class SunWarden extends SealWarden {
 
     void setStormRadius(float radius) {
         entityData.set(DATA_STORM, radius);
+    }
+
+    /** The storm call bares the heart (arms up) and covers it again when it ends. */
+    void setCalling(boolean calling) {
+        entityData.set(DATA_CALLING, calling);
+    }
+
+    /**
+     * The phase the client shows: the new one from the break frame of its phase clip on (the glaive hits the floor, the
+     * disc breaks), before that the last one.
+     */
+    public int shownPhase() {
+        int phase = phase();
+        if (seenPhase != -1 && phase > seenPhase) {
+            // Client: the new phase came in with a packet, its age starts on the next tick.
+            return seenPhase;
+        }
+        if (phase <= 1) {
+            return phase;
+        }
+        return phaseAge >= (phase == 2 ? SunWardenTimings.DUNE_BREAK : SunWardenTimings.SUN_BREAK) ? phase : phase - 1;
     }
 
     /** Whether the client still draws the statue's crust. */
@@ -166,12 +216,13 @@ public final class SunWarden extends SealWarden {
 
     @Override
     protected int phaseTransitionTicks(int phase) {
-        return SunWardenTimings.ROAR;
+        return SunWardenTimings.PHASE_CHANGE;
     }
 
     @Override
     protected void onWakeStart() {
         changes.reset();
+        wasStunned = false;
         entityData.set(DATA_RUNES, 15);
         entityData.set(DATA_CENTER, frame().origin());
         playSound(SoundEvents.RESPAWN_ANCHOR_SET_SPAWN, 4.0F, 0.5F);
@@ -182,42 +233,200 @@ public final class SunWarden extends SealWarden {
         playSound(SoundEvents.RAVAGER_ROAR, 4.0F, 0.5F);
     }
 
+    /** The phase clip (triggered by the base as the interrupt clip) plays; the arena changes wait for its break frame. */
     @Override
     protected void onPhaseStart(int phase) {
-        if (!(level() instanceof ServerLevel level)) {
-            return;
-        }
         entityData.set(DATA_CALLING, false);
-        triggerAnim(SunWardenAnimations.ACTION, SunWardenAnimations.ROAR);
-        playSound(SoundEvents.WARDEN_ROAR, 4.0F, 0.7F);
-        changes.startPhase(level, phase);
+        followUp = null;
+        // Counted from this tick, so the break lands on the clip's break frame (the client counts from the packet).
+        seenPhase = phase;
+        phaseAge = 0;
+        playSound(SoundEvents.RAVAGER_STUNNED, 4.0F, 0.5F);
     }
 
     @Override
     protected void fightTick(ServerLevel level, @Nullable WardenArena arena) {
         attacks.tickWorld(level);
+        tickPhaseBreak(level);
         changes.tick(level);
+        tickRise();
+        tickBehind();
+        startFollowUp();
     }
 
-    void beginAttack(SunAttack attack, LivingEntity target) {
-        if (level() instanceof ServerLevel level) {
-            faceTowards(target.position(), 30.0F);
-            triggerAnim(SunWardenAnimations.ACTION, attack.animation);
-            entityData.set(DATA_CALLING, attack == SunAttack.STORM_CALL);
-            attacks.begin(level, attack);
+    /** The phase clip's break frame and roar, on the server's clock (clip time = server time, blend included). */
+    private void tickPhaseBreak(ServerLevel level) {
+        int phase = phase();
+        if (phase < 2) {
+            return;
+        }
+        int breakTick = phase == 2 ? SunWardenTimings.DUNE_BREAK : SunWardenTimings.SUN_BREAK;
+        if (phaseAge == breakTick) {
+            changes.startPhase(level, phase);
+            if (phase == 2) {
+                // The glaive hits the floor in front of it.
+                playSound(SoundEvents.GENERIC_EXPLODE.value(), 4.0F, 0.5F);
+                level.sendParticles(new BlockParticleOption(ParticleTypes.FALLING_DUST, Blocks.SAND.defaultBlockState()),
+                        getX(), getY() + 0.5, getZ(), 160, 4.0, 0.4, 4.0, 0.0);
+            } else {
+                // The sun disc behind its head breaks.
+                playSound(SoundEvents.GLASS_BREAK, 4.0F, 0.5F);
+                level.sendParticles(ParticleTypes.FLAME, getX(), getY() + DISC_HEIGHT, getZ(), 80, 1.5, 1.5, 1.5, 0.08);
+            }
+        } else if (phaseAge == (phase == 2 ? SunWardenTimings.DUNE_ROAR : SunWardenTimings.SUN_ROAR)) {
+            playSound(SoundEvents.WARDEN_ROAR, 4.0F, 0.7F);
         }
     }
 
-    void endAttack() {
-        entityData.set(DATA_CALLING, false);
+    /** After a stun it stands up on its glaive ({@code rise}) before it walks or strikes again. */
+    private void tickRise() {
+        boolean stunned = isStunned();
+        if (wasStunned && !stunned && isAlive()) {
+            if (!isChangingPhase()) {
+                // A phase clip that took over the stagger plays on; it ends standing.
+                triggerAnim(WardenControllers.BODY, SunWardenAnimations.RISE);
+            }
+            stillUntil = tickCount + SunWardenTimings.RISE;
+        }
+        wasStunned = stunned;
     }
 
-    void faceTowards(Vec3 point, float maxTurn) {
-        float wanted = (float) (Mth.atan2(point.z - getZ(), point.x - getX()) * Mth.RAD_TO_DEG) - 90.0F;
-        float yaw = Mth.approachDegrees(yBodyRot, wanted, maxTurn);
-        setYRot(yaw);
-        setYBodyRot(yaw);
-        setYHeadRot(yaw);
+    /** Counts the ticks its prey keeps behind it (more than 120 degrees off its facing); back in front it starts over. */
+    private void tickBehind() {
+        LivingEntity target = getTarget();
+        if (target == null) {
+            behindTicks = 0;
+            return;
+        }
+        float off = Math.abs(Mth.wrapDegrees(yawTo(position(), target.position()) - getYRot()));
+        if (off > 120.0F) {
+            behindTicks++;
+        } else if (off < 90.0F) {
+            behindTicks = 0;
+        }
+    }
+
+    private void startFollowUp() {
+        SunAttack next = followUp;
+        followUp = null;
+        if (next == null) {
+            return;
+        }
+        LivingEntity target = getTarget();
+        if (!mayStrike() || target == null || !strike(next, target)) {
+            rest(next == SunAttack.SWEEP_RETURN ? SunAttack.SWEEP_STRING : null);
+        }
+    }
+
+    /** The pause after {@code ended} (null: no clip still running). */
+    private void rest(@Nullable SunAttack ended) {
+        nextAttackTime = level().getGameTime() + SunRhythm.pause(phase(), random);
+        if (ended == SunAttack.SWEEP_STRING) {
+            // Its clip runs on to its end without the backhand: it stands until then instead of sliding off planted.
+            stillUntil = Math.max(stillUntil,
+                    tickCount + SunWardenMotion.SWEEP_RAGE.length() - SunWardenMotion.STRING_HANDOVER);
+        }
+    }
+
+    // ------------------------------------------------------------------------------------------------ attacks
+
+    /** The gate before it walks or strikes: fighting, not stunned, not changing phase, not rising or standing still. */
+    public boolean mayStrike() {
+        return mayAttack() && tickCount >= stillUntil;
+    }
+
+    /** Whether its pause is over. */
+    boolean restedEnough() {
+        return level().getGameTime() >= nextAttackTime;
+    }
+
+    /** Ticks its prey has kept behind it. */
+    int behindTicks() {
+        return behindTicks;
+    }
+
+    /** Ticks since its last attack ended. */
+    long ticksSinceAttack() {
+        return level().getGameTime() - lastAttackEnd;
+    }
+
+    /** Starts {@code attack} at {@code target} on the runner; false when one already runs. Public for the GameTests. */
+    public boolean strike(SunAttack attack, LivingEntity target) {
+        WardenAttackRunner runner = attackRunner();
+        boolean started = runner.start(this, attack.spec, attack, target);
+        if (started && attack == SunAttack.STORM_CALL) {
+            // From its start, not its plan: a plan can still be dropped (stun, re-plan).
+            nextStormCallTime = level().getGameTime() + SunWardenConfig.STORM_CALL_COOLDOWN.get();
+        }
+        return started;
+    }
+
+    /** The attack after the pause, by its rhythm. */
+    SunAttack plan(LivingEntity target) {
+        long now = level().getGameTime();
+        boolean stormDue = phase() >= 2 && now >= nextStormCallTime;
+        boolean behind = behindTicks >= SunWardenConfig.REAR_TICKS.get();
+        return SunRhythm.pick(phase(), distanceTo2d(target), stormDue, behind, lungeFits(target), random);
+    }
+
+    /** The runner ended {@code attack}: the string goes on, or it rests. */
+    void attackEnded(SunAttack attack, boolean completed) {
+        if (attack == SunAttack.STORM_CALL) {
+            entityData.set(DATA_CALLING, false);
+        }
+        if (attack == SunAttack.REAR_STRIKE) {
+            behindTicks = 0;
+        }
+        lastAttackEnd = level().getGameTime();
+        LivingEntity target = getTarget();
+        SunAttack next = completed && target != null
+                ? SunRhythm.followUp(phase(), attack, distanceTo2d(target), lungeFits(target)) : null;
+        if (next != null) {
+            followUp = next;
+        } else {
+            rest(completed ? attack : null);
+        }
+    }
+
+    /** Whether a lunge toward {@code target} ends inside its leash (and so inside the arena). */
+    boolean lungeFits(LivingEntity target) {
+        Vec3 to = target.position().subtract(position());
+        double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+        if (flat < 1.0E-3) {
+            return false;
+        }
+        double reach = SunWardenMotion.LUNGE_DISTANCE / flat;
+        Vec3 end = position().add(to.x * reach, 0.0, to.z * reach);
+        Vec3 center = arenaCenter();
+        return Mth.lengthSquared(end.x - center.x, end.z - center.z) <= SunWardenFightGoal.LEASH * SunWardenFightGoal.LEASH;
+    }
+
+    double distanceTo2d(LivingEntity target) {
+        return Math.sqrt(Mth.lengthSquared(target.getX() - getX(), target.getZ() - getZ()));
+    }
+
+    /** Its legs' speed share now (0 standing, 1 full stride). */
+    double walkShare() {
+        return getMoveControl() instanceof WardenMoveControl move ? move.currentSpeed() : 0.0;
+    }
+
+    @Override
+    public WardenGait gait() {
+        WardenGait gait = super.gait();
+        double stop = SunWardenConfig.APPROACH_STOP.get();
+        return new WardenGait(gait.walkTurnDeg(), gait.accelTicks(), gait.decelTicks(), gait.turnFirstDeg(), stop,
+                Math.max(stop, SunWardenConfig.APPROACH_GO.get()), false);
+    }
+
+    @Override
+    @Nullable
+    protected String interruptClip(CancelReason reason) {
+        return switch (reason) {
+            case STUN -> SunWardenAnimations.STAGGER_IN;
+            case PHASE -> phase() >= 3 ? SunWardenAnimations.PHASE_3 : SunWardenAnimations.PHASE_2;
+            case DEATH -> WardenControllers.DEATH;
+            case SLEEP -> null;
+        };
     }
 
     @Override
@@ -256,6 +465,12 @@ public final class SunWarden extends SealWarden {
     protected void onSleep() {
         attacks.reset();
         changes.reset();
+        followUp = null;
+        nextAttackTime = 0L;
+        nextStormCallTime = 0L;
+        stillUntil = 0;
+        behindTicks = 0;
+        wasStunned = false;
         entityData.set(DATA_RUNES, 0);
         entityData.set(DATA_CALLING, false);
         entityData.set(DATA_STORM, 0.0F);
@@ -280,6 +495,7 @@ public final class SunWarden extends SealWarden {
         if (isRemoved()) {
             return;
         }
+        tickPhaseAge();
         if (level().isClientSide()) {
             clientTick();
         } else if (tickCount % 5 == 0) {
@@ -309,6 +525,19 @@ public final class SunWarden extends SealWarden {
         heart.yOld = oy;
         heart.zo = oz;
         heart.zOld = oz;
+    }
+
+    private void tickPhaseAge() {
+        int phase = phase();
+        if (seenPhase == -1) {
+            // Seen for the first time (loaded, or a client starts to watch it): its phase is not new.
+            seenPhase = phase;
+        } else if (phase != seenPhase) {
+            seenPhase = phase;
+            phaseAge = 0;
+        } else if (phaseAge < Integer.MAX_VALUE / 2) {
+            phaseAge++;
+        }
     }
 
     /** Sand off the waking statue and the dying one, and the storm wall. Particles only. */
@@ -378,28 +607,36 @@ public final class SunWarden extends SealWarden {
 
     // ------------------------------------------------------------------------------------------------ GeckoLib
 
-    @Override
-    public String attackController() {
-        return SunWardenAnimations.ACTION;
-    }
-
+    /**
+     * MOTION MB-8: the ambient and guard overlays first, the body last (it wins on its bones). The walk plays at the pace
+     * of its feet over the ground, everything else at 1, so the server's ticks stay the clips' ticks.
+     */
     @Override
     public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
-        controllers.add(new AnimationController<>(this, SunWardenAnimations.AMBIENT, 0, this::ambientAnimation));
-        controllers.add(new AnimationController<>(this, SunWardenAnimations.BODY, 6, this::bodyAnimation));
-        controllers.add(new AnimationController<>(this, SunWardenAnimations.GUARD, 8, this::guardAnimation));
-        // Attacks start without a blend, so the damage tick is the clip's tick; the roar blends in (MOTION MB-8).
-        controllers.add(WardenControllers.action(this, SunWardenAnimations.ACTION, Map.of(
-                        SunWardenAnimations.SWEEP, once(SunWardenAnimations.SWEEP),
-                        SunWardenAnimations.THROW, once(SunWardenAnimations.THROW),
-                        SunWardenAnimations.SPIKES, once(SunWardenAnimations.SPIKES),
-                        SunWardenAnimations.STORM_CALL, once(SunWardenAnimations.STORM_CALL),
-                        SunWardenAnimations.ROAR, once(SunWardenAnimations.ROAR)),
-                Map.of(SunWardenAnimations.ROAR, WardenControllers.INTERRUPT_BLEND), null));
+        controllers.add(WardenControllers.overlay(this, SunWardenAnimations.AMBIENT, 0, this::ambientAnimation));
+        controllers.add(WardenControllers.overlay(this, SunWardenAnimations.GUARD, 8, this::guardAnimation));
+        Map<String, RawAnimation> clips = new HashMap<>();
+        for (String clip : SunWardenMotion.TRIGGERED) {
+            clips.put(clip, once(clip));
+        }
+        clips.put(WardenControllers.DEATH, SunWardenAnimations.DEATH);
+        int blend = WardenControllers.INTERRUPT_BLEND;
+        WardenBodyController<SunWarden> body = WardenControllers.body(this, 6, SunWarden::stateClip, clips, Map.of(
+                SunWardenAnimations.STAGGER_IN, blend, SunWardenAnimations.RISE, blend, SunWardenAnimations.PHASE_2, blend,
+                SunWardenAnimations.PHASE_3, blend, WardenControllers.DEATH, blend));
+        body.setAnimationSpeedHandler(warden -> body.getTriggeredAnimation() == null
+                && body.getCurrentRawAnimation() == SunWardenAnimations.WALK ? warden.strideSpeed() : 1.0);
+        controllers.add(body);
     }
 
     private static RawAnimation once(String name) {
         return RawAnimation.begin().thenPlay(name);
+    }
+
+    /** Client: the walk clip's speed, from how fast its feet really go (MOTION MB-5). */
+    private double strideSpeed() {
+        double ground = walkAnimation.speed() / 4.0;
+        return Mth.clamp(ground / WALK_STRIDE, 0.6, 1.5);
     }
 
     private PlayState ambientAnimation(AnimationState<SunWarden> animation) {
@@ -409,16 +646,16 @@ public final class SunWarden extends SealWarden {
         return animation.setAndContinue(SunWardenAnimations.AMBIENT_LOOP);
     }
 
-    private PlayState bodyAnimation(AnimationState<SunWarden> animation) {
+    private RawAnimation stateClip() {
         if (isDeadOrDying()) {
-            return animation.setAndContinue(SunWardenAnimations.DEATH);
+            return SunWardenAnimations.DEATH;
         }
-        return animation.setAndContinue(switch (state()) {
+        return switch (state()) {
             case SLEEPING -> SunWardenAnimations.STATUE;
             case WAKING -> SunWardenAnimations.WAKE;
             case ACTIVE -> isStunned() ? SunWardenAnimations.STUNNED
-                    : animation.isMoving() ? SunWardenAnimations.WALK : SunWardenAnimations.IDLE;
-        });
+                    : gaitTracker().gait() == GaitTracker.Gait.WALK ? SunWardenAnimations.WALK : SunWardenAnimations.IDLE;
+        };
     }
 
     private PlayState guardAnimation(AnimationState<SunWarden> animation) {

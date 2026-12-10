@@ -197,11 +197,13 @@ public final class DungeonBlockGameTests {
             helper.assertFalse(loot.isEmpty(), "the ossuary chest is never empty");
             loot.forEach(stack -> helper.assertTrue(allowed.contains(stack.getItem()), "placeholder consumable: " + stack));
         }
-        for (Block light : List.of(Blocks.TORCH, Blocks.WALL_TORCH, Blocks.SOUL_TORCH, Blocks.SOUL_WALL_TORCH,
-                Blocks.LANTERN, Blocks.SOUL_LANTERN)) {
+        for (Block light : List.of(Blocks.LANTERN, Blocks.SOUL_LANTERN)) {
             helper.assertTrue(light.defaultBlockState().is(ModTags.Blocks.DUNGEON_LIGHT_SOURCES), light + " may be placed");
         }
-        helper.assertFalse(Blocks.CANDLE.defaultBlockState().is(ModTags.Blocks.DUNGEON_LIGHT_SOURCES), "candles stack: not");
+        // Only hanging lanterns (2026-12-10): nothing that stands on the floor, nothing to stack.
+        for (Block light : List.of(Blocks.TORCH, Blocks.WALL_TORCH, Blocks.SOUL_TORCH, Blocks.SOUL_WALL_TORCH, Blocks.CANDLE)) {
+            helper.assertFalse(light.defaultBlockState().is(ModTags.Blocks.DUNGEON_LIGHT_SOURCES), light + ": not");
+        }
         helper.succeed();
     }
 

@@ -101,13 +101,24 @@ final class SwapMechanism implements Mechanism {
             if (level.noCollision(player)) {
                 continue;
             }
-            for (int step = 1; step <= 4; step++) {
-                AABB moved = player.getBoundingBox().move(facing.getStepX() * step, 0.0, facing.getStepZ() * step);
-                if (level.noCollision(player, moved)) {
-                    player.teleportTo(player.getX() + facing.getStepX() * step, player.getY(), player.getZ() + facing.getStepZ() * step);
-                    break;
-                }
+            if (!stepOut(level, player, facing.getStepX(), 0, facing.getStepZ())) {
+                stepOut(level, player, 0, 1, 0);
             }
         }
+    }
+
+    /** Up to 4 blocks along (dx, dy, dz) to the first place the player fits; false when there is none (or no step). */
+    private static boolean stepOut(ServerLevel level, ServerPlayer player, int dx, int dy, int dz) {
+        if (dx == 0 && dy == 0 && dz == 0) {
+            return false;
+        }
+        for (int step = 1; step <= 4; step++) {
+            if (level.noCollision(player, player.getBoundingBox().move(dx * step, dy * step, dz * step))) {
+                player.teleportTo(player.getX() + dx * step, player.getY() + dy * step, player.getZ() + dz * step);
+                player.resetFallDistance();
+                return true;
+            }
+        }
+        return false;
     }
 }

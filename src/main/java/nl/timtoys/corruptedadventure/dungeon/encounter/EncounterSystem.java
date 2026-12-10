@@ -161,6 +161,14 @@ public final class EncounterSystem implements DungeonSystem {
         if (ticks % BAR_TICKS == 0) {
             updateBars(c);
         }
+        // A running fight changes what it saves (wave, wait, homes, where its mobs were last seen) without a flag or
+        // a value to mark it; an idle or cleared one only changes with its values.
+        for (EncounterRun run : runs.values()) {
+            if (run.status == EncounterRun.Status.ACTIVE) {
+                c.markDirty();
+                break;
+            }
+        }
     }
 
     /**
@@ -729,8 +737,6 @@ public final class EncounterSystem implements DungeonSystem {
 
     /** The run's values (and so a dirty mark on the dungeon's saved data whenever they change). */
     private static void publish(DungeonContext c, EncounterSpec spec, EncounterRun run) {
-        // TODO(D7): call c.markDirty() here (and where a run changes without a value: wave, delay, homes) once
-        // DungeonContext has it (dint-finish, f4/dungeon-int); until then the values below mark the saved data dirty.
         c.setValue(stateValue(spec.id()), run.status.ordinal());
         c.setValue("encounter." + spec.id() + ".alive", run.alive.size() - run.dormant.size());
         c.setValue("encounter." + spec.id() + ".spawned", run.spawned);

@@ -78,13 +78,12 @@ final class ModBlockTagsProvider extends BlockTagsProvider {
     }
 
     /**
-     * Dungeons (D5b): the light sources a player may place in a temple or seal dungeon (decision 35; read by the dungeon
-     * protection, D4), not candles (they stack). The dungeon blocks are unbreakable, so wither- and dragon-proof like
-     * bedrock.
+     * Dungeons (D5b): the light sources a player may place in a temple or seal dungeon (decision 35, 2026-12-10: only
+     * lanterns, and the dungeon protection (D4) lets only hanging ones through: nothing to stack or climb on). The dungeon
+     * blocks are unbreakable, so wither- and dragon-proof like bedrock.
      */
     private void dungeonBlocks() {
-        tag(ModTags.Blocks.DUNGEON_LIGHT_SOURCES).add(Blocks.TORCH, Blocks.WALL_TORCH, Blocks.SOUL_TORCH,
-                Blocks.SOUL_WALL_TORCH, Blocks.LANTERN, Blocks.SOUL_LANTERN);
+        tag(ModTags.Blocks.DUNGEON_LIGHT_SOURCES).add(Blocks.LANTERN, Blocks.SOUL_LANTERN);
         Block[] dungeonBlocks = {ModDungeonBlocks.SEAL_HEARTH.get(), ModDungeonBlocks.VEIL_LAMP.get(),
                 ModDungeonBlocks.VEIL_MIST_BARRIER.get()};
         tag(BlockTags.WITHER_IMMUNE).add(dungeonBlocks);

@@ -2,10 +2,13 @@ package nl.timtoys.corruptedadventure.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -19,8 +22,11 @@ import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArena;
 import nl.timtoys.corruptedadventure.entity.warden.arena.WardenArenas;
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunAttack;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWarden;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenContent;
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenMotion;
+import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenTimings;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 import nl.timtoys.corruptedadventure.temple.TempleDesign;
@@ -30,6 +36,7 @@ import nl.timtoys.corruptedadventure.temple.sun.SunTemple;
 import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape;
 
 import java.util.List;
+import java.util.function.IntPredicate;
 
 /**
  * The Sun Warden's fight on a bare stage with the temple's measures (floor, pillars, pedestals), high above the test
@@ -130,6 +137,227 @@ public final class SunWardenGameTests {
                 .thenSucceed();
     }
 
+    // ------------------------------------------------------------------------------------------------ motion (M2)
+
+    /** The low sweep hits where the glaive passes, tick by tick: its glaive side first, the far side last, not under it. */
+    @GameTest(template = "gametest/empty", batch = "motion_sun", timeoutTicks = 3000)
+    public static void theSweepHitsWhereTheGlaivePasses(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun");
+        ServerPlayer under = setup.player(0.5, 5.5);
+        ServerPlayer glaiveSide = setup.player(4.5, 7.5);
+        ServerPlayer farSide = setup.player(-4.5, 7.5);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        float full = under.getMaxHealth();
+        setup.fight(warden, () -> {
+            setup.around(warden, under, 0.0F, 5.0);
+            setup.around(warden, glaiveSide, 70.0F, 9.8);
+            setup.around(warden, farSide, -60.0F, 9.8);
+            helper.assertTrue(warden.strike(SunAttack.SWEEP, under), "the sweep starts");
+        }, t -> {
+            int blow = SunWardenMotion.SWEEP.activeStart();
+            if (t == blow - 1) {
+                helper.assertTrue(glaiveSide.getHealth() == full && farSide.getHealth() == full, "no hit before " + blow);
+            } else if (t == blow) {
+                helper.assertTrue(glaiveSide.getHealth() < full, "its glaive side is hit on " + blow);
+                helper.assertTrue(farSide.getHealth() == full, "the far side not yet on " + blow);
+            } else if (t == SunWardenMotion.SWEEP.activeEnd()) {
+                helper.assertTrue(farSide.getHealth() < full, "the far side is hit on the last tick");
+            } else if (t < 0) {
+                helper.assertTrue(under.getHealth() == full, "under the blade nobody is hit");
+                setup.done(under, glaiveSide, farSide);
+                return true;
+            }
+            return false;
+        });
+    }
+
+    /** From phase 2 the sweep opens a string: the backhand takes over on the handover tick, without a pause. */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_string", timeoutTicks = 3000)
+    public static void fromPhaseTwoTheSweepHandsOverToTheBackhand(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_string");
+        ServerPlayer player = setup.player(0.5, 7.5);
+        player.setInvulnerable(true);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        long[] started = {-1L};
+        helper.startSequence()
+                .thenWaitUntil(() -> setup.awake(warden))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.6F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2 && warden.mayStrike(), "phase 2"))
+                .thenExecute(() -> {
+                    setup.around(warden, player, 0.0F, 9.0);
+                    warden.setTarget(player);
+                    helper.assertTrue(warden.strike(SunAttack.SWEEP_STRING, player), "the string starts");
+                    started[0] = helper.getTick();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(
+                        warden.attackRunner().current() == SunWardenMotion.SWEEP_RETURN, "the backhand"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(helper.getTick() - started[0], (long) SunWardenMotion.STRING_HANDOVER,
+                            "ticks to the backhand");
+                    helper.assertValueEqual(warden.attackRunner().ticks(), 0, "the backhand's first tick");
+                })
+                .thenWaitUntil(() -> helper.assertFalse(warden.attackRunner().isRunning(), "the string ends"))
+                .thenExecute(() -> setup.done(player))
+                .thenSucceed();
+    }
+
+    /** A stun breaks the sweep off before it lands; after the stun it rises before it may strike again. */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_stun", timeoutTicks = 3000)
+    public static void aStunBreaksTheSweepAndItRisesBeforeItStrikes(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_stun");
+        ServerPlayer player = setup.player(4.5, 7.5);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        float full = player.getMaxHealth();
+        int[] risen = {-1};
+        setup.fight(warden, () -> {
+            setup.around(warden, player, 70.0F, 9.8);
+            helper.assertTrue(warden.strike(SunAttack.SWEEP, player), "the sweep starts");
+        }, t -> {
+            if (t == 10) {
+                warden.stun(30);
+                helper.assertFalse(warden.attackRunner().isRunning(), "the stun breaks the sweep off");
+            } else if (t < 0 && !warden.isStunned()) {
+                helper.assertTrue(player.getHealth() == full, "no hit after the stun");
+                if (risen[0] < 0) {
+                    risen[0] = (int) helper.getTick();
+                    helper.assertFalse(warden.mayStrike(), "it rises first");
+                } else if (warden.mayStrike()) {
+                    long rising = helper.getTick() - risen[0];
+                    helper.assertTrue(Math.abs(rising - SunWardenTimings.RISE) <= 1, "rising took " + rising);
+                    setup.done(player);
+                    return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    /** A reload in phase 3 (a new entity from its saved data) misses the break frame; the arena still catches up. */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_reload", timeoutTicks = 3000)
+    public static void afterAReloadInPhaseThreeTheStormStillClosesIn(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_reload");
+        ServerPlayer player = setup.player(0.5, 20.5);
+        player.setInvulnerable(true);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        SunWarden[] loaded = {null};
+        float[] seen = {0.0F};
+        helper.startSequence()
+                .thenWaitUntil(() -> setup.awake(warden))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.6F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2 && !warden.isChangingPhase(), "phase 2"))
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.25F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.stormRadius() > 0.0F && !warden.isChangingPhase(), "phase 3"))
+                .thenExecute(() -> {
+                    CompoundTag tag = new CompoundTag();
+                    helper.assertTrue(warden.save(tag), "saved");
+                    warden.discard();
+                    loaded[0] = (SunWarden) EntityType.create(tag, setup.level).orElseThrow();
+                    helper.assertTrue(setup.level.addFreshEntity(loaded[0]), "loaded back");
+                    helper.assertValueEqual(loaded[0].phase(), 3, "phase after the load");
+                    helper.assertValueEqual(loaded[0].stormRadius(), 0.0F, "storm of the new entity");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(loaded[0].stormRadius() > 0.0F, "the storm is back"))
+                .thenExecute(() -> seen[0] = loaded[0].stormRadius())
+                .thenWaitUntil(() -> helper.assertTrue(loaded[0].stormRadius() < seen[0] - 0.5F, "and closes in"))
+                .thenExecute(() -> setup.done(player))
+                .thenSucceed();
+    }
+
+    /** The arena resets while it is stunned: the next fight starts without a rise (no 24 ticks standing still). */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_reset", timeoutTicks = 3000)
+    public static void aResetDuringAStunLeavesNoRiseForTheNextFight(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_reset");
+        ServerPlayer player = setup.player(0.5, 7.5);
+        player.setInvulnerable(true);
+        SunWarden warden = setup.wake();
+        warden.setNoAi(true);
+        helper.startSequence()
+                .thenWaitUntil(() -> setup.awake(warden))
+                .thenExecute(() -> warden.stun(200))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(warden.isStunned(), "stunned");
+                    setup.arena.reset(setup.level);
+                    Vec3 at = setup.arena.site().world(new Vec3(0.5, 0.0, 7.5));
+                    player.teleportTo(at.x, at.y, at.z);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(setup.arena.wake(setup.level, false), "wakes again"))
+                .thenWaitUntil(() -> setup.awake(warden))
+                .thenIdle(3)
+                .thenExecute(() -> {
+                    helper.assertTrue(warden.mayStrike(), "it may strike at once (no rise)");
+                    setup.done(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The fight goal leaves the turning to the attack. A rear strike does not track, so it must not turn at all. Vanilla
+     * still ticks an every-tick goal on the odd tick after a strike made on a full tick (by {@code tickCount + id}), which
+     * turned it before the guard. Its rear strikes come in cycles of even length, so one tick at its side shifts the
+     * next one; two strikes of each parity are checked.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_sun_goal", timeoutTicks = 4000)
+    public static void theFightGoalDoesNotTurnItDuringItsAttack(GameTestHelper helper) {
+        Setup setup = Setup.create(helper, "motion_sun_goal");
+        ServerPlayer player = setup.player(0.5, 7.5);
+        player.setInvulnerable(true);
+        SunWarden warden = setup.wake();
+        int[] parities = {0, 0};
+        int[] last = {-1};
+        float[] yaw = {Float.NaN};
+        boolean[] state = {false, false, false};
+        helper.onEachTick(() -> {
+            if (state[1] || warden.state() != WardenState.ACTIVE) {
+                return;
+            }
+            if (!state[0]) {
+                if (warden.phase() < 2) {
+                    warden.setHealth(warden.getMaxHealth() * 0.6F);
+                    return;
+                }
+                if (!warden.mayStrike()) {
+                    return;
+                }
+                state[0] = true;
+            }
+            var runner = warden.attackRunner();
+            if (runner.isRunning() && runner.current() == SunWardenMotion.REAR_STRIKE) {
+                if (Float.isNaN(yaw[0])) {
+                    last[0] = (warden.tickCount + warden.getId()) & 1;
+                    parities[last[0]]++;
+                    // Shift the next strike by a tick when this parity is done and the other is not.
+                    state[2] = parities[last[0]] >= 2 && parities[1 - last[0]] < 2;
+                } else {
+                    float turned = Math.abs(Mth.wrapDegrees(warden.getYRot() - yaw[0]));
+                    helper.assertTrue(turned < 0.01F, "it turned " + turned + " on tick " + runner.ticks()
+                            + " of a rear strike (parity " + last[0] + ")");
+                }
+                yaw[0] = warden.getYRot();
+                return;
+            }
+            yaw[0] = Float.NaN;
+            if (parities[0] >= 2 && parities[1] >= 2) {
+                state[1] = true;
+                setup.done(player);
+                helper.succeed();
+                return;
+            }
+            if (state[2]) {
+                // One tick at its side (90 to 120 degrees off): its count of ticks behind holds, the strike comes a tick later.
+                state[2] = false;
+                setup.around(warden, player, 105.0F, 6.0);
+                return;
+            }
+            // Keep behind it, so it answers with the rear strike.
+            setup.around(warden, player, 180.0F, 6.0);
+        });
+    }
+
     @GameTest(template = "gametest/empty", batch = "sun_warden_temple", timeoutTicks = 100)
     public static void theTempleBuildsItsPedestalsAndAnOpenArena(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -222,14 +450,46 @@ public final class SunWardenGameTests {
             return count;
         }
 
-        void done(ServerPlayer player) {
+        /** Puts {@code player} {@code distance} out at {@code angle} degrees from its facing (positive: its left). */
+        void around(SunWarden warden, ServerPlayer player, float angle, double distance) {
+            float yaw = (warden.getYRot() - angle) * Mth.DEG_TO_RAD;
+            player.teleportTo(warden.getX() - Mth.sin(yaw) * distance, warden.getY(), warden.getZ() + Mth.cos(yaw) * distance);
+        }
+
+        /**
+         * Once it is awake, {@code start} starts an attack; then {@code each} gets the attack's tick once a tick (-1 when
+         * none runs) until it returns true, and the test succeeds.
+         */
+        void fight(SunWarden warden, Runnable start, IntPredicate each) {
+            boolean[] state = {false, false};
+            helper.onEachTick(() -> {
+                if (state[1]) {
+                    return;
+                }
+                if (!state[0]) {
+                    if (warden.state() == WardenState.ACTIVE) {
+                        start.run();
+                        state[0] = true;
+                    }
+                    return;
+                }
+                if (each.test(warden.attackRunner().ticks())) {
+                    state[1] = true;
+                    helper.succeed();
+                }
+            });
+        }
+
+        void done(ServerPlayer... players) {
             arena.reset(level);
             var warden = arena.warden(level);
             WardenArenas.of(level).remove(level, arena.id());
             if (warden != null) {
                 warden.discard();
             }
-            GameTestPlayers.remove(helper, player);
+            for (ServerPlayer player : players) {
+                GameTestPlayers.remove(helper, player);
+            }
             // The stage must not stay as a roof over the tests beside it.
             clear(level, arena.site().world(STAGE.layout().bounds()));
             force(false);

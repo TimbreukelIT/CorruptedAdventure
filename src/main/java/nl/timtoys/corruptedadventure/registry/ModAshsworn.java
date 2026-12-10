@@ -16,6 +16,7 @@ import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.entity.warden.WardenDefinition;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornWarden;
+import nl.timtoys.corruptedadventure.entity.warden.ashsworn.WetBasaltBlock;
 import nl.timtoys.corruptedadventure.temple.ashsworn.AshswornTemple;
 
 /** The registrations of the Ashsworn (seal warden of border 3→4) and its plug into {@link WardenKind#ASH}. */
@@ -30,10 +31,10 @@ public final class ModAshsworn {
                     .sized(3.5F, 11.0F).eyeHeight(10.0F).clientTrackingRange(10).updateInterval(2).build("ashsworn"));
     /**
      * The flooded floor of the Temple of the Broken Spring: basalt under a film of water, slick as ice. Only the fight
-     * places it (and takes it away again), so it has no item.
+     * places it (and takes it away again), so it has no item. The warden himself keeps his grip on it.
      */
     public static final DeferredBlock<Block> WET_BASALT = BLOCKS.register("wet_basalt",
-            () -> new Block(BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_BASALT).friction(0.95F).noLootTable()));
+            () -> new WetBasaltBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SMOOTH_BASALT).friction(0.95F).noLootTable()));
 
     private ModAshsworn() {
     }

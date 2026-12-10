@@ -1,6 +1,7 @@
 package nl.timtoys.corruptedadventure.dungeon.plan;
 
 import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
+import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 
 /**
  * The design of one boundary's dungeon: a hand made mission graph and the embedding that turns it into rooms and
@@ -18,5 +19,12 @@ public interface DungeonBlueprint {
     /** How it looks: its palettes, wear, rock and blend. Called on worldgen threads; build it once. */
     default DungeonStyle style() {
         return DungeonStyle.standard();
+    }
+
+    /**
+     * The fixed blocks no role stands for (a hearth, a lever, lamps, a loot chest, props), placed after the roles of the
+     * same chunk; the canvas keeps only what lies in that chunk. Default none.
+     */
+    default void furnish(DungeonPlan plan, TempleCanvas canvas) {
     }
 }

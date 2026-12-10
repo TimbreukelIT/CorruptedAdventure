@@ -27,6 +27,7 @@ public interface DungeonSystem {
     default void reset(DungeonContext c, String section) {
     }
 
+    /** Its own state; whenever that changes (and no flag or value with it), call {@link DungeonContext#markDirty}. */
     default CompoundTag save() {
         return new CompoundTag();
     }

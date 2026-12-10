@@ -91,7 +91,8 @@ def fill_shape(grid, m, shape):
         rx, rz = STEP[CLOCKWISE[p["along"]]]
         left = (p["width"] - 1) // 2
         for i in range(p["length"]):
-            base = sy + (i * p["rise"]) // p["length"]
+            # Shape.Prism.base: the rise spread over length - 1 steps (floorDiv), the first and last section exact.
+            base = sy if p["length"] == 1 else sy + (i * p["rise"]) // (p["length"] - 1)
             for a in range(-left, p["width"] - left):
                 x, z = sx + i * ax + a * rx, sz + i * az + a * rz
                 grid.fill_box(m, [x, base, z, x, base + p["height"] - 1, z])
@@ -195,6 +196,9 @@ def selftest():
     fill_shape(grid, tunnel, export["elements"][1]["shape"])
     assert tunnel.sum() == 6 * 3 * 2, tunnel.sum()
     assert {grid.world(p)[1] for p in zip(*np.nonzero(tunnel))} == {57, 58, 59, 60, 61}
+    # Every section's bottom as Shape.Prism.base: 60 + floorDiv(i * -3, 5), section i at x = 20 - i.
+    bottoms = [min(y for x, y, z in (grid.world(p) for p in zip(*np.nonzero(tunnel))) if x == 20 - i) for i in range(6)]
+    assert bottoms == [60, 59, 58, 58, 57, 57], bottoms
     for x, y, z in ((12, 52, 4), (12, 53, 4)):  # 3 from the wall at x 9, below local -9: inside the deep shell
         grid.set(air, x, y, z)
     air |= tunnel

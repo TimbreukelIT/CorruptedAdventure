@@ -68,6 +68,29 @@ public final class TempleCanvas {
         }
     }
 
+    private TempleCanvas(TempleCanvas whole, @Nullable BoundingBox clip) {
+        this.level = whole.level;
+        this.site = whole.site;
+        this.seed = whole.seed;
+        this.heights = whole.heights;
+        this.clip = clip;
+        this.localClip = clip == null ? new BoundingBox(BlockPos.ZERO) : site.local(clip);
+    }
+
+    /**
+     * This canvas, writing only where {@code worldBox} overlaps it: one chunk of a build that covers several, so a
+     * pass that walks {@link #columns} (a blend) touches each column once, as in worldgen.
+     */
+    public TempleCanvas within(BoundingBox worldBox) {
+        if (clip == null || !clip.intersects(worldBox)) {
+            return new TempleCanvas(this, null);
+        }
+        return new TempleCanvas(this, new BoundingBox(Math.max(clip.minX(), worldBox.minX()),
+                Math.max(clip.minY(), worldBox.minY()), Math.max(clip.minZ(), worldBox.minZ()),
+                Math.min(clip.maxX(), worldBox.maxX()), Math.min(clip.maxY(), worldBox.maxY()),
+                Math.min(clip.maxZ(), worldBox.maxZ())));
+    }
+
     /** One local column. */
     @FunctionalInterface
     public interface Column {
