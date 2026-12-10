@@ -71,7 +71,7 @@ public final class VeilCloisterDesign implements TempleDesign {
     /** The Veil Gate's grille in the -x wall (the dungeon cuts the opening). */
     public static final BoundingBox VEIL_GATE = new BoundingBox(-WALL, 0, -GATE_HALF, -WALL, GATE_HEIGHT - 1, GATE_HALF);
     /** Where the arena puts whoever it throws out: in the gatehouse in the tower's foot. */
-    public static final BlockPos THROWN_OUT = new BlockPos(-2, 0, WALL + 2);
+    public static final BlockPos THROWN_OUT = new BlockPos(-2, 0, WALL + 4);
 
     @Override
     public Map<String, Port> ports() {

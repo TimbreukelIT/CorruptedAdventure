@@ -108,10 +108,20 @@ public final class VeilDungeonLayout {
     public static final int PORTCULLIS_Z = VeilCloisterLayout.WALL + 5;
     public static final BoundingBox PORTCULLIS = new BoundingBox(-VeilCloisterLayout.GATE_HALF, 0, PORTCULLIS_Z,
             VeilCloisterLayout.GATE_HALF, VeilCloisterLayout.GATE_HEIGHT - 1, PORTCULLIS_Z);
-    /** On the west wall by the portcullis, the hearth in the same (west) end: the stair comes up in the east one. */
-    public static final BlockPos LEVER = new BlockPos(-4, 1, 27);
-    public static final BlockPos HEARTH = new BlockPos(-3, 0, 24);
-    public static final BlockPos RESPAWN = new BlockPos(-2, 0, 25);
+    /**
+     * By the portcullis, on the masonry beside it; the hearth in the west corner there: the tower's stair comes up in the
+     * east end, the climb to the window starts in the west one.
+     */
+    public static final BlockPos LEVER = new BlockPos(-3, 1, 27);
+    public static final BlockPos HEARTH = new BlockPos(-4, 0, 27);
+    public static final BlockPos RESPAWN = new BlockPos(-2, 0, 27);
+
+    // ---- the climb to the tower window (torenvenster): the glimpse of ring 2
+    /** The newel of the narrow stair in the gatehouse's west end, at the floor. */
+    public static final BlockPos CLIMB_NEWEL = new BlockPos(-3, 0, 25);
+    /** Thirteen steps, from the east cell clockwise: the landing (feet y 13) lies west, against the tower's face. */
+    public static final int CLIMB_STEPS = 13;
+    public static final BlockPos TOWER_WINDOW = new BlockPos(-VeilCloisterLayout.TOWER_HALF, CLIMB_STEPS, 25);
     /** Where the arena throws its fighters out: in the gatehouse, by the hearth (D5 VRAAG 4 a). */
     public static final BlockPos THROWN_OUT = VeilCloisterDesign.THROWN_OUT;
 
@@ -121,7 +131,8 @@ public final class VeilDungeonLayout {
     /** The bank stair starts just outside it and climbs west, two up in three. */
     public static final int BANK_STAIR_X = -VeilCloisterLayout.WALL - 1;
     public static final int BANK_STAIR_MIN = 3;
-    public static final int BANK_STAIR_MAX = 40;
+    /** With the arch on its ridge behind it, everything stays within the dungeon's reach. */
+    public static final int BANK_STAIR_MAX = 36;
 
     /** The back gate, shut for good under a heap of rubble: the arena is entered from the dungeon. */
     public static final BoundingBox BACK_GATE = new BoundingBox(-VeilCloisterLayout.GATE_HALF, 0, -VeilCloisterLayout.WALL,

@@ -128,7 +128,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         font(parts);
         gatehouse(parts);
         BankStair bank = VeilDungeonEmbed.bankStair(terrain);
-        exit(parts, bank);
+        ViewArch arch = VeilDungeonEmbed.viewArch(terrain, bank, seed);
+        exit(parts, bank, arch);
         TempleShield shield = new TempleShield(SHIELDED);
         parts.add("temple_shield", "arena", shield.shape(), shield, SHIELD, false);
 
@@ -144,10 +145,11 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         marks.put("node.torenvoet", TOWER_NICHE);
         marks.put("node.poorthuis", new BlockPos(0, 0, 25));
         marks.put("node.arena", new BlockPos(0, 0, 8));
-        BlockPos top = new BlockPos(bank.x(bank.length() - 1), bank.top(), bank.z());
-        marks.put("node.uitgang", top);
+        marks.put("node.uitgang", new BlockPos(arch.x(), arch.top(), arch.z()));
         marks.put("entry", marks.get("node.geul"));
-        marks.put("exit", top);
+        marks.put("exit", new BlockPos(arch.westFoot(), arch.base(), arch.z()));
+        marks.put("bank.top", new BlockPos(bank.x(bank.length() - 1), bank.top(), bank.z()));
+        marks.put("glimpse", new TowerClimb(CLIMB_NEWEL, CLIMB_STEPS, 0, TOWER_WINDOW).landing());
         for (int i = 0; i < CRYPT_LAMPS.size(); i++) {
             marks.put("lamp.crypt_" + i, CRYPT_LAMPS.get(i));
         }
@@ -229,12 +231,16 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
     private static void gatehouse(Parts parts) {
         GateHouse house = new GateHouse(GATEHOUSE, PORTCULLIS);
         parts.add("gatehouse", "poorthuis", house.shape(), house, TOWER, false);
+        // Up to the tower window: the glimpse of ring 2 (D5 VRAAG 1 a).
+        TowerClimb climb = new TowerClimb(CLIMB_NEWEL, CLIMB_STEPS, 0, TOWER_WINDOW);
+        parts.add("tower_climb", "poorthuis", climb.shape(), climb, DETAIL, false);
     }
 
-    private static void exit(Parts parts, BankStair bank) {
+    private static void exit(Parts parts, BankStair bank, ViewArch arch) {
         VeilGateCut gate = new VeilGateCut(VEIL_GATE, VEIL_GATE.minX() + 2, bank.x(0) - 3);
         parts.add("veil_gate", "uitgang", gate.shape(), gate, GATE, false);
         parts.add("bank_stair", "uitgang", bank.shape(), bank, PASSAGE, true);
+        parts.add("view_arch", "uitgang", arch.shape(), arch, PASSAGE, true);
         BackGate back = new BackGate(BACK_GATE, 6);
         parts.add("back_gate", "arena", back.shape(), back, GATE, false);
     }
@@ -249,7 +255,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         BoundingBox lamps = new BoundingBox(CRYPT.minX(), LOWER, CRYPT.minZ() - 1, CRYPT.maxX(), LOWER + 3, CRYPT.maxZ() + 1);
         return List.of(
                 new MechanismSpec("poorthuis", "lever", "poorthuis", new BoundingBox(LEVER.getX(), LEVER.getY(), LEVER.getZ(),
-                        LEVER.getX(), LEVER.getY(), LEVER.getZ()), Direction.EAST, List.of(), true, Map.of()),
+                        LEVER.getX(), LEVER.getY(), LEVER.getZ()), Direction.NORTH, List.of(), true, Map.of()),
                 new MechanismSpec("valhek", "swap", "poorthuis", PORTCULLIS, Direction.SOUTH, List.of(LEVER_FLAG), true,
                         Map.of("closed", "minecraft:iron_bars[east=true,west=true]", "anim", "slide:0,5,0:40")),
                 new MechanismSpec("onderkerk_lamps", VeilLampMechanism.TYPE, "onderkerk", lamps, Direction.UP,
@@ -333,7 +339,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         }
         canvas.set(HEARTH.getX(), HEARTH.getY(), HEARTH.getZ(), ModDungeonBlocks.SEAL_HEARTH.get().defaultBlockState());
         canvas.set(LEVER.getX(), LEVER.getY(), LEVER.getZ(), Blocks.LEVER.defaultBlockState()
-                .setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.EAST));
+                .setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.NORTH));
         canvas.lootChest(OSSUARY_CHEST.getX(), OSSUARY_CHEST.getY(), OSSUARY_CHEST.getZ(),
                 Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH), DungeonLootTables.VEIL_OSSUARY);
     }

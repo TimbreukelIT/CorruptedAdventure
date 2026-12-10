@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import nl.timtoys.corruptedadventure.dungeon.SamplePlans;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
+import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterDesign;
 import org.junit.jupiter.api.Test;
 
 import java.util.Set;
@@ -56,6 +57,8 @@ class VeilDungeonWalkTest {
         assertTrue(reached.contains(mark("node.poorthuis")), "the gatehouse");
         assertTrue(reached.contains(VeilDungeonLayout.RESPAWN), "the hearth's respawn");
         assertTrue(reached.contains(mark("node.arena")), "the arena through the inner gate");
+        assertTrue(reached.contains(VeilCloisterDesign.THROWN_OUT), "where the arena throws its fighters out");
+        assertTrue(reached.contains(mark("glimpse")), "up the narrow stair to the tower window");
         assertFalse(reached.contains(mark("node.uitgang")), "not out before the fight is won");
     }
 
@@ -72,6 +75,8 @@ class VeilDungeonWalkTest {
     void theVeilGateLetsOutUpTheBank() {
         assertFalse(walk(NONE, "node.arena").contains(mark("node.uitgang")), "shut until the fight is won");
         Set<BlockPos> out = walk(ALL, "node.arena");
-        assertTrue(out.contains(mark("node.uitgang")), "the top of the bank stair");
+        assertTrue(out.contains(mark("bank.top")), "the top of the bank stair");
+        assertTrue(out.contains(mark("node.uitgang")), "under the arch on the ridge");
+        assertTrue(out.contains(mark("exit")), "down its far side into ring 2");
     }
 }
