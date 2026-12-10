@@ -62,6 +62,8 @@ public final class AshswornGameTests {
     private static final TempleDesign STAGE = new Stage();
     private static final WardenDefinition DEFINITION =
             new WardenDefinition(() -> ModAshsworn.ASHSWORN.get(), () -> STAGE);
+    /** Less than any blow of his (the sweep is his attack damage, 18), more than the ash or embers that tick on a fighter. */
+    private static final float BLOW_FLOOR = 4.0F;
 
     private AshswornGameTests() {
     }
@@ -379,25 +381,29 @@ public final class AshswornGameTests {
      * INT-M: what his fight goal picks hits a prey that stands still. Before each attack the prey is put straight ahead of
      * him (7.5 blocks: under the sweep's blade, so the slam; 9.2: mostly the sweep) and then left where it stands, so his
      * step of a block toward it counts. The bands were measured from where he stood after that step, so the sweep
-     * passed over a prey at 7.5.
+     * passed over a prey at 7.5 (70 % of his picks there): four blows at 7.5 leave a pass on that code below 1 %. The
+     * prey stands in place before he wakes, else his first pick is a grip at its spot by the door.
      */
     @GameTest(template = "gametest/empty", batch = "motion_ash_still", timeoutTicks = 4000)
     public static void whatHePicksHitsAPreyThatStandsStill(GameTestHelper helper) {
         Temple temple = Temple.create(helper, "motion_ash_still");
         ServerPlayer player = temple.player(0.5, 14.5);
         AshswornWarden warden = temple.wake();
-        double[] distances = {7.5, 7.5, 9.2, 9.2, 9.2};
+        double[] distances = {7.5, 7.5, 7.5, 7.5, 9.2, 9.2, 9.2};
         int[] done = {0};
         float[] before = {Float.NaN};
         String[] attack = {""};
         boolean[] finished = {false};
+        around(warden, player, 0.0F, distances[0]);
         helper.onEachTick(() -> {
-            if (finished[0] || warden.state() != WardenState.ACTIVE) {
+            if (finished[0]) {
                 return;
             }
-            warden.setTarget(player);
             player.setOnGround(true);
             var runner = warden.attackRunner();
+            if (warden.state() == WardenState.ACTIVE) {
+                warden.setTarget(player);
+            }
             if (runner.isRunning()) {
                 if (Float.isNaN(before[0])) {
                     before[0] = player.getHealth();
@@ -406,7 +412,8 @@ public final class AshswornGameTests {
                 return;
             }
             if (!Float.isNaN(before[0])) {
-                helper.assertTrue(player.getHealth() < before[0], "attack " + (done[0] + 1) + " (" + attack[0]
+                // A blow, not the ash or the embers of the last one (1 a time): those are below a tenth of a blow.
+                helper.assertTrue(player.getHealth() <= before[0] - BLOW_FLOOR, "attack " + (done[0] + 1) + " (" + attack[0]
                         + ") from " + distances[done[0]] + " missed a prey that stood still");
                 before[0] = Float.NaN;
                 if (++done[0] == distances.length) {
@@ -417,6 +424,7 @@ public final class AshswornGameTests {
                 }
             }
             player.setHealth(player.getMaxHealth());
+            player.clearFire();
             around(warden, player, 0.0F, distances[done[0]]);
         });
     }

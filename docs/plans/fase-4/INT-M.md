@@ -24,6 +24,16 @@ De fixes raken geen datagen; `runData` is daarna niet opnieuw gedraaid.
 | 3, na de review-fixes (§5) | 14:55–14:56 (Gradle 1 min 14 s, tests 37,0 s) | 197 tests (+ `motion_base_reset`), alle groen |
 | 4, na de tweede ronde fixes | 15:07–15:08 (Gradle 1 min 5 s, tests 36,8 s) | 199 tests (+ `motion_sun_reload_change`, `motion_ash_still`); rood: de twee Hoeder-flaky's en `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (`warden` null direct na `wake`, vóór enige motion-code) |
 | 5, zelfde code | 15:09–15:10 (Gradle 1 min 10 s, tests 38,4 s) | 199 tests; rood alleen `nexttobigwateritrisesoutofit` en `itsWispsLieOnTheWaterAndStayBounded` (bekend). De give-up-test is dus flaky (backlog `infra`) |
+| bewijs, code van vóór de fixes (zie onder) | 15:11–15:18 (4 runs) | de nieuwe tests rood, zie onder |
+| 6, eindstand | 15:18–15:20 (Gradle 1 min 23 s, tests 38,4 s) | 199 tests; rood alleen dezelfde twee Hoeder-flaky's |
+
+**Bewijs dat de nieuwe tests hun bug vangen** (M2-review-les 7): `SealWarden`, `AshswornRhythm` en `AshswornFightGoal`
+terug op `54ac8023`, de inhaalslag van de Zon eruit, de tests van de eindstand. Rood:
+`aStunPlantsItAndSleepStopsItsClip` ("the stun plants it: 1.0"), `aReloadInThePhaseChangeStillBringsThePillarsDown`
+("the pillar falls") en `whatHePicksHitsAPreyThatStandsStill` ("attack 2 (sweep) from 7.5 missed"). De eerste versie
+van die laatste slaagde twee keer tegen de oude code: zijn eerste keus viel vóór de prooi stond (een greep, die raakt),
+en 1 schade van nabranden telde als treffer. Nu staat de prooi er vóór het ontwaken, wordt hij gedoofd en telt alleen
+een klap (≥ 4); met vier klappen op 7,5 slaagt de oude code nog in < 1 %.
 
 Alle 38 motion-batches groen in beide runs (`motion_base_*` 10, `motion_veil*` 7, `motion_sun*` 6, `motion_ash*` 7,
 `motion_unbound*` 8), plus de oudere wachter-batches. De andere bekende flaky's (`itsWispsLieOnTheWaterAndStayBounded`,
@@ -127,7 +137,7 @@ padvinding rond de pilaren, twijfel).
 - **Flaky:** `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` was één keer rood (run 4), de run erna groen;
   backlog `infra`.
 - **Smoke en volledige build** zijn niet herhaald na de tweede ronde fixes (alleen de unit-tests van de wachters en de
-  GameTest-suite, 2×).
+  GameTest-suite, 3×).
 - **Voorlopige keuzes:** de 49 punten hieronder; punt 29 en 38 zijn in INT-M bijgesteld (de banden van de Asgezworene).
 
 ## Voorlopige motion-keuzes voor de teststop (verzameld)
