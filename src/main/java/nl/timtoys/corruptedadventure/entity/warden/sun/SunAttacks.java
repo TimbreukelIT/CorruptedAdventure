@@ -10,6 +10,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.Block;
@@ -17,6 +19,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
 import nl.timtoys.corruptedadventure.temple.sun.SunTempleShape;
 
@@ -26,17 +29,22 @@ import java.util.List;
 /**
  * What the Sun Warden's attacks do, tick by tick, each announced before it lands: the glaive's arc glows on the floor,
  * the sand fist is drawn far back, the ground boils where spikes come up, and the storm call swells before its gust.
- * Server only.
+ * The attack runner calls in here through {@link SunAttack}; the sweeps hit only where the glaive passes in that tick
+ * ({@link GlaiveArc}). Server only.
  */
 final class SunAttacks {
     private static final double ORB_SPEED = 1.15;
     private static final int SPIKE_STAY = 30;
     private static final double GUST_RADIUS = SunTempleShape.FLOOR_RADIUS * 0.9;
+    /** The storm call bares its heart this many ticks into the tell (arms up). */
+    private static final int STORM_HEART_OPENS = 4;
 
     private final SunWarden warden;
     private final List<Orb> orbs = new ArrayList<>();
     private final List<Vec3> spikeSpots = new ArrayList<>();
     private final List<BlockPos> spikeBlocks = new ArrayList<>();
+    /** The first this many spike spots are under the fighters (they follow until the lock); the rest are random. */
+    private int preySpots;
     private int spikeTicks;
 
     private static final class Orb {
@@ -57,6 +65,7 @@ final class SunAttacks {
     void reset() {
         orbs.clear();
         spikeSpots.clear();
+        preySpots = 0;
         if (warden.level() instanceof ServerLevel level) {
             lowerSpikes(level);
         }
@@ -64,44 +73,82 @@ final class SunAttacks {
 
     void begin(ServerLevel level, SunAttack attack) {
         switch (attack) {
-            case SWEEP -> play(level, SoundEvents.IRON_GOLEM_ATTACK, 0.5F);
+            // A stone creak as it plants its feet; the blade's own sounds come on the frames of the blow.
+            case SWEEP, SWEEP_STRING, LUNGE_SWEEP -> play(level, SoundEvents.BASALT_BREAK, 0.5F);
+            case SWEEP_RETURN, REAR_STRIKE -> play(level, SoundEvents.BASALT_BREAK, 0.6F);
             case THROW -> play(level, SoundEvents.SAND_BREAK, 0.5F);
-            case SPIKES -> markSpikes(level);
+            case SPIKES -> {
+                markSpikes(level);
+                play(level, SoundEvents.SAND_HIT, 0.4F);
+            }
             case STORM_CALL -> play(level, SoundEvents.RAVAGER_ROAR, 0.6F);
         }
     }
 
-    /** Ticks of the running attack; {@code tick} counts from 1. */
-    void tick(ServerLevel level, SunAttack attack, int tick) {
+    /** Every tick of the tell, from tick 0: the telegraph (the sweep's arc on the floor, boiling sand, the swelling storm). */
+    void tell(ServerLevel level, SunAttack attack, int t) {
+        int blow = attack.spec.activeStart();
+        if (attack.sweeps() && t == blow - 3) {
+            play(level, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F);
+        }
         switch (attack) {
-            case SWEEP -> {
-                if (tick < attack.hit && tick % 4 == 0) {
-                    showArc(level);
-                } else if (tick == attack.hit) {
-                    sweep(level);
-                }
-            }
-            case THROW -> {
-                if (tick == attack.hit) {
-                    throwOrb(level);
+            case SWEEP, SWEEP_STRING, LUNGE_SWEEP -> {
+                if (t >= 4 && t % 4 == 0) {
+                    showArc(level, arcsOf(attack));
                 }
             }
             case SPIKES -> {
-                if (tick < attack.hit && tick % 3 == 0) {
+                if (!warden.attackRunner().isLocked()) {
+                    followPrey(level);
+                }
+                if (t % 3 == 0) {
                     boil(level);
-                } else if (tick == attack.hit) {
-                    raiseSpikes(level);
                 }
             }
             case STORM_CALL -> {
-                if (tick % 3 == 0) {
+                if (t == STORM_HEART_OPENS) {
+                    warden.setCalling(true);
+                }
+                if (t % 3 == 0) {
                     sand(level, warden.position().add(0.0, 1.0, 0.0), 30, 4.0);
                 }
-                if (tick == attack.hit) {
-                    gust(level);
+            }
+            case REAR_STRIKE -> {
+                if (t == 0) {
+                    play(level, SoundEvents.RAVAGER_STEP, 0.5F);
                 }
             }
+            default -> {
+            }
         }
+    }
+
+    /** The aim is final: the spikes' spots stay where they are now, and a short sound says so. */
+    void lock(ServerLevel level, SunAttack attack, float aimYaw) {
+        if (attack == SunAttack.SPIKES) {
+            play(level, SoundEvents.SAND_HIT, 0.6F);
+        }
+    }
+
+    /** Damage tick {@code index} of the window (0 on the first). */
+    void land(ServerLevel level, SunAttack attack, int index) {
+        switch (attack) {
+            case SWEEP, SWEEP_STRING, SWEEP_RETURN, LUNGE_SWEEP -> sweep(level, arcsOf(attack).get(index), index);
+            case THROW -> throwOrb(level);
+            case SPIKES -> raiseSpikes(level);
+            case STORM_CALL -> gust(level);
+            case REAR_STRIKE -> rearStrike(level);
+        }
+    }
+
+    private static List<GlaiveArc> arcsOf(SunAttack attack) {
+        return switch (attack) {
+            case SWEEP -> SunWardenMotion.SWEEP_ARCS;
+            case SWEEP_STRING -> SunWardenMotion.SWEEP_RAGE_ARCS;
+            case SWEEP_RETURN -> SunWardenMotion.SWEEP_RETURN_ARCS;
+            case LUNGE_SWEEP -> SunWardenMotion.LUNGE_ARCS;
+            default -> List.of();
+        };
     }
 
     /** Every fight tick, whatever the warden does: orbs in flight and spikes standing. */
@@ -114,46 +161,82 @@ final class SunAttacks {
 
     // ------------------------------------------------------------------------------------------------ sweep
 
-    private void showArc(ServerLevel level) {
-        double reach = SunWardenConfig.SWEEP_REACH.get();
-        double facing = Math.toRadians(warden.yBodyRot + 90.0F);
-        for (int i = -9; i <= 9; i++) {
-            double angle = facing + i * Math.PI / 18.0;
-            level.sendParticles(ParticleTypes.SMALL_FLAME, warden.getX() + Math.cos(angle) * reach, warden.getY() + 0.2,
-                    warden.getZ() + Math.sin(angle) * reach, 1, 0.1, 0.05, 0.1, 0.0);
+    /** The blade's path of the coming blow, as flames on the floor under the tips (MB: follows the aim until the lock). */
+    private void showArc(ServerLevel level, List<GlaiveArc> arcs) {
+        float from = arcs.getFirst().fromDeg();
+        float to = arcs.getLast().toDeg();
+        for (int i = 0; i <= 12; i++) {
+            float angle = from + (to - from) * i / 12.0F;
+            double distance = arcs.get(Math.min(arcs.size() - 1, i * arcs.size() / 13)).tipDist();
+            Vec3 at = local(angle, distance);
+            level.sendParticles(ParticleTypes.SMALL_FLAME, at.x, warden.getY() + 0.2, at.z, 1, 0.1, 0.05, 0.1, 0.0);
         }
     }
 
-    private void sweep(ServerLevel level) {
-        double reach = SunWardenConfig.SWEEP_REACH.get();
-        Vec3 facing = Vec3.directionFromRotation(0.0F, warden.yBodyRot);
-        play(level, SoundEvents.PLAYER_ATTACK_SWEEP, 0.5F);
-        for (int i = -6; i <= 6; i++) {
-            double angle = Math.atan2(facing.z, facing.x) + i * Math.PI / 12.0;
-            level.sendParticles(ParticleTypes.SWEEP_ATTACK, warden.getX() + Math.cos(angle) * reach * 0.7,
-                    warden.getY() + 1.5, warden.getZ() + Math.sin(angle) * reach * 0.7, 1, 0.0, 0.0, 0.0, 0.0);
+    /** One tick of a sweep: the wedge the glaive crosses now. */
+    private void sweep(ServerLevel level, GlaiveArc arc, int index) {
+        if (index == 0) {
+            play(level, SoundEvents.IRON_GOLEM_ATTACK, 0.5F);
         }
+        float middle = (arc.fromDeg() + arc.toDeg()) / 2.0F;
+        Vec3 tip = local(middle, arc.tipDist() * 0.85);
+        level.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, warden.getY() + arc.tipUp() + 0.4, tip.z, 1, 0.0, 0.0, 0.0, 0.0);
+        sand(level, local(arc.toDeg(), arc.tipDist()).add(0.0, 0.3, 0.0), 12, 0.8);
         float damage = (float) warden.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float aim = warden.attackRunner().aimYaw() * Mth.DEG_TO_RAD;
+        double sin = Mth.sin(aim);
+        double cos = Mth.cos(aim);
         for (ServerPlayer player : prey(level)) {
-            Vec3 to = player.position().subtract(warden.position());
-            double flat = Math.sqrt(to.x * to.x + to.z * to.z);
-            // The front half circle, low: a player on a pillar or far behind is clear of it.
-            if (flat <= reach && Math.abs(to.y) < 3.0 && to.x * facing.x + to.z * facing.z >= -0.1 * flat
+            double dx = player.getX() - warden.getX();
+            double dz = player.getZ() - warden.getZ();
+            double left = dx * cos + dz * sin;
+            double forward = -dx * sin + dz * cos;
+            if (arc.hits(left, forward, player.getY() - warden.getY(), player.getBbHeight())
                     && player.hurt(warden.damageSources().mobAttack(warden), damage)) {
-                shove(player, to, 1.4, 0.45);
+                shove(player, new Vec3(dx, 0.0, dz), 1.4, 0.45);
             }
         }
     }
 
+    /** The glaive's foot rams down behind it. */
+    private void rearStrike(ServerLevel level) {
+        play(level, SoundEvents.IRON_GOLEM_ATTACK, 0.45F);
+        Vec3 behind = local(180.0F, 4.0);
+        sand(level, behind.add(0.0, 0.5, 0.0), 60, 2.5);
+        float damage = (float) warden.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        float back = Mth.wrapDegrees(warden.attackRunner().aimYaw() + 180.0F);
+        for (ServerPlayer player : prey(level)) {
+            Vec3 to = player.position().subtract(warden.position());
+            double flat = Math.sqrt(to.x * to.x + to.z * to.z);
+            float off = Math.abs(Mth.wrapDegrees(SealWarden.yawTo(warden.position(), player.position()) - back));
+            if (flat <= SunWardenMotion.REAR_REACH && off <= SunWardenMotion.REAR_CONE_DEG && Math.abs(to.y) < 3.0
+                    && player.hurt(warden.damageSources().mobAttack(warden), damage)) {
+                shove(player, to, 1.6, 0.5);
+            }
+        }
+    }
+
+    /** A point {@code distance} out at {@code angle} (degrees from the aim, positive to its left), on its feet's level. */
+    private Vec3 local(float angle, double distance) {
+        float yaw = (warden.attackRunner().aimYaw() - angle) * Mth.DEG_TO_RAD;
+        // Yaw 0 looks south (+z); its left is then east (+x).
+        return new Vec3(warden.getX() - Mth.sin(yaw) * distance, warden.getY(), warden.getZ() + Mth.cos(yaw) * distance);
+    }
+
     // ------------------------------------------------------------------------------------------------ sand fist
 
+    /** The sand fist leaves the hand on its release frame, toward where its prey stands now. */
     private void throwOrb(ServerLevel level) {
-        if (warden.getTarget() == null) {
+        LivingEntity target = warden.attackRunner().target();
+        if (target == null) {
             return;
         }
-        Vec3 right = Vec3.directionFromRotation(0.0F, warden.yBodyRot + 90.0F);
-        Vec3 from = warden.position().add(right.scale(2.5)).add(0.0, 8.0, 0.0);
-        Vec3 to = warden.getTarget().position().add(0.0, 0.9, 0.0);
+        float aim = warden.attackRunner().aimYaw();
+        Vec3 right = Vec3.directionFromRotation(0.0F, aim + 90.0F);
+        Vec3 forward = Vec3.directionFromRotation(0.0F, aim);
+        Vec3 from = warden.position().add(right.scale(SunWardenMotion.ORB_RIGHT)).add(forward.scale(SunWardenMotion.ORB_FORWARD))
+                .add(0.0, SunWardenMotion.ORB_UP, 0.0);
+        Vec3 to = target.position().add(0.0, 0.9, 0.0);
         orbs.add(new Orb(from, to.subtract(from).normalize().scale(ORB_SPEED)));
         play(level, SoundEvents.SNOWBALL_THROW, 0.5F);
     }
@@ -194,19 +277,29 @@ final class SunAttacks {
 
     // ------------------------------------------------------------------------------------------------ spikes
 
+    /** Spots under each fighter and twelve at random; the fighters' spots follow them until the lock. */
     private void markSpikes(ServerLevel level) {
         spikeSpots.clear();
+        preySpots = 0;
+        followPrey(level);
         Vec3 center = warden.arenaCenter();
-        for (ServerPlayer player : prey(level)) {
-            spikeSpots.add(new Vec3(player.getBlockX() + 0.5, center.y, player.getBlockZ() + 0.5));
-        }
         for (int i = 0; i < 12; i++) {
             double angle = warden.getRandom().nextDouble() * Math.PI * 2;
             double radius = 4.0 + warden.getRandom().nextDouble() * (SunTempleShape.FLOOR_RADIUS - 6.0);
             spikeSpots.add(new Vec3(Math.floor(center.x + Math.cos(angle) * radius) + 0.5, center.y,
                     Math.floor(center.z + Math.sin(angle) * radius) + 0.5));
         }
-        play(level, SoundEvents.SAND_HIT, 0.4F);
+    }
+
+    private void followPrey(ServerLevel level) {
+        spikeSpots.subList(0, preySpots).clear();
+        Vec3 center = warden.arenaCenter();
+        List<Vec3> spots = new ArrayList<>();
+        for (ServerPlayer player : prey(level)) {
+            spots.add(new Vec3(player.getBlockX() + 0.5, center.y, player.getBlockZ() + 0.5));
+        }
+        spikeSpots.addAll(0, spots);
+        preySpots = spots.size();
     }
 
     private void boil(ServerLevel level) {
@@ -230,6 +323,7 @@ final class SunAttacks {
             raiseSpike(level, spot);
         }
         spikeSpots.clear();
+        preySpots = 0;
         spikeTicks = SPIKE_STAY;
         play(level, SoundEvents.GENERIC_EXPLODE.value(), 1.4F);
     }

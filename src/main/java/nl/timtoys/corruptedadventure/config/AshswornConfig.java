@@ -7,8 +7,13 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * speed, phase shares and attack damage are in the shared warden config. Read live.
  */
 public final class AshswornConfig {
-    public final ModConfigSpec.IntValue attackPauseTicks;
-    public final ModConfigSpec.DoubleValue sweepReach;
+    public final ModConfigSpec.IntValue pausePhase1Min;
+    public final ModConfigSpec.IntValue pausePhase1Max;
+    public final ModConfigSpec.IntValue pausePhase2Min;
+    public final ModConfigSpec.IntValue pausePhase2Max;
+    public final ModConfigSpec.IntValue pausePhase3Min;
+    public final ModConfigSpec.IntValue pausePhase3Max;
+    public final ModConfigSpec.IntValue rearTicks;
     public final ModConfigSpec.DoubleValue sweepKnockback;
     public final ModConfigSpec.DoubleValue slamDamageFactor;
     public final ModConfigSpec.DoubleValue slamRadius;
@@ -34,9 +39,16 @@ public final class AshswornConfig {
 
     AshswornConfig(ModConfigSpec.Builder builder) {
         builder.comment("The Ashsworn, seal warden of the border between ring 3 and ring 4.").push("warden_ashsworn");
-        attackPauseTicks = builder.comment("Ticks between two attacks.").defineInRange("attackPauseTicks", 25, 0, 400);
-        sweepReach = builder.comment("Blocks from his middle the sword sweep reaches.")
-                .defineInRange("sweepReach", 9.5, 3.0, 16.0);
+        pausePhase1Min = builder.comment("Ticks of rest after an attack or a string, per phase (a random number in [min, max]);",
+                        "he stalks his prey meanwhile. The sweep's reach comes from its clip.")
+                .defineInRange("pausePhase1Min", 30, 0, 400);
+        pausePhase1Max = builder.defineInRange("pausePhase1Max", 40, 0, 400);
+        pausePhase2Min = builder.defineInRange("pausePhase2Min", 25, 0, 400);
+        pausePhase2Max = builder.defineInRange("pausePhase2Max", 30, 0, 400);
+        pausePhase3Min = builder.defineInRange("pausePhase3Min", 15, 0, 400);
+        pausePhase3Max = builder.defineInRange("pausePhase3Max", 20, 0, 400);
+        rearTicks = builder.comment("From phase 2: ticks a fighter keeps behind him before he answers with the backhand.")
+                .defineInRange("rearTicks", 40, 1, 400);
         sweepKnockback = builder.defineInRange("sweepKnockback", 1.4, 0.0, 5.0);
         slamDamageFactor = builder.comment("Ground slam damage as a factor of the attack damage; a jump avoids it.")
                 .defineInRange("slamDamageFactor", 1.2, 0.0, 5.0);
