@@ -1,0 +1,7 @@
+# Determinism round the Veil Cloister (seed 20260930, origin 1254 74 -804) and two controls without a temple.
+# name cx0 cz0 cx1 cz1 [dim]
+veil 72 -56 84 -45
+# Same ring 1|2 boundary on the opposite side of the world (no temple).
+ctl12 -85 45 -73 56
+# Ring 1 only (r ~ 1000, no temple).
+ctl1 44 -43 56 -32
