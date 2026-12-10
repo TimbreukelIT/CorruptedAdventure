@@ -30,6 +30,7 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 | 1.2 | Gesloten **valhek** met zicht op het slapende beeld; onder het valhek stroomt mist de geul in. | |
 | 1.3 | Kniemist in de geul, waas in de verte. Geen muur van mist. | |
 | 1.4 | De **duiker** (ingang) is te vinden zonder uitleg. | |
+| 1.5 | De dungeon loopt van **ring 1 naar ring 2**: geul aan de ring 1-kant, arena bij de grens, boog in ring 2 (`/ca ring`). | **anders (2026-12-10):** liep van ring 2 naar ring 1. Seed 20260930, wereld van d48c24fc: geul (1256 77 −847) +22, arena (1254 74 −813) +5, boog (1316 96 −801) +39 t.o.v. de grens (~1490). Oorzaak: de voorkant volgt de grens maar op een kwartslag, hier 33° schuin, en helt dan naar buiten. Fix f4/veil-flip: de plekzoeker neemt alleen plekken die van ring 1 naar ring 2 lopen (`D5.md` "Teststop: looprichting"). Opnieuw checken in een **nieuwe** wereld. |
 
 ## 2. Duiker
 | # | Check | Uitkomst |
