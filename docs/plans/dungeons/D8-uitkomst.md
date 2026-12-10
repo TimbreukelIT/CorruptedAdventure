@@ -103,20 +103,25 @@ Kanttekeningen bij de metingen:
    `DungeonPlans.plan`, `DungeonPiece` en `WardenTempleStructure` wachten op dat future, de feature-guard (`awaitNear`) alleen
    binnen bereik van een plan in de maak (dekt nu ook spawn-/forceload-chunks bij het laden). `WardenSites` (plekken + hoogtes)
    is zaadgebonden. De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
-   Gemeten (dedicated server, 20260930 en 20260936; vóór → na):
+   Gemeten op main `bae6f2d3` (met vflip-zoeker en trappen) tegen deze branch, dedicated server, 20260930 / 20260936:
 
-   | | vóór | na |
+   | | vóór (main) | na (preplan) |
    |---|---|---|
-   | plan op de serverthread na `Done` | 1454 / 2031 (herstart) / 1165 ms | 0 (geen `waited`-regel) |
-   | plan klaar | bij `ServerStartedEvent` | 5,0 / 4,3 s na het laden (nieuw), 1,6 s (herstart): vóór `Done` resp. ~0,9 s erna, op de achtergrond |
-   | zoektocht Sluierklooster | 5161 / 6624 ms | 3921 / 3330 ms (prefetch) |
-   | `Done` nieuwe wereld | 16,2 / 16,9 s | 13,4 / 12,3 s |
-   | `Done` herstart | 1,75 s | 1,1–1,2 s |
+   | plan op de serverthread na `Done` | 764 / 1192 (herstart) / 1213 ms | 0 (geen `waited`-regel) |
+   | plan klaar | pas na `Done` | 2,75 / 2,97 s na het laden (nieuw, vóór `Done`), 1,16 s (herstart, op de achtergrond) |
+   | zoektocht Sluierklooster | 2670 / 2890 ms | 1977 / 1792 ms (prefetch) |
+   | `Done` nieuwe wereld | 10,3 / 11,1 s | 9,4 / 9,2 s |
+   | `Done` herstart | 0,97 s | 0,99 s |
 
-   Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na, op
-   beide zaden en na een herstart; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
+   Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na (17/17 bestanden), op
+   beide zaden en na een herstart, ook op main `bae6f2d3`; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
    forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
    gewone route (verschillen alleen in vanilla blobs/geode/bron uit buurchunks die in de proef niet opnieuw genereerden).
+   **Stand bij stoppen (2026-12-10, WIP, gebruiker sloot af):** main `bae6f2d3` is in de branch gemerged en het
+   byte-bewijs hierboven is op die stand gedaan. Nog open vóór merge naar main: unit tests (`dungeon.*`, `worldgen.dungeon.*`,
+   `temple.*`, `ClientIsolationTest`, `CommonMixinsTest`) en de dungeon-GameTests opnieuw op de merge (laatst groen op de
+   `d48c24fc`-basis: 111 unit tests; 36 dungeon/sluier-GameTests, bekende flakes `nextToBigWater…`, `underARoof…`);
+   `runServer`-smoke met een client na de merges; worktree `wt/f4-preplan-base` opruimen.
 2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
    punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
 3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een

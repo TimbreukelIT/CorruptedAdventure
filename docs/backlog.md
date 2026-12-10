@@ -678,7 +678,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 3,3–3,9 s (was 5,2–6,7 s), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)

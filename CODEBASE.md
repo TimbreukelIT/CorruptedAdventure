@@ -1844,7 +1844,7 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 48 hoeken per offset en filtert vóór het scoren.
   Preplan (2026-12-10): vóór elke 24 kandidaten eerst hun eerste 5 monsters (midden + hoeken) tegelijk
   (`SpotContext.prefetchSurfaces`), dan ongewijzigd sequentieel scoren: zelfde plek (een ruiskolom kost ~30 ms aan de grens);
-  de zoektocht loopt in `DungeonPreparation`. PREPLAN_TIMES
+  de zoektocht loopt in `DungeonPreparation`. Gemeten op main `bae6f2d3`: 2,7–2,9 s → 1,8–2,0 s.
 - **trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** `BankStair`, `ViewArch`, `Culvert` via `Treads` (stootbordregel); `BonePit`
   bovenste tree in de knekelvloer (rand +x); `FontPlatforms` een tree per niveau (2 voor een verhoging van 2). Onderzoek
   `docs/research/dungeons/40-trappen.md`.
