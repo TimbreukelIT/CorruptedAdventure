@@ -270,7 +270,7 @@ public final class DungeonPlans {
         int y = kind.temple().originY(heights);
         WardenSite anchor = new WardenSite(new BlockPos(spot.x(), y, spot.z()), spot.facing());
         DungeonSite site = new DungeonSite(kind, anchor, kind.temple().ports());
-        TerrainProbe probe = shared ? GeneratorProbe.of(anchor, heights, seed) : GeneratorProbe.isolated(anchor, heights, seed);
+        TerrainProbe probe = shared ? GeneratorProbe.of(anchor, heights, seed) : GeneratorProbe.isolated(anchor, heights);
         DungeonPlan plan = blueprint.embed(site, probe, seed);
         List<String> problems = PlanChecks.problems(blueprint.graph(), plan);
         if (!problems.isEmpty()) {

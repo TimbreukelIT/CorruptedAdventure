@@ -22,6 +22,7 @@ public final class GeneratorProbe implements TerrainProbe {
 
     private final WardenSite anchor;
     private final HeightContext heights;
+    /** The world whose shared heights are asked; unused with a memory of its own. */
     private final long seed;
     private final Map<Long, Integer> surface;
     private final Map<Long, Integer> floor;
@@ -43,8 +44,8 @@ public final class GeneratorProbe implements TerrainProbe {
     }
 
     /** For a seed whose terrain is not the running world's (a sweep): its own memory. */
-    public static GeneratorProbe isolated(WardenSite anchor, HeightContext heights, long seed) {
-        return new GeneratorProbe(anchor, heights, seed, false);
+    public static GeneratorProbe isolated(WardenSite anchor, HeightContext heights) {
+        return new GeneratorProbe(anchor, heights, 0L, false);
     }
 
     @Override
