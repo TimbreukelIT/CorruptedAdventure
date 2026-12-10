@@ -95,9 +95,7 @@ public final class VeilCloisterDesign implements TempleDesign {
     @Override
     public SiteSpot locate(SpotContext context) {
         int[] at = VeilSiteFinder.find(context);
-        // The front looks along the border, not at the world's centre: the gully follows the boundary.
-        Direction facing = context.inward(at[0], at[1]).getClockWise();
-        return new SiteSpot(at[0], at[1], facing);
+        return new SiteSpot(at[0], at[1], VeilSiteFinder.front(context, at[0], at[1]));
     }
 
     @Override

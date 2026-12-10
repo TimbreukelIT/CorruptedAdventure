@@ -159,6 +159,17 @@ class VeilDungeonBlueprintTest {
         }
     }
 
+    /** The cloister's site finder checks ring 2 at {@code ARCH_NEAREST_X}: the arch never stands nearer the Veil Gate. */
+    @Test
+    void theArchNeverStandsNearerThanTheSiteFinderAssumes() {
+        for (Map.Entry<String, TerrainProbe> terrain : TERRAINS.entrySet()) {
+            BlockPos arch = VeilPlans.plan(terrain.getValue()).marks().get("node.uitgang");
+            assertTrue(arch.getX() <= VeilDungeonLayout.ARCH_NEAREST_X, terrain.getKey() + ": " + arch.toShortString());
+        }
+        // Land lower than the court: the shortest stair, the arch right behind it.
+        assertEquals(VeilDungeonLayout.ARCH_NEAREST_X, VeilPlans.plan(TERRAINS.get("low")).marks().get("node.uitgang").getX());
+    }
+
     @Test
     void writesThePlanMaps() throws IOException {
         for (String terrain : List.of("flat", "cliff", "slope")) {
