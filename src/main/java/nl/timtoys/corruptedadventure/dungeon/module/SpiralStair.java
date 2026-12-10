@@ -40,9 +40,10 @@ public record SpiralStair(Transform at, int radius, int rise, int perTurn, int f
     private static final double PARAPET = 2.5;
 
     public SpiralStair {
-        int room = tread == Tread.SLAB ? perTurn / 2 - 1 : perTurn - 1;
         int inner = core == Core.WELL ? 3 : 2;
-        if (radius - 2 < inner || rise < 2 || perTurn < 8 || headroom < 3 || room < 2 || landing < 1
+        // Of slabs a turn climbs perTurn / 2: below 12 the light over a step would stand in the step a turn above.
+        int least = tread == Tread.SLAB ? 12 : 8;
+        if (radius - 2 < inner || rise < 2 || perTurn < least || headroom < 3 || landing < 1
                 || landing > perTurn / 2 || first < 0 || first >= perTurn || (core == Core.WELL) != (pit > 0)) {
             throw new IllegalArgumentException("Spiral stair too small or steep: r " + radius + ", rise " + rise + ", "
                     + perTurn + " per turn, " + tread + " round a " + core);
@@ -144,6 +145,8 @@ public record SpiralStair(Transform at, int radius, int rise, int perTurn, int f
                     continue;
                 }
                 s.put(x, -rise, z, Role.FLOOR);
+                // Round a well the pit goes deeper than the floor: masonry under the floor, so the well is a shaft.
+                s.fill(x, bottom, z, x, -rise - 1, z, Voxel.of(Role.STAIR), 0);
                 column(s, x, z, core == Core.WELL && d <= PARAPET, d > radius - 2.5);
             }
         }
