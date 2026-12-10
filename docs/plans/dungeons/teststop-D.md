@@ -66,7 +66,7 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 | # | Check | Uitkomst |
 |---|---|---|
 | 6.1 | Het **beeld in de nis** (torenvoet) ontwaakt als je eraan komt. Schrikmoment werkt? | |
-| 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (y +21). Gevonden? Wat zie je? | |
+| 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (bordes y +20). Gevonden? Wat zie je? | |
 | 6.3 | **Zegelhaard** activeert bij binnenkomst van het poorthuis (geluid, zielvlammen, melding). | |
 | 6.4 | **Hendel** opent het valhek (schuift omhoog, `slide`): **shortcut** naar de geul. Lopen geul → haard in ~30 s? | |
 
@@ -122,6 +122,11 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
 | D7 | Een dungeonmob die de dungeon uit loopt, verdwijnt in mist (geen achtervolging buiten) | |
 | D7 | Geen items van dungeonvijanden, wel vanilla-XP | |
 | D8 | Onderkerk 2 + 2 uit twee vaste hoeken; Sluierpoort schuift omhoog | |
+| Trappen | Wenteltrappen van slabs (halve treden); leuning = muurtje op een stoeprand om de put | |
 
 ## Algemene opmerkingen
+- **Trappen (2026-12-10, gebruiker):** "Je mag ook nog beter leren trappen maken: ze worden nu veel afgesneden, en in een
+  ronde toren komt het niet echt goed." Oorzaken en fix in `D5.md` "Teststop: trappen" (branch `f4/dungeon-stairs`).
+  Opnieuw bekijken bij de volgende ronde: torenvoet (slabs, bordes + 3 treden het poorthuis in), mist-trap, oevertrap,
+  boogramp, duikertrap, platformtreden (5.2), torenklim (6.2), put in het knekelhuis.
 

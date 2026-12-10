@@ -703,6 +703,15 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 ### dungeons (D6)
 - [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
 
+### dungeons (trappen, teststop 2026-12-10)
+- [structures] `StairAudit` telt `KEEP` (tempel, wereld) als vrij: kopruimte onder tempelmetselwerk en zijwaartse opstap (vanaf
+  een bordes naast een trap) worden niet gecontroleerd. Geef de audit een predicaat voor de tempelblokken. (bron: f4-stairs)
+- [structures] Deuren in ronde kamers: een helper (`SpiralStair.door(wedge)`) die een `GateOpening` zo plaatst dat het
+  binnenkozijn in de muurring valt, voor D9–D11. Nu met de hand (voorbeeld). (bron: f4-stairs)
+- [infra] De testlopers (`VoxelWalkerTest`, `VeilPlans.World`) rekenen slabs als volle blokken en stappen alleen hele blokken;
+  een halve-blok-loper zou slab-trappen preciezer meten. (bron: f4-stairs)
+- [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
+
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
   `TempleShield` tegen de schil beschermt, tellen als `cave` (seed 20260930: 277 blokken in 19 groepen vóór D8, 6 hoog met dak,

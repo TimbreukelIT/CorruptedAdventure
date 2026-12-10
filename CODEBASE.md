@@ -1722,13 +1722,23 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
   `DungeonPresence` (staat er een dungeon-piece in de start?), `GeneratorProbe` (terrein uit de generator, via
   `WardenSites.sampled`), `Embedder` (generate-and-test, fallbackteller), `PlanChecks` (graaf, plan, sleutel-vóór-slot; producers = hendels, zones, encounters en mechanismen met arg `sets=<vlag>`).
 - **bouw (`dungeon/gen/`):** `ChunkIndex` (elementen per chunk, bereik = extent + marge, + blend voor de trapmond),
-  `RoleBuffer` (rollen per chunk + marge 4, prioriteit, verbindingsbits; `sink()` voor modules), `DungeonBuilder`
+  `RoleBuffer` (rollen per chunk + marge 4, prioriteit, verbindingsbits; `sink()` voor modules; **traptreden** (`isTread`:
+  rol `STAIR` als trapblok of onderste slab) wijken nooit voor lucht/`PORT`/een volle `FLOOR(_ACCENT)` en nemen die plek altijd
+  over, ongeacht prioriteit (`replaces`), een muur wint nog op prioriteit), `StairAudit` (elke tread van elk element, los
+  ge-emit, tegen de gebouwde rollen: `CUT` (met dader), `TURNED`, `CORNER`, `LOW` (< 2 vrij, of geen derde blok vrij om vanaf de
+  kolom erachter een halve tree op te stappen), `JUMP` (volgende stap een vol blok hoger); mechanismeblokken en `KEEP` tellen als
+  vrij; voor tests en dev, niet in worldgen), `DungeonBuilder`
   (`build(plan, canvas, style)`: blend + write per chunk op `canvas.within(chunk)`, ook als het canvas de hele dungeon dekt; `roles(plan, chunk)` voor kaarten/tests), passes `CarvePass` → `StructurePass` → `ShellPass` (een expliciete `KEEP` is een schild: geen schil erop of eromheen) →
   `LightPass` → `ConnectPass` → `BlendPass` → `WritePass` (schil alleen onder de grond van de kolom; staat die boven de natuurlijke vloer `TempleCanvas.naturalFloor`, zoals bij een torenkroonlijst, dan onder de grond onder dunne daken (`THIN_ROOF` 3) en nooit boven die vloer; per kolom vooraf bepaald; D8), `DungeonPiece` (NBT: soort, versie, site; na de bouw `blueprint.furnish`; debugregel
   `"<soort> dungeon, chunk [x, z]: N us"` per chunk, D2 leest die).
 - **modules (`dungeon/module/`):** `Module`, `SurfaceModule` (met blendvoetafdruk), `ModuleContext`, `Transform`, `FrameSink`
-  (module-frame → plan, geclipt), `Hall`, `Vault`, `Corridor`, `Stair`, `SpiralStair`, `SwitchbackStair`, `Shaft`,
-  `GateOpening` (+ `Rooms`, gedeelde hal-opbouw).
+  (module-frame → plan, geclipt), `Hall`, `Vault`, `Corridor`, `Stair`, `SpiralStair` (ronde wenteltrap: `rise` hoog,
+  `perTurn` wedges, startwedge `first`, `Tread.SLAB` (halve treden, 2·rise−1, onderkant een top-slab: aanbevolen in ronde
+  torens) of `Tread.STAIR` (één trapblok per wedge, langs de wedge-raaklijn), `Core.NEWEL`/`WELL` (put `pit` diep, borstwering
+  op een eigen ring: stoeprand + muurtje, nooit op een tree), `landing` wedges bovenbordes en uitgang; bovenste tree in de laag
+  van de bovenvloer, laatste net boven de benedenvloer, laatste slag op metselwerk; `exitWedge`, `towards`), `SwitchbackStair`,
+  `Shaft`, `GateOpening` (+ `Rooms`, gedeelde hal-opbouw), `Treads` (`at(before, feet, after, up, flat)`: de stootbordregel:
+  trapblok in de kolom die hoger is dan waar je vandaan komt).
 - **stijl (`dungeon/style/`, `dungeon/field/`):** `Role` (`solid()`/`open()`), `Form`, `Voxel` (gedeelde instanties, 12 bits
   gepakt), `Family`, `Weighted` (vers/versleten), `Palette` (rollen lenen langs een vaste keten), `DungeonStyle` (binnen/buiten,
   verloop naar de uitgang, verval, `Strata`, blend); `Field`, `DungeonNoise`, `Strata`.
@@ -1741,12 +1751,12 @@ de `WardenSite` van de tempel (voorkant = lokaal +Z).
   `lootChest`, `clip()`, `within(box)` = hetzelfde canvas met een kleinere clip, `naturalFloor` (uit `OCEAN_FLOOR_WG` van de proto-chunk, gratis; features en structures werken die niet meer bij, carvers wel: waar de carving mask de vloer raakt, en op een af chunk, `MAX_VALUE` = onbekend; D8), `groundAt`), `WardenSites.sampled` publiek, `TempleDesign.ports()`, `CommonConfig` `[dungeons] devSample`.
 - **runtime-contract (infra, D1·0):** `dungeon/runtime/` (`DungeonContext` (+ `markDirty()` voor systemen met eigen save-staat), `DungeonSystem(s)`, `Mechanism(s)`,
   `DungeonSignals`), payloads `network/DungeonRegionsPayload`, `DungeonStatePayload` (geregistreerd en verstuurd door D4, zie de payloadtabel bij Runtime).
-- **tests:** `src/test/java/.../dungeon/` (`SamplePlans` + determinisme, chunkindex, rollenbuffer, connect, schil, schilgrens (`WritePassTest`), loper,
-  planchecks, modulegrenzen, embedder); GameTest `gametest/DungeonGenGameTests` (batch `dungeon_d1`).
+- **tests:** `src/test/java/.../dungeon/` (`SamplePlans` + determinisme, chunkindex, rollenbuffer (+ treadregel), connect, schil, schilgrens (`WritePassTest`), loper,
+  planchecks, modulegrenzen, embedder, `StairAuditTest` (sample + showcase zonder bevindingen; elke soort bevinding op een mini-plan)); GameTest `gametest/DungeonGenGameTests` (batch `dungeon_d1`).
 
 #### Kijklus (D2, `infra`, dev only)
 Plan `docs/plans/dungeons/D2.md`; README `tools/test/README.md` §"Dungeons: map, studio, budget". Geen gameplay, geen payloads, geen client-code (`java.awt.image` headless).
-- `dungeon/dev/`: `PlanRaster` (rollen van een plan in een doos, precies zoals de rol-passes van D1 ze per wereldchunk geven (`DungeonBuilder.roles`: carve, structure, shell, light, connect; zonder blend/write), teruggelezen in lokale coördinaten; de chunks van het laatste plan blijven bewaard), `PlanMap` (`floors` = laag onder elke `node.<id>`-mark, lokaal; `worldFloors` = + origin-y van de site; `floor`/`render` PNG per verdieping op voethoogte, 1 px = 1 blok, ×4 bij export, kleur per `Role`, open vloer = tint van zijn rol, val = zwart; overlays: knopen, mechanismen, haarden, encounters, regio's; `ascii` met cijfers voor marks; `writeAll`/`writeFloor` → `<naam>-y<y>.png/.txt` + `<naam>-graph.png`), `GraphMap` (missiegraaf op de footprint: knoop per mark, kleur per floor, slot rood, eenrichting gestippeld + pijl, tweelingedges van één paar buigen om en om uit (`bends`); knoop zonder mark in een rij eronder), `DevPlans` (`sample` (D1's `SampleBlueprint` bij de poorten van de tempel, vlak terrein) of kind (`DungeonPlans.blueprint`: eigen blueprint of `devSample`) → plan van de seed + blueprint + naam; `anchored` hangt een plan aan een andere site).
+- `dungeon/dev/`: `PlanRaster` (rollen van een plan in een doos, precies zoals de rol-passes van D1 ze per wereldchunk geven (`DungeonBuilder.roles`: carve, structure, shell, light, connect; zonder blend/write), teruggelezen in lokale coördinaten; de chunks van het laatste plan blijven bewaard), `PlanMap` (`floors` = laag onder elke `node.<id>`-mark, lokaal; `worldFloors` = + origin-y van de site; `floor`/`render` PNG per verdieping op voethoogte, 1 px = 1 blok, ×4 bij export, kleur per `Role`, open vloer = tint van zijn rol, val = zwart; overlays: knopen, mechanismen, haarden, encounters, regio's; `ascii` met cijfers voor marks; `writeAll`/`writeFloor` → `<naam>-y<y>.png/.txt` + `<naam>-graph.png`), `GraphMap` (missiegraaf op de footprint: knoop per mark, kleur per floor, slot rood, eenrichting gestippeld + pijl, tweelingedges van één paar buigen om en om uit (`bends`); knoop zonder mark in een rij eronder), `DevPlans` (`sample` (D1's `SampleBlueprint` bij de poorten van de tempel, vlak terrein), `stairs` (`StairShowcase`) of kind (`DungeonPlans.blueprint`: eigen blueprint of `devSample`) → plan van de seed + blueprint + naam; `anchored` hangt een plan aan een andere site), `StairShowcase` (elke trapsoort naast elkaar op bordessen in de Veil-stijl: wenteltrap van trapblokken, van slabs om een put en om een spil, torenklim, rechte trap, bordestrap, oevertrap, boogramp, duiker, verhoging, putttrap; `/ca studio dungeon stairs`, `studio.sh dungeon stairs`; `StairAuditTest` houdt hem schoon).
 - `command/dungeon/DungeonMapCommand`: `/ca dungeon map <kind|sample> [y]` → `run/dungeon-maps/`. `command/studio/StudioCommand`: doel `dungeon <kind|sample> [studio|here|<pos>]` (gebouwd door `DungeonBuilder.build` met de stijl van de blueprint; studio: onderste laag op de studiovloer, zuid, zonder rotsschil (de leegte is geen grond); here: lokaal 0 op de plek, richting = kijkrichting); `StudioSession.place(..., floors)` neemt de vloeren van het plan over.
 - Tools: `tools/structures/studio.sh dungeon <kind|sample> [--here X Y Z --facing F]` (naam `dungeon-<doel>`); `tools/test/py/dungeon_chunks.py <log>` (p50/p99/max per kind tegen het budget, exit 1 erboven) + `test_dungeon_chunks.py`.
 - Tests: `dungeon/dev/PlanMapTest` (vloeren lokaal en in de wereld, kaart gelijk bij een andere site, kleuren op bekende plekken, ASCII, alle bestanden < 5 s → `build/test/dungeon-maps/`), `GraphMapTest` (alle knopen, knoop zonder mark, tweelingedges).
@@ -1797,8 +1807,12 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   steenbrokken/tufsteen/diepsteen, zielenlantaarns; buiten ring 2: kloofsteen; verloop langs de oevertrap).
 - **modules (`dungeon/veil/`):** `Culvert` (duiker: open trap uit de geul, portaal, tunnel, bordes), `PillaredVault` (onderkerk en
   kapittel: zuilen, gordelbogen, nissen), `MistFont` (ronde bron, open plafond boven de put) + `FontPlatforms` (vier verhogingen),
-  `TowerFoot` (engine-`SpiralStair` r 6 door de bron, gaten in de poorthuisvloer, rooster, nis met beeld), `GateHouse`, `TowerClimb`
-  (smalle wenteltrap naar het torenvenster, y +21), `Peephole`, `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
+  `TowerFoot` (engine-`SpiralStair` r 6 van slabs om de open put (16 per slag, `TOWER_RISE` 32) van de bronvloer naar een bordes
+  op voet −3 onder het poorthuis (ZO), dan een rechte trap van 3 noordwaarts het poorthuis in (`TOWER_FLIGHT_*`, bovenste tree in
+  de poorthuisvloer; alleen daarboven gaten in die vloer, plus de kopruimte boven de voet van de trap), rooster over de put, nis
+  met beeld), mist-trap (`MIST_STAIR`: slabs om een spil, 17 per slag, bordes naar de mistpoort, uitgang west), `GateHouse`, `TowerClimb`
+  (smalle wenteltrap naar het torenvenster, bordes op voet +20 gelijk met de laatste tree; treden kijken in de looprichting waarin
+  je de cel binnenkomt), `Peephole`, `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
   westmuur; de steunbeer-snede laat de box van de oevertrap aan de trap), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
   dicht: tralies + puin), `TempleShield` (expliciete `KEEP` over tempelruimtes naast de dungeon: geen schil erin).
 - **runtime:** `VeilDungeonSystem` (`id` "veil": lampvlaggen `lamp.<id>` (transient) uit de blokken, ≥ `needed` tegelijk in de box
@@ -1820,7 +1834,10 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   (`MOUTH_X/Z`) ≥ `LEAN` (6) effectieve afstand binnen grens én arena, de dichtstbije boogplek
   (`VeilDungeonLayout.ARCH_NEAREST_X`, −41; `ARCH_GAP` deelt de embed) ≥ 6 erbuiten. De voorkant (`front` = `inward.getClockWise()`)
   volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 48 hoeken per offset en filtert vóór het scoren.
-- **tests:** unit `dungeon/veil/VeilDungeonBlueprintTest` (PlanChecks op vlak/laag/klif/helling, bereik, encounters, tempel ↔
+- **trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** `BankStair`, `ViewArch`, `Culvert` via `Treads` (stootbordregel); `BonePit`
+  bovenste tree in de knekelvloer (rand +x); `FontPlatforms` een tree per niveau (2 voor een verhoging van 2). Onderzoek
+  `docs/research/dungeons/40-trappen.md`.
+- **tests:** unit `dungeon/veil/VeilDungeonBlueprintTest` (PlanChecks op vlak/laag/klif/helling, `StairAudit` leeg op elk land, bereik, encounters, tempel ↔
   dungeon; plankaarten `build/test/dungeon-maps/veil-*`), `VeilDungeonWalkTest` (loper op de rollen + tempel + land: duiker →
   onderkerk, sloten, bron → toren → poorthuis → arena + venster, valheklus, Sluierpoort → boog), `VeilShellTest`,
   `VeilDungeonSystemTest`, hulp `VeilPlans`; GameTests `gametest/VeilDungeonGameTests` (batches `dungeon_d5_build` (droog in een
