@@ -620,12 +620,16 @@ public class UnboundWarden extends SealWarden {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
-        // Chained he stands, unbound he glides level: no blast or push lifts him or (chained) carries him off.
+        // Chained he stands, unbound he glides level: no blast or push lifts him or (chained) carries him off. A blast
+        // between two ticks already moved him once in this tick's travel; chained, he is put back where the tick began.
         Vec3 motion = getDeltaMovement();
-        setDeltaMovement(phase() <= 1 ? Vec3.ZERO : new Vec3(motion.x, 0.0, motion.z));
+        boolean chainedDown = phase() <= 1;
+        setDeltaMovement(chainedDown ? Vec3.ZERO : new Vec3(motion.x, 0.0, motion.z));
         double floor = floorY();
-        if (Math.abs(getY() - floor) > 1.0E-3) {
-            setPos(getX(), floor, getZ());
+        double x = chainedDown ? xo : getX();
+        double z = chainedDown ? zo : getZ();
+        if (Math.abs(getY() - floor) > 1.0E-3 || x != getX() || z != getZ()) {
+            setPos(x, floor, z);
         }
         if (phase() == 2) {
             Vec3 home = arena.statuePosition();

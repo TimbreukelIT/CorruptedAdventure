@@ -45,12 +45,17 @@ import java.util.function.IntPredicate;
  * the test area: the drawbridge going up, the pedestal's light, the low gravity of phase 2, a fall into the mist, the
  * sinking and the falling platforms of phase 3; and his attacks on the runner (MOTION §3 M4): the sword arc's sectors, the
  * string of phase 2, the drifting sweep's reach, every attack's cone in phase 3, the fight goal during an attack, a
- * reload in the fall and a reset during a stun. Own batches: the arena is far wider than the space between tests.
+ * reload in the fall, a reset during a stun and a blast. The tests run at the same time and an arena is far wider than
+ * the space between them (its chunks forced 7 x 7): each test builds its arena on its own plot west of the test grid.
  */
 @GameTestHolder(CorruptedAdventure.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class UnboundWardenGameTests {
     private static final int HEIGHT = 60;
+    /** The plots lie this far west of the test (the grid is ~32 wide that way) ... */
+    private static final int PLOT_FROM = 320;
+    /** ... this far apart: wider than an arena's forced chunks (112) plus the grid's width. */
+    private static final int PLOT_SPACING = 208;
 
     private UnboundWardenGameTests() {
     }
@@ -58,7 +63,7 @@ public final class UnboundWardenGameTests {
     @GameTest(template = "gametest/empty", batch = "unbound_warden", timeoutTicks = 900)
     public static void theFightTakesTheArenaApartAndPutsItBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
+        WardenSite site = plotSite(helper, 0);
         forceChunks(level, site, true);
         buildArena(level, site);
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_unbound", WardenKind.UNBOUND, site);
@@ -128,7 +133,7 @@ public final class UnboundWardenGameTests {
     /** The sword arc's damage follows the blade: its right side is hit on the first damage tick, its left on the last. */
     @GameTest(template = "gametest/empty", batch = "motion_unbound", timeoutTicks = 1200)
     public static void theSweepHitsWhereTheBladePasses(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound");
+        Pit pit = Pit.create(helper, "motion_unbound", 1);
         List<SwordArc> arcs = UnboundWardenMotion.SWEEP_ARCS;
         // His prey stands straight ahead beyond the blade, so he does not turn; one fighter in the middle of each sector.
         ServerPlayer prey = pit.player();
@@ -176,7 +181,7 @@ public final class UnboundWardenGameTests {
     /** Unbound, the sword arc opens a string: the chain follows on the tick the arc ends, without a pause. */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_string", timeoutTicks = 1500)
     public static void unboundTheSweepHandsOverToTheChain(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_string");
+        Pit pit = Pit.create(helper, "motion_unbound_string", 2);
         ServerPlayer player = pit.player();
         player.setInvulnerable(true);
         UnboundWarden warden = pit.wake();
@@ -211,7 +216,7 @@ public final class UnboundWardenGameTests {
      */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_slam", timeoutTicks = 3000)
     public static void inThePitEveryAttackStaysInItsCone(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_slam");
+        Pit pit = Pit.create(helper, "motion_unbound_slam", 3);
         ServerPlayer player = pit.player();
         player.setInvulnerable(true);
         UnboundWarden warden = pit.wake();
@@ -237,8 +242,6 @@ public final class UnboundWardenGameTests {
                 state[0] = true;
             }
             // Every tick, not only at the end: a turn out and back in again is caught too.
-            CorruptedAdventure.LOGGER.info("M4DEBUG cone t={} yaw={} attack={} running={} prey={}", helper.getTick(), warden.getYRot(),
-                    warden.attackRunner().current(), warden.attackRunner().ticks(), player.position());
             helper.assertTrue(Math.abs(Mth.wrapDegrees(warden.getYRot() - facing)) <= cone,
                     "turned past his cone: " + warden.getYRot() + " in " + warden.attackRunner().current());
             if (!warden.mayStrike() || warden.attackRunner().isRunning()) {
@@ -273,7 +276,7 @@ public final class UnboundWardenGameTests {
      */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_drift", timeoutTicks = 2500)
     public static void driftingHisSweepHitsWhereHeHangsStill(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_drift");
+        Pit pit = Pit.create(helper, "motion_unbound_drift", 4);
         ServerPlayer prey = pit.player();
         UnboundWarden warden = pit.wake();
         warden.setNoAi(true);
@@ -328,11 +331,13 @@ public final class UnboundWardenGameTests {
     /**
      * The fight goal leaves the turning to the attack: during the rear wave of phase 2 he turns no faster than the
      * wave tracks, and not at all once it locked. Vanilla still ticks an every-tick goal on the odd tick after a strike
-     * made on a full tick (by {@code tickCount + id}); two waves of each parity are checked.
+     * made on a full tick (by {@code tickCount + id}); two waves of each parity are checked. The parity of the next wave
+     * is steered by holding the count behind him for a tick (his fighter at his side), once the cycle from one wave to
+     * the next is known.
      */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_goal", timeoutTicks = 5000)
     public static void theFightGoalDoesNotTurnHimDuringHisAttack(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_goal");
+        Pit pit = Pit.create(helper, "motion_unbound_goal", 5);
         ServerPlayer player = pit.player();
         player.setInvulnerable(true);
         UnboundWarden warden = pit.wake();
@@ -340,7 +345,9 @@ public final class UnboundWardenGameTests {
         int[] parities = {0, 0};
         int[] last = {-1};
         float[] yaw = {Float.NaN};
-        boolean[] state = {false, false, false};
+        // The last wave's start (his tick count), the side ticks before it, the cycle without them, side ticks to go.
+        int[] wave = {-1, 0, -1, 0};
+        boolean[] state = {false, false};
         helper.onEachTick(() -> {
             if (state[1] || warden.state() != WardenState.ACTIVE) {
                 return;
@@ -358,10 +365,17 @@ public final class UnboundWardenGameTests {
             var runner = warden.attackRunner();
             if (runner.isRunning() && runner.current() == spec) {
                 if (Float.isNaN(yaw[0])) {
-                    last[0] = (warden.tickCount + warden.getId()) & 1;
+                    int now = warden.tickCount;
+                    last[0] = (now + warden.getId()) & 1;
                     parities[last[0]]++;
-                    // Shift the next wave by a tick when this parity is done and the other is not.
-                    state[2] = parities[last[0]] >= 2 && parities[1 - last[0]] < 2;
+                    if (wave[0] >= 0) {
+                        wave[2] = now - wave[0] - wave[1];
+                    }
+                    wave[0] = now;
+                    // The parity still wanted (the other one while both are), and the side ticks that give it.
+                    int wanted = parities[1 - last[0]] < 2 ? 1 - last[0] : last[0];
+                    wave[3] = wave[2] < 0 ? 0 : Math.floorMod(wanted - last[0] - wave[2], 2);
+                    wave[1] = wave[3];
                 } else {
                     float turned = Math.abs(Mth.wrapDegrees(warden.getYRot() - yaw[0]));
                     float most = runner.isLocked() ? 0.0F : spec.trackDegPerTick();
@@ -378,9 +392,9 @@ public final class UnboundWardenGameTests {
                 helper.succeed();
                 return;
             }
-            if (state[2]) {
-                // One tick at his side (90 to 120 degrees off): the count behind him holds, the wave comes a tick later.
-                state[2] = false;
+            if (wave[3] > 0) {
+                // A tick at his side (90 to 120 degrees off): the count behind him holds, the wave comes a tick later.
+                wave[3]--;
                 pit.around(warden, player, 105.0F, 6.0);
                 return;
             }
@@ -392,7 +406,7 @@ public final class UnboundWardenGameTests {
     /** A reload in the middle of his fall into the pit (a new entity from its saved data): he holds the edge at once. */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_reload", timeoutTicks = 2000)
     public static void reloadedInTheFallHeHoldsTheEdgeAtOnce(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_reload");
+        Pit pit = Pit.create(helper, "motion_unbound_reload", 6);
         ServerPlayer player = pit.player();
         player.setInvulnerable(true);
         UnboundWarden warden = pit.wake();
@@ -423,7 +437,7 @@ public final class UnboundWardenGameTests {
     /** The arena resets while he is stunned in phase 2: he wakes chained in phase 1, on his floor, free to strike. */
     @GameTest(template = "gametest/empty", batch = "motion_unbound_reset", timeoutTicks = 3000)
     public static void aResetDuringAStunLeavesNothingForTheNextFight(GameTestHelper helper) {
-        Pit pit = Pit.create(helper, "motion_unbound_reset");
+        Pit pit = Pit.create(helper, "motion_unbound_reset", 7);
         ServerPlayer player = pit.player();
         player.setInvulnerable(true);
         UnboundWarden warden = pit.wake();
@@ -463,6 +477,40 @@ public final class UnboundWardenGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * A blast between two ticks (its push, as an explosion gives it) neither lifts him nor, chained, carries him off: in
+     * phase 1 he stays where he stood, in phase 2 he keeps to his floor. With his AI on: without it he never travels.
+     */
+    @GameTest(template = "gametest/empty", batch = "motion_unbound_push", timeoutTicks = 2000)
+    public static void aBlastNeitherLiftsHimNorCarriesHimOff(GameTestHelper helper) {
+        Pit pit = Pit.create(helper, "motion_unbound_push", 8);
+        ServerPlayer player = pit.player();
+        player.setInvulnerable(true);
+        UnboundWarden warden = pit.wake();
+        double floor = pit.arena().statuePosition().y;
+        Vec3 blast = new Vec3(1.2, 1.5, -0.8);
+        Vec3[] stood = {Vec3.ZERO};
+        Runnable stays = () -> helper.assertTrue(warden.position().distanceTo(stood[0]) < 1.0E-3,
+                "chained, he moved " + warden.position().subtract(stood[0]));
+        Runnable onTheFloor = () -> helper.assertTrue(Math.abs(warden.getY() - floor) < 1.0E-3,
+                "lifted " + (warden.getY() - floor));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertValueEqual(warden.state(), WardenState.ACTIVE, "state"))
+                .thenExecute(() -> {
+                    stood[0] = warden.position();
+                    warden.setDeltaMovement(blast);
+                })
+                .thenExecuteAfter(1, stays)
+                .thenExecuteAfter(2, stays)
+                .thenExecute(() -> warden.setHealth(warden.getMaxHealth() * 0.5F))
+                .thenWaitUntil(() -> helper.assertTrue(warden.phase() == 2 && warden.mayStrike(), "phase 2"))
+                .thenExecute(() -> warden.setDeltaMovement(blast))
+                .thenExecuteAfter(1, onTheFloor)
+                .thenExecuteAfter(2, onTheFloor)
+                .thenExecute(() -> pit.done(player))
+                .thenSucceed();
+    }
+
     /** The middle of {@code arc}'s wedge, degrees from the aim. */
     private static float middle(SwordArc arc) {
         return (arc.fromDeg() + arc.toDeg()) / 2.0F;
@@ -487,9 +535,10 @@ public final class UnboundWardenGameTests {
 
     /** One arena for a test of his attacks, with players that stand through them. */
     private record Pit(GameTestHelper helper, ServerLevel level, WardenSite site, WardenArena arena) {
-        static Pit create(GameTestHelper helper, String name) {
+        /** {@code plot}: this test's own plot (see {@link #plotSite}), one per test. */
+        static Pit create(GameTestHelper helper, String name, int plot) {
             ServerLevel level = helper.getLevel();
-            WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
+            WardenSite site = plotSite(helper, plot);
             forceChunks(level, site, true);
             buildArena(level, site);
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.UNBOUND, site);
@@ -555,6 +604,11 @@ public final class UnboundWardenGameTests {
             clearArena(level, site);
             forceChunks(level, site, false);
         }
+    }
+
+    /** The arena's site on plot {@code plot}: high above the ground, west of the test grid. */
+    private static WardenSite plotSite(GameTestHelper helper, int plot) {
+        return new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)).west(PLOT_FROM + plot * PLOT_SPACING), Direction.SOUTH);
     }
 
     /** He walks and sinks into neighbouring chunks, which the test itself does not keep ticking. */
