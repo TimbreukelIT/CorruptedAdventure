@@ -81,7 +81,10 @@ public class TheVeilWarden extends SealWarden {
     private static final float SOLIDITY_EASE = 0.08F;
     /** Over the pit it is put back on its floor's height from at most this far below (the tick before it held). */
     private static final double FLOOR_CATCH = 0.5;
-    /** Client: how fast the drawn height follows a step up or down (onto the plinth), blocks a tick. */
+    /**
+     * Client: how fast the drawn height follows a step down (off the plinth), blocks a tick. Up a step the shared
+     * {@code StepSmoother} of its pose already climbs; easing it here too would smooth it twice (INT-M).
+     */
     private static final double STEP_EASE = 0.25;
     /** It dissolves into mist over the last ticks of its death. */
     public static final int DEATH_FADE_FROM = 60;
@@ -224,7 +227,7 @@ public class TheVeilWarden extends SealWarden {
         return VeilWardenMotion.PHASE_BREAK + WardenControllers.INTERRUPT_BLEND;
     }
 
-    /** Client: how far the drawn model lies below (negative) or above its real height, easing after a step. */
+    /** Client: how far the drawn model lies above its real height, easing after a step down. */
     public double stepLag(float partialTick) {
         if (Double.isNaN(drawnY)) {
             return 0.0;
@@ -268,9 +271,9 @@ public class TheVeilWarden extends SealWarden {
             solidityO = solidity;
             solidity += Mth.clamp(solidTarget() - solidity, -SOLIDITY_EASE, SOLIDITY_EASE);
             drawnYO = drawnY;
-            // A big change is a teleport (out of the mist, back to the statue): no easing.
-            drawnY = Double.isNaN(drawnY) || Math.abs(getY() - drawnY) > 1.5 ? getY()
-                    : drawnY + Mth.clamp(getY() - drawnY, -STEP_EASE, STEP_EASE);
+            // A big change is a teleport (out of the mist, back to the statue): no easing. Up: see STEP_EASE.
+            drawnY = Double.isNaN(drawnY) || Math.abs(getY() - drawnY) > 1.5 || getY() >= drawnY ? getY()
+                    : drawnY + Math.max(getY() - drawnY, -STEP_EASE);
             if (Double.isNaN(drawnYO)) {
                 drawnYO = drawnY;
             }

@@ -147,7 +147,8 @@ public final class VeilWardenRenderer extends GeoEntityRenderer<TheVeilWarden> {
                           VertexConsumer buffer, boolean isReRender, float partialTick, int packedLight, int packedOverlay,
                           int colour) {
         if (!isReRender) {
-            // Up a step (the plinth) it rises over a few ticks instead of in one (MOTION M1 #6); the layers inherit it.
+            // Down a step (off the plinth) it sinks over a few ticks instead of in one (MOTION M1 #6; up is the shared
+            // StepSmoother's); the layers inherit it.
             poseStack.translate(0.0, warden.stepLag(partialTick), 0.0);
         }
         super.preRender(poseStack, warden, model, bufferSource, buffer, isReRender, partialTick, packedLight, packedOverlay, colour);

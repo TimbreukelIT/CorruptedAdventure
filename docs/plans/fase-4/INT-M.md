@@ -11,6 +11,7 @@ main mergen (dat doet main). Bouwplan: `MOTION.md` §4 ("INT-M").
 | `./gradlew build --no-daemon` (alle unit-tests) | 13:53–13:59 (5 min 54 s) | groen: 315 testklassen, 1766 tests, 0 rood, 2 overgeslagen (`NoDirectYawTest.noWardenSetsTheYawItself`, nu aan, zie §4; `RingColumnsExportTest`, bewust) |
 | `./gradlew runData --no-daemon` (aparte aanroep) | 14:09 (39 s) | geen diff |
 | `./gradlew build --no-daemon` na de review-fixes (§5) | 14:56–15:02 (5 min 25 s) | groen: 315 testklassen, 1766 tests, 0 rood, 1 overgeslagen (`RingColumnsExportTest`) |
+| unit-tests wachters na de tweede ronde (`entity.warden.*`, `client.entity.warden.*`, `ClientIsolationTest`) | 15:06 (35 s) | groen |
 
 De fixes raken geen datagen; `runData` is daarna niet opnieuw gedraaid.
 
@@ -21,6 +22,18 @@ De fixes raken geen datagen; `runData` is daarna niet opnieuw gedraaid.
 | 1 | 14:10–14:12 (Gradle 2 min 4 s, tests 37,5 s) | 196 tests, 195 groen; rood alleen `nexttobigwateritrisesoutofit` (bekende flaky, De Verloren Hoeder) |
 | 2 | 14:27–14:28 (Gradle 1 min 21 s, tests 44,1 s) | idem: alleen `nexttobigwateritrisesoutofit` rood |
 | 3, na de review-fixes (§5) | 14:55–14:56 (Gradle 1 min 14 s, tests 37,0 s) | 197 tests (+ `motion_base_reset`), alle groen |
+| 4, na de tweede ronde fixes | 15:07–15:08 (Gradle 1 min 5 s, tests 36,8 s) | 199 tests (+ `motion_sun_reload_change`, `motion_ash_still`); rood: de twee Hoeder-flaky's en `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (`warden` null direct na `wake`, vóór enige motion-code) |
+| 5, zelfde code | 15:09–15:10 (Gradle 1 min 10 s, tests 38,4 s) | 199 tests; rood alleen `nexttobigwateritrisesoutofit` en `itsWispsLieOnTheWaterAndStayBounded` (bekend). De give-up-test is dus flaky (backlog `infra`) |
+| bewijs, code van vóór de fixes (zie onder) | 15:11–15:18 (4 runs) | de nieuwe tests rood, zie onder |
+| 6, eindstand | 15:18–15:20 (Gradle 1 min 23 s, tests 38,4 s) | 199 tests; rood alleen dezelfde twee Hoeder-flaky's |
+
+**Bewijs dat de nieuwe tests hun bug vangen** (M2-review-les 7): `SealWarden`, `AshswornRhythm` en `AshswornFightGoal`
+terug op `54ac8023`, de inhaalslag van de Zon eruit, de tests van de eindstand. Rood:
+`aStunPlantsItAndSleepStopsItsClip` ("the stun plants it: 1.0"), `aReloadInThePhaseChangeStillBringsThePillarsDown`
+("the pillar falls") en `whatHePicksHitsAPreyThatStandsStill` ("attack 2 (sweep) from 7.5 missed"). De eerste versie
+van die laatste slaagde twee keer tegen de oude code: zijn eerste keus viel vóór de prooi stond (een greep, die raakt),
+en 1 schade van nabranden telde als treffer. Nu staat de prooi er vóór het ontwaken, wordt hij gedoofd en telt alleen
+een klap (≥ 4); met vier klappen op 7,5 slaagt de oude code nog in < 1 %.
 
 Alle 38 motion-batches groen in beide runs (`motion_base_*` 10, `motion_veil*` 7, `motion_sun*` 6, `motion_ash*` 7,
 `motion_unbound*` 8), plus de oudere wachter-batches. De andere bekende flaky's (`itsWispsLieOnTheWaterAndStayBounded`,
@@ -97,20 +110,34 @@ bevindingen. Opgelost in deze branch (regressietests erbij waar het kon):
 | 9 | Zon 4 | `DATA_RUNES` alleen in SLEEPING bijgewerkt: na herladen midden in het gevecht bleven de runen donker | wakker altijd alle vier (zoals `onWakeStart`) |
 | 10 | Zon 6 | De vlammen van `lunge_sweep` lagen rond zijn beginplek, de schade valt per boog een blok verder (root motion): tot 4 blok verschil | de vlammen per boog `index × LUNGE_DISTANCE / 4` langs de aim verschoven |
 | 11 | Ontbonden 2 | Een randblok met steen of ketting eronder viel als FallingBlock terug op zijn eigen plek | breekt dan weg met stof |
+| 12 | Sluier 1 | Een stapje omhoog werd twee keer afgevlakt (eigen `drawnY` + de gedeelde `StepSmoother`): de laatste halve blok in één tick | de Sluier vlakt alleen nog omlaag af |
+| 13 | Zon 3 | De inhaalslag na herladen zette alleen `arenaPhase`: herladen in de wissel 1 → 2 vóór de breuk liet de zuilen staan, 2 → 3 de duinen liggen | `SunArenaChanges.catchUp`: zuilen vallen als ze nog staan, vanaf fase 3 geen duinen; GameTest `motion_sun_reload_change` |
+| 14 | Zon 5 (bestond al) | `spent` en `nextStormCallTime` niet opgeslagen: na opslaan en afsluiten alle vier dauwstuns terug, stormoproep meteen klaar | in NBT (`DewSpent`, `NextStormCall`); dezelfde GameTest |
 
 `SealWarden.java` (bestand van MB-S) is hiervoor aangepast (rij 1–3). Regressietest voor rij 1–3:
 `WardenMotionGameTests.aStunPlantsItAndSleepStopsItsClip` (batch `motion_base_reset`); `DummyWarden` houdt daarvoor
-ook `stopped()` bij.
+ook `stopped()` bij. Rij 2 dekt ook `sleep()`: dat loopt via `breakOffAttacks(SLEEP)`. Rij 5–6: GameTest
+`motion_ash_still` (het echte goal tegen een stilstaande prooi op 7,5 en 9,2; elke klap moet raken).
 
-Niet opgelost, naar `docs/backlog.md` (INT-M): Sluier 1 (stapje omhoog dubbel afgevlakt, visueel), de schaduw van de
-gesluierde Sluier (bestond al), Zon 3 (inhaalslag na herladen tijdens een fasewissel), Zon 5 (`spent` en
-`nextStormCallTime` niet opgeslagen, bestond al), Asgezworene 5 (geen padvinding rond de pilaren, twijfel).
+Afwijkend van de voorstellen in de rapporten, met reden:
+- **Asgezworene-banden 8,7 / 7,7 i.p.v. 8,5 / 7,5:** uit de gemeten bogen (`theBandsMatchTheMeasuredBlade`). De
+  voorste boog raakt een staande speler op 7,7–8,8 na de stap, dus 8,7–9,8 vanaf waar hij staat; de draai-slag raakt op
+  hoofdhoogte pas vanaf 7,63 (boog 1 op −170°).
+- **Runen (Zon 4):** wakker altijd alle vier (15), niet `filledPedestals()`: `onWakeStart` zet ze ook op 15, ook bij een
+  geforceerd gevecht zonder volle sokkels. Zo verandert er niets aan het beeld van een lopend gevecht.
+
+Niet opgelost, naar `docs/backlog.md` (INT-M): de schaduw van de gesluierde Sluier (bestond al) en Asgezworene 5 (geen
+padvinding rond de pilaren, twijfel).
 
 ## Open punten
 
 - **Schermschok en latency** zijn niet met twee clients bewezen (zie §3): bekijken bij de teststop.
 - **Clientlogfout** `the_veil_warden_veil.png` (`.mcmeta` zonder `height`): bestond al, backlog `textures`.
-- **Backlog uit de review** (zie §5): vijf lage punten, geen blokkade voor de merge.
+- **Backlog uit de review** (zie §5): twee lage punten, geen blokkade voor de merge.
+- **Flaky:** `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` was één keer rood (run 4), de run erna groen;
+  backlog `infra`.
+- **Smoke en volledige build** zijn niet herhaald na de tweede ronde fixes (alleen de unit-tests van de wachters en de
+  GameTest-suite, 3×).
 - **Voorlopige keuzes:** de 49 punten hieronder; punt 29 en 38 zijn in INT-M bijgesteld (de banden van de Asgezworene).
 
 ## Voorlopige motion-keuzes voor de teststop (verzameld)

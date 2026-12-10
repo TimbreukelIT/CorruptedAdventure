@@ -5,6 +5,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -212,6 +213,21 @@ public final class SunWarden extends SealWarden {
     @Override
     protected int deathTicks() {
         return SunWardenTimings.DEATH;
+    }
+
+    // A fight can resume after a reload: without these the dew waves would all be back and the storm call ready at once.
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putInt("DewSpent", changes.spent());
+        tag.putLong("NextStormCall", nextStormCallTime);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        changes.restoreSpent(tag.getInt("DewSpent"));
+        nextStormCallTime = tag.getLong("NextStormCall");
     }
 
     @Override

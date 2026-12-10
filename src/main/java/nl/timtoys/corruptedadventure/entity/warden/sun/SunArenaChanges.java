@@ -70,10 +70,18 @@ final class SunArenaChanges {
         }
     }
 
+    /** The spent dew waves (bit i: pedestal i), for the warden's save data: a reload gives none of them back. */
+    int spent() {
+        return spent;
+    }
+
+    void restoreSpent(int bits) {
+        spent = bits & 0b1111;
+    }
+
     void tick(ServerLevel level) {
         if (arenaPhase < warden.phase() && !warden.isChangingPhase()) {
-            // After a load the break frame went by unseen: go on in the warden's phase.
-            arenaPhase = warden.phase();
+            catchUp(level, warden.phase());
         }
         if (collapse >= 0) {
             tickCollapse(level);
@@ -89,6 +97,31 @@ final class SunArenaChanges {
         } else if (arenaPhase >= 3) {
             tickStorm(level);
         }
+    }
+
+    /**
+     * After a load the break frame went by unseen (the phase change is not saved): what it would have done, once. The
+     * pillars fall if they still stand (also after a load in the middle of their fall), and phase 3 has no dunes.
+     */
+    private void catchUp(ServerLevel level, int phase) {
+        if (phase >= 2 && collapse < 0 && pillarsStand(level)) {
+            collapse = 0;
+        }
+        if (phase >= 3) {
+            clearDunes(level, Double.MAX_VALUE, warden.arenaCenter());
+        }
+        arenaPhase = phase;
+    }
+
+    /** Whether one of the pillars that fall in phase 2 still has its lowest course above the stump. */
+    private boolean pillarsStand(ServerLevel level) {
+        for (int index : SunTempleShape.fallingPillars()) {
+            int[] centre = SunTempleShape.pillars()[index];
+            if (!level.getBlockState(warden.arenaBlock(centre[0], 1, centre[1])).isAir()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------------------------------------ dunes
