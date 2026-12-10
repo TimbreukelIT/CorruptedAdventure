@@ -101,3 +101,6 @@ Dit vervangt het voorlopige punt "kort voorhof met de poort, geen vallen of mobs
     display-animatie, geen dragende platforms; enderparel/chorus verboden in dungeon en arena; fog/geluid per regio gesynct; paletten als
     Java-records; binnen alleen bestaande condities; lore strikt visueel; geen retrofit van bestaande werelden; Nether voorlopig zonder dungeon.
 38. **Proef:** engine + De Onderkerk (1→2) eerst, met teststop voor de gebruiker; daarna 2→3, 3→4, 4→5 parallel.
+    *Sfeer De Onderkerk (D6, bevestigd 2026-12-10):* de mist is wit-grijs en dimt met het licht bij de camera (donker asgrijs,
+    bij een lamp bleek); in de mist klinken een lage vanilla-wind en verre druppels; de pluim boven de geul staat dag en nacht met
+    een zwakke eigen gloed; de regiotabel gaat op 128 blokken rond de dungeon naar de client (`syncRange`), zodat de pluim ver te zien is.

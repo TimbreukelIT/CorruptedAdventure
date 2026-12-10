@@ -670,3 +670,6 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
 - [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
 - [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
+
+### dungeons (D6)
+- [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
