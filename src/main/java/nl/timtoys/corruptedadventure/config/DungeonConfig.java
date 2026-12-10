@@ -11,6 +11,8 @@ public final class DungeonConfig {
     public final ModConfigSpec.BooleanValue protectDungeons;
     public final ModConfigSpec.IntValue restoreBlocksPerTick;
     public final ModConfigSpec.IntValue crumbleDelayTicks;
+    // D4b: display animation of moving mechanisms.
+    public final ModConfigSpec.IntValue maxActiveDisplays;
 
     DungeonConfig(ModConfigSpec.Builder builder) {
         builder.comment("The seal dungeons: shared state, resets, seal hearths and protection.").push("dungeons");
@@ -32,6 +34,10 @@ public final class DungeonConfig {
                 .defineInRange("restoreBlocksPerTick", 2000, 10, 1_000_000);
         crumbleDelayTicks = builder.comment("Ticks between stepping on a crumbling floor (it cracks and groans) and its fall.")
                 .defineInRange("crumbleDelayTicks", 40, 1, 1200);
+        // D4b: display animation of moving mechanisms.
+        maxActiveDisplays = builder.comment("Block displays one dungeon may move at once (a gate opening or closing shows one per",
+                        "block); a gate that would need more moves instantly. 0 = no animations.")
+                .defineInRange("maxActiveDisplays", 64, 0, 1024);
         builder.pop();
     }
 }
