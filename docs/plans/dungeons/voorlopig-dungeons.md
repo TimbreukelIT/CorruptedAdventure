@@ -84,6 +84,8 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 
 ## D4b — displays
 - (Deeltjes bij `dissolve` en de bewegingscurve: bevestigd 2026-12-10, zie D4b.md §9 en de beslissingenlog.)
+- (Door een sluitende poort glippen tot de echte blokken er zijn: bevestigd 2026-12-10, zie D4b.md §9; nog voelen in de
+  teststop, 6.5.)
 - Geen eigen geluid: het startgeluid van de swap (zuiger of `args.sound`) blijft; geen klap aan het eind van het sluiten.
 
 ## D5 — De Onderkerk

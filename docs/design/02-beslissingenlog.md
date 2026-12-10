@@ -1184,3 +1184,4 @@ Eén regel per beslissing: datum · categorie · beslissing · reden. Nieuwste o
 | 2026-12-10 | atmosphere | Dungeonmist (De Onderkerk): wit-grijs, gedimd door het licht bij de camera (donkere gangen asgrijs, bij een lamp bleek) | Gebruiker (aanbevolen): blijft dreigend in het donker, lampen lezen als lichtbronnen in de mist |
 | 2026-12-10 | atmosphere | Dungeongeluid in de mist: vanilla lage wind (soul sand valley-loop, lage toon) + verre druppels; eigen geluiden later | Gebruiker (aanbevolen): geen nieuwe assets in de proef |
 | 2026-12-10 | atmosphere | Mistpluim boven de geul dag en nacht, met een zwakke eigen gloed (baken in het donker) | Gebruiker (aanbevolen) |
+| 2026-12-10 | infra | Sluitanimatie van een dungeonpoort: het gat blijft open tot de echte blokken er aan het eind staan; spelers en mobs mogen er zolang door glippen | Gebruiker (review D8, punt 3): huidig gedrag houden; poorten die een arena of water afsluiten krijgen geen anim of een korte duur |

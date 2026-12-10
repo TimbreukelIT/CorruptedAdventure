@@ -68,6 +68,7 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 | 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (y +21). Gevonden? Wat zie je? | |
 | 6.3 | **Zegelhaard** activeert bij binnenkomst van het poorthuis (geluid, zielvlammen, melding). | |
 | 6.4 | **Hendel** opent het valhek (schuift omhoog, `slide`): **shortcut** naar de geul. Lopen geul → haard in ~30 s? | |
+| 6.5 | Glippen onder een sluitende poort: voelt dat goed? (`/ca dungeon anim the_veil_warden valhek close`; het gat blijft open tot de tralies er zijn) | |
 
 ## 7. Arena en dood
 | # | Check | Uitkomst |
