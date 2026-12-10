@@ -673,6 +673,17 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10)
 - [infra] `/ca dungeon sweep <kind> <n>` klopt alleen voor het zaad van de draaiende wereld: `SpotContext.surface/floor` lezen de hoogtes van de draaiende overworld (`WardenSites.sampled`) en `RingLayout.current()` is die van de wereld, dus de plek (x/z) is voor elk geveegd zaad dezelfde en de oorsprong-Y een mengsel. Gemeten 2026-12-10: sweep zei 20260936 → [1174, 52, −991], de echte wereld van 20260936 heeft [1295, 74, 781]. Ook de ring-afhankelijke dichtheidsfuncties lezen `RingLayout.current()`. Een echte sweep vraagt een `SpotContext` met eigen hoogtebron + eigen `RingLayout` per zaad, of per zaad een wereld (`dungeon-scan.sh` doet dat al). (bron: INT-E)
 
+### dungeons (D5)
+- [structures] De Onderkerk mist nog verval (`DecayField`), corruptie-aders (`CorruptionField`), sedimentlijn (`Sediment`), één
+  verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
+- [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
+  onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+
+### dungeons (D7)
+- [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
+- [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7)
+
 ### dungeons (INT-E-review, 2026-12-10)
 - [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
 - [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
@@ -680,6 +691,60 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] `PlanChecks` negeert sloten bij het lopen van de graaf: een op slot gezette tweerichtings-shortcut laat de hoofdpad-randen als "shortcut zonder slot" melden, en een soft-lock door een slot (val in X vóór de hendel, X–doel op slot) wordt niet gezien. De checks waarschuwen alleen; de sample voldoet.
 - [structures] Latente validatie: `Rooms` met `bay < 1` (deling door 0 in worldgen) en `Weighted` met gewicht ≤ 0 (`nextInt(0)`). Niets gebruikt dat nu.
 - [structures] Een `crumble`-vloer valt met `FallingBlockEntity.fall` (`setBlock`, flag 3): wat eraan hangt (lantaarn, fakkel, kist) valt met drops en komt bij de reset terug → herhaalbare itembron. Alleen als een blueprint zoiets in of tegen een crumble-box zet.
+
+### dungeons (D4b)
+- [infra] GameTests met een mockspeler (`GameTestPlayers.survival`, vanilla `makeMockServerPlayerInLevel`) draaien niet via `/test` op een `runServer`-ringwereld: `RingLayoutSync` stuurt `ring_layout` naar de nepverbinding en de test faalt; de mockspeler blijft dan in de spelerlijst staan (naam 20 tekens) en elke echte client wordt bij het joinen gekickt (`player_info_update`: "String too big"). Oplossen: `kick @a[name=test-survival-player]`; structureel een korte naam en het kanaal overslaan voor nepverbindingen. Alleen `runGameTestServer` gebruiken. (bron: D4b)
+- [infra] Een animatie die midden in de beweging de andere kant op moet (poort sluit en gaat binnen ~2 s weer open) springt: de lopende displays verdwijnen en de nieuwe beginnen bij hun eigen beginpose; terugdraaien vanaf de huidige pose kan als het speelgevoel dat vraagt. (bron: D4b)
+
+### dungeons (D5c)
+- [blocks] Mistpoort `veil_mist_barrier`: "dichter naar onder, lichter boven" over de hele poort vraagt een blockstate (bijv. `part` = bottom/middle/top, gezet in `updateShape` of door de structuur); één texture per blok kent zijn plaats in de poort niet, en een verloop per blok geeft strepen. (bron: D5c, feedback main)
+- [blocks] `SealHearthBlock.SHAPE` (12 × 8 × 12) kan de brede onderrand van het D5c-model volgen (14 × 1 × 14 onderaan), zodat omlijning en model passen. (bron: D5c)
+
+### dungeons (D6)
+- [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
+
+### dungeons (D8, integratie + review 2026-12-10)
+- [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
+  `TempleShield` tegen de schil beschermt, tellen als `cave` (seed 20260930: 277 blokken in 19 groepen vóór D8, 6 hoog met dak,
+  y 73–81). Zo zegt de waterscan bij een dungeon onder een tempel niets over echte grotten. De scan moet tempellucht (ontwerp of
+  `KEEP`-schild) als opening zien. (bron: D8)
+- [structures] Schil onder een tempel: de worldgen-vloer (`OCEAN_FLOOR_WG`) bevat ook noise-grotingangen; ligt zo'n ingang onder
+  de fundering van de tempel, dan stopt de schil op de bodem ervan (carvers zijn afgevangen via de carving mask, noise-grotten
+  niet). Op een af chunk (`/ca dungeon build`, studio, GameTests) is de vloer onbekend en hangt de oude plaat rots weer tegen de
+  torengevel; daardoor test ook geen GameTest het nieuwe pad. (bron: review D8)
+- [structures] Eerste plan van De Onderkerk 1,1–1,25 s op de serverthread (budget 250 ms; gemeten in D8 op 3 werelden): vooraf
+  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5)
+- [structures] `VeilDungeonWalkTest` loopt de uitgang alleen op vlak land; de fallback-boog tegen een klif (rug −8 gezien) is
+  niet op begaanbaarheid getest. Op `cliff`/`slope` draaien of in de teststop meenemen. (bron: review D8)
+- [structures] `lamp.<id>` is transient (D5 §2), dus na de miniboss zijn er altijd vijf vlaggen aan en geeft `needsReset()` altijd
+  true: elke `emptyResetSeconds` een reset + herberekening zodra iemand binnen `syncRange` maar buiten de bounds staat (gechurn,
+  saves). Vlaggen die een systeem uit de wereld afleidt buiten `needsReset` houden. (bron: review D8)
+- [structures] Het zielvlamspoor van de lantaarn loopt vanaf de kapitteldeur in een rechte lijn door de muur en de zuilen;
+  tussenpunten door de deuropening en het middenschip. (bron: review D8)
+- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`, `maxActiveDisplays`) of een tank bouwen,
+  ruimen alleen op het succespad op; faalt er één, dan falen latere batches als gevolgschade. `@AfterBatch` gebruiken. De
+  watertank-test van de Onderkerk forceert ook geen chunks, dus water buiten de teststructuur stroomt daar niet. (bron: review D8)
+- [mobs] Encounters: `run.held` raakt uit de pas met de echte tickets (na `releaseAll` of een `hold` zonder spelers), dan houdt
+  een golf na terugkeer geen chunks meer vast; een omen-wek telt de beelden niet mee voor de cap; een mob van een vorige run loopt
+  na het laden nog tot 40 ticks rond; leiband kan pingpongen met een doelwit net buiten de bounds; `bearerHealth` mag tot 2048,
+  maar MAX_HEALTH stopt op 1024. (bron: review D8)
+- [mobs] Mistgeboren: een pijl die "door de mist" gaat, stuitert terug (hurt() false → deflect) en verraadt waar de onzichtbare
+  mob staat; een broeder onder water blijft voor altijd schudden (geannuleerde conversie); een zombielichaam brandt in daglicht
+  onder een open schacht; `keepRange × 0,8 > flashRange` (config) laat de Lantaarndrager nooit flitsen. (bron: review D8)
+- [atmosphere] Fog: de dungeonkleur wint naast de arena (registratievolgorde, tegen de javadoc in); een onbekend profiel wordt
+  NONE met `area=true` en boort zo een gat in een grotere mistregio; de fogstaat blijft na uitloggen of levelwissel nog ~1 s
+  hangen; `DungeonFxCommand.TABLES` wordt nooit geleegd. De pluim (`PLUME_RANGE` 256) is nooit verder te zien dan
+  `syncRange` (128) buiten de bounds. (bron: review D8)
+- [infra] Displays: een display die midden in een track met zijn chunk ontlaadt en terugkomt, blijft bevroren tot het eind van de
+  track; de settle van een sluitende track laadt chunks synchroon; `DungeonInstance.close()` stopt lopende tracks niet;
+  `DungeonAnimCommand` gaat buiten `DungeonInstance.apply` om (javadoc: alleen reload herstelt). (bron: review D8)
+- [infra] De controllermeting (`dungeon controller:`) telt `MechanismAnimator`, de mob-goals en de client niet mee; onder
+  `/tick freeze` op een veelvoud van 1200 logt hij elke tick. (bron: review D8)
+- [infra] Geen tooling voor kunstmatige latency bij de 2-clienttest (D8 stap 3). (bron: D8)
+- [worldgen] Determinisme rond het Sluierklooster (seed 20260930, chunks 72..84 × −56..−45): `det.sh --all` geeft 10/156 gelijke
+  chunks (own 124: dode bomen, zandschijven, droge aarde; other 2195: sculk, gras, bronnen; plus ertsblobs), ook met de
+  dungeon-piece uit. Andere gebieden zijn schoon. Verdacht: de feature-guard (`DungeonFeatureGuard`), de boomvrije zone van de
+  tempel (`WardenSites.keptClear`) of features over chunkgrenzen in ring 2. Uitzoeken vóór D9–D11. (bron: D8)
 
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)

@@ -16,6 +16,8 @@ import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
 import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 
+import java.util.function.IntPredicate;
+
 /**
  * Turns the chunk's roles into blocks through the style and writes them on the canvas, connections and stair corners
  * included. Air only where the world is not air already; shell only below the natural ground and only where the
@@ -24,6 +26,8 @@ import nl.timtoys.corruptedadventure.temple.TempleCanvas;
  */
 final class WritePass implements Pass {
     private static final StairsShape[] SHAPES = StairsShape.values();
+    /** At most this thick a solid run with air under it is a roof (eaves, a cornice, a ledge), not the ground. */
+    static final int THIN_ROOF = 3;
 
     @Override
     public void run(RoleBuffer b, PassContext ctx) {
@@ -44,15 +48,21 @@ final class WritePass implements Pass {
                 if (ground == Integer.MIN_VALUE) {
                     continue;
                 }
+                // Read before anything of this column is written, so the walk under thin roofs sees no dungeon air.
+                int natural = canvas.naturalFloor(x, z);
+                int cx = x;
+                int cz = z;
+                int shellTop = shellTop(ground, natural, h -> canvas.groundAt(cx, h, cz), y0 - 1);
                 for (int y = y0; y <= y1; y++) {
                     Voxel v = b.get(x, y, z);
                     switch (v.role()) {
                         case KEEP -> {
                         }
                         case SHELL -> {
-                            if (y < ground && !TempleCanvas.isGround(canvas.get(x, y, z))) {
+                            if (y < shellTop && !TempleCanvas.isGround(canvas.get(x, y, z))) {
                                 BlockPos world = canvas.site().world(x, y, z);
-                                canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(), world.getZ()));
+                                canvas.set(x, y, z, style.strata().rock(strataNoise, world.getX(), world.getY(),
+                                        world.getZ()));
                             }
                         }
                         case AIR, PORT -> {
@@ -71,6 +81,43 @@ final class WritePass implements Pass {
                 }
             }
         }
+    }
+
+    /**
+     * Below which local y a column takes shell: its ground as it lies now, unless something was built above the natural
+     * floor, as a tower's cornice that the heightmap counts as ground. Then the ground under any thin roof (the court
+     * the temple dug out under its eaves), and never above the natural floor, so no shell of rock hangs in the air
+     * against what was built. A natural column (a cave under a thin roof included), and one whose floor is unknown
+     * ({@link Integer#MAX_VALUE}: a carver broke through it, or the chunk is finished), keeps its ground as it lies.
+     *
+     * @param solid  whether the column is solid ground at a local y
+     * @param bottom the lowest local y worth looking at
+     */
+    static int shellTop(int ground, int naturalFloor, IntPredicate solid, int bottom) {
+        return ground <= naturalFloor ? ground : Math.min(naturalFloor, underThinRoofs(ground, solid, bottom));
+    }
+
+    /** The first free y over the highest solid run thicker than {@link #THIN_ROOF}, down from {@code ground}. */
+    static int underThinRoofs(int ground, IntPredicate solid, int bottom) {
+        int y = ground - 1;
+        while (y > bottom) {
+            int run = 0;
+            while (y - run > bottom && solid.test(y - run)) {
+                run++;
+            }
+            if (run > THIN_ROOF) {
+                return y + 1;
+            }
+            int below = y - run;
+            while (below > bottom && !solid.test(below)) {
+                below--;
+            }
+            if (below <= bottom) {
+                return y + 1;
+            }
+            y = below;
+        }
+        return y + 1;
     }
 
     /** The connections and corner the connect pass worked out, on the block that came of the voxel. */

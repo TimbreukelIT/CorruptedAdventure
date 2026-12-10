@@ -1,0 +1,94 @@
+# D8 — uitkomst integratie + formele checks (2026-12-10)
+
+Branch `f4/dungeon-int`, gemeten op de eindcode van D8 (na de reviewfixes). Teststop volgt (`teststop-D.md`); daarna komt hier
+ook wat de gebruiker vond.
+
+## 1. Integratie
+- Merges in volgorde D5 → D4b → D5c → D7 → D6, zonder codeconflict buiten de gedeelde bestanden (union: `ServerConfig`,
+  `DungeonCommand`, CODEBASE, backlog, beslissingenlog). `PROTOCOL_VERSION` blijft "16" (één bump, door D4). Engine-haken
+  (`DungeonSystem.close()`, `markDirty`) één keer.
+- Koppeling (stap 2): de Onderkerk heeft 2 spawnpunten × 2 golven (D7 maakt per golf zoveel broeders als er punten zijn); het
+  beeld in de torennis via roster `veil_brother_statue`; de Sluierpoort beweegt (`slide:0,6,0:50`); het valhek na de review
+  ook 6 omhoog. Contracttests: `VeilDungeonBlueprintTest.theEncountersAndGatesNameWhatTheOtherStreamsKnow`,
+  `VeilRegionProfilesTest`, GameTest `dungeon_d5_coupled`.
+
+## 2. Testronde
+| Check | Uitkomst |
+|---|---|
+| `runData` | geen diff |
+| volle `build` | groen: 324 testklassen, 1804 tests, 0 fouten (incl. `ClientIsolationTest`) |
+| GameTests (alles, 2×) | 218 per ronde; alleen de bekende flake `nextToBigWaterItRisesOutOfIt` (Lost Keeper). Dungeon-batches 2× groen. |
+| GameTests op de eindcode | 218; alleen de flake `nextToBigWaterItRisesOutOfIt`; alle dungeon-batches groen |
+| `runServer` + 2 clients | start schoon (geen client-classfout); beide clients zien de valhek-animatie en de cryptemist; echte lampklikken zetten `lamp.*`, `kapittel.open`, `fog.onderkerk` 0,30; beeld staat in de torennis; Sluierpoort opent na `arena.won`. |
+| Kunstmatige latency | niet gedaan: geen tooling (backlog). |
+
+## 3. Formele checks
+| Check | Budget | Gemeten | Oordeel |
+|---|---|---|---|
+| Determinisme (`det.sh --all`, area rond de sluiertempel, seed 20260930) | gelijk | 10/156 chunks gelijk; own 124, other 2195, noise 13 649. Met de dungeon-piece tijdelijk uit: 10/156, own 107, other 2231; 150 van de 156 chunks vallen in dezelfde klasse | **afwijking, niet door de dungeon** (zie onder) |
+| Dungeon-piece per chunk | p50 ≤ 5 ms, max ≤ 20 ms | p50 1,25 ms, max 9,9 ms (60 chunks) | ok |
+| Tempel + dungeon per chunk | gem. ≤ 10 ms, max ≤ 50 ms | gem. 3,6 ms, max 21,4 ms (171 chunks) | ok |
+| Plan (eerste keer) | ≤ 250 ms | 0,79–1,22 s over 12 seeds, 1,14–1,25 s op 20260930 | **over** → backlog: vooraf plannen buiten de serverthread vóór D9–D11 |
+| Zoektocht Sluierklooster | (doel ~3 s) | 2,5–6,1 s over 12 seeds | over, al in backlog |
+| Controller actief | ≤ 0,5 ms/tick | gem. 22–85 µs, max 0,57 ms in één tick (2 spelers, 8 min) | ok |
+| Controller leeg | 0 | 3,4 µs/tick | ok (verwaarloosbaar) |
+| Waterscan, 12 seeds | 0 vloeistof, 0 onbedoelde lucht | fluid 0, missing 0, lava eronder 0 op alle 12; `cave` 313–361 per seed; `open` ~2360 (info) | vloeistof ok; `cave` = tempelruimtes (zie onder) |
+| Embed-sweep | aandeel fallback, slechtste rug, tijd | 12 echte seeds: fallback 5/12; rug zonder fallback 0–2, met fallback −8…10, slechtste −8. `/ca dungeon sweep` (max 64, alleen geldig voor de draaiende seed): 40/64 fallback, 0 gebroken regels, plan gem. 664 ms, max 832 ms | fallback vaak; de begraven boog (rug −8, tegen een klif) is niet op begaanbaarheid getest |
+
+Toelichting bij de afwijkingen:
+- **Determinisme.** De verschillen zitten in het hele gebied (13 × 12 chunks), ook ver van de dungeon: dode bomen, gras en dode
+  struiken, zandschijven en droge aarde (`own` door de modblokken van ring 2), sculk, bronnen (water/lava) en ertsblobs. Met de
+  dungeon-piece uit is het beeld vrijwel gelijk; het enige chunk dat er met de dungeon bij komt (82, −50, bij de boog) verschilt
+  ook alleen in dode bomen en gras. Eerdere `det.sh`-runs op andere gebieden waren schoon, dus dit hoort bij de plek van het
+  Sluierklooster (verdacht: de feature-guard, de boomvrije zone van de tempel of features over chunkgrenzen in ring 2). Besluit
+  nodig vóór D9–D11: oorzaak zoeken (backlog `[worldgen]`); de dungeon zelf is niet de bron.
+- **Waterscan `cave`.** Alle groepen liggen op hofhoogte (y 73–81 bij 20260930): kloostergangen en -kamers van 6 hoog met dak, die
+  `TempleShield` bewust tegen de schil beschermt. De scan kent tempelruimtes niet. Op 20260930: 277 blokken in 19 groepen vóór
+  D8, 337 in 23 na de schilfix. De 4 nieuwe groepen zijn de lucht onder de kroonlijst (waar de plaat hing) en in de toren.
+  Geen vloeistof, dus geen D3b (aquifermasker) nodig. Eerst de scan tempellucht laten kennen (backlog).
+
+Kanttekeningen bij de metingen:
+- De lokale testconfig had nog `syncRange = 32` (oude waarde in `run/config`); de controllermeting liep daarop. Kosten per actieve
+  tick hangen daar nauwelijks van af, het aantal actieve ticks wel. De meting telt `MechanismAnimator` en de mob-goals niet mee.
+- Laagste oorsprong-Y in de 12 seeds: 53 (20260936), hoogste 106 (20260934) (geen seed met Y 40 gevonden).
+
+## 4. Gevonden en opgelost
+- **Schil tegen de torengevel (structures):** de schil nam de kroonlijst van de klokkentoren voor maaiveld en hing een plaat
+  rots (1 dik, 16 hoog) tegen de gevel, precies voor het torenvenster: geen glimp van ring 2. Nu nooit boven de natuurlijke vloer
+  (`OCEAN_FLOOR_WG` van de proto-chunk) en onder dunne daken door; waar een carver de vloer raakt is die onbekend (oude gedrag).
+  Een eerste versie vroeg de generator per kolom (22 ms, chunks > 1 s) en is vervangen.
+- **Encounters (mobs):** een ontbrekende mob telde als dood zodra zijn chunk tikte, ook als zijn entities nog van schijf kwamen;
+  voor de eenmalige Lantaarndrager was dat een permanente miniboss-vlag zonder gevecht.
+- **Valhek (structures):** schoof 5 omhoog bij een poort van 6, de onderste rij verdween aan het eind ineens.
+- **Druppels (atmosphere):** speelden achter het pauzemenu.
+- **Debugregel boog (structures):** miste de fallback tegen een klif.
+- Eerder in de ronde: GameTest `theMinibossBar…` pakte soms een opgeroepen broeder i.p.v. de Lantaarndrager (`rig.bearer`).
+- Review: 7 reviewers (`build/test/review/d8-*.txt`); de rest staat in `docs/backlog.md` § dungeons (D8).
+
+## 5. Lijst voor D9–D11 (engine)
+1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een
+   haperende eerste aankomst. Bij het starten van de wereld of bij de structure-start plannen, en de chunk wachten laten.
+2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
+   punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
+3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een
+   koppeltest zoals `theEncountersAndGatesNameWhatTheOtherStreamsKnow` en `VeilRegionProfilesTest`. Voeg toe: een `slide` is
+   minstens zo hoog als de poort.
+4. **Schil en tempel.** De schil kent nu de natuurlijke vloer; modules die tegen of in een tempel liggen hebben daarnaast een
+   `TempleShield`/`KEEP` nodig voor de tempelruimtes. Noise-grotingangen onder een tempelfundering blijven een open randgeval.
+5. **Waterscan moet de tempel kennen.** Zolang de scan tempelruimtes als `cave` telt, zegt hij bij een dungeon onder een tempel
+   niets. Eerst de scan aanpassen (tempellucht/`KEEP` als opening), dan pas een cave-budget per dungeon.
+6. **Sweep per seed.** `/ca dungeon sweep` klopt alleen voor de draaiende seed; voor echte seeds `dungeon-scan.sh` (per seed een
+   wereld) en de debugregels (`veil arch …`, `dungeon planned … in N ms`).
+7. **Meten zit erin.** `dungeon controller:` (per 1200 ticks) en `<kind> dungeon, chunk …: N us` + `dungeon_chunks.py`; voor de
+   volgende dungeons ook `MechanismAnimator` meten.
+8. **Encounters en laden.** Alles wat "weg = dood" afleidt, moet wachten tot de entities van de chunk geladen zijn
+   (`areEntitiesLoaded`); eenmalige minibosses verdienen eventueel een echte doodsmelding.
+9. **Zichtbaarheid op afstand.** Pluim/fog komt pas binnen `syncRange` (128) van de bounds; een landmark dat verder te zien moet
+   zijn, vraagt een eigen kanaal of een grotere syncRange voor alleen de pluim.
+10. **Spectators** krijgen geen fog (D6-backlog): de fotowandelingen van D9–D11 in creative doen.
+
+## 6. Beeldrapport
+`build/test/shots/d8-report/` (niet in git): 01–02 aanloop dag/nacht, 03 valhek met beeld, 04 duiker, 05–06 crypte donker/met
+twee lampen, 07 Lantaarndrager in het lamplicht, 08 mistbron, 09 beeld in de torennis, 10 poorthuis met hendel, 11 valhek
+schuift open (client 2), 12 Sluierpoort open met oevertrap, 13 boog vanaf ring 2, 14 uitzicht over ring 2 vanaf de boog, 15
+glimp door het torenvenster (na de schilfix), 16 plankaarten van 3 seeds.

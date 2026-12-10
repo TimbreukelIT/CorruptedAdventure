@@ -62,6 +62,7 @@ import nl.timtoys.corruptedadventure.registry.ModDensityFunctionTypes;
 import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import nl.timtoys.corruptedadventure.registry.ModDungeons;
 import nl.timtoys.corruptedadventure.dungeon.runtime.Dungeons;
+import nl.timtoys.corruptedadventure.dungeon.encounter.DungeonEncounters;
 import nl.timtoys.corruptedadventure.registry.ModEntityTypes;
 import nl.timtoys.corruptedadventure.registry.ModCarverTypes;
 import nl.timtoys.corruptedadventure.registry.ModFeatures;
@@ -202,6 +203,8 @@ public final class CorruptedAdventure {
         Dungeons.register(modEventBus, NeoForge.EVENT_BUS);
         // dungeons (D5b): seal hearth, veil lamp, veil mist.
         ModDungeonBlocks.register(modEventBus);
+        // dungeons (D7): encounters, rosters, the mistborn rule.
+        DungeonEncounters.register(NeoForge.EVENT_BUS);
     }
 
     public static ResourceLocation id(String path) {

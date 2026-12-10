@@ -34,4 +34,9 @@ public interface DungeonSystem {
 
     default void load(CompoundTag tag) {
     }
+
+    // dungeons (D7): what lives only in memory (boss bars) is let go when the dungeon is closed.
+    /** The dungeon is closed (removed, or reloaded as after a restart): let go of what is held outside the saved state. */
+    default void close() {
+    }
 }
