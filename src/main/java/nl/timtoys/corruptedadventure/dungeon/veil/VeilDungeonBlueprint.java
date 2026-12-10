@@ -268,7 +268,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
                         Map.of("closed", "corruptedadventure:veil_mist_barrier", "anim", "dissolve:30")),
                 new MechanismSpec("sluierpoort", "swap", "poorthuis", VEIL_GATE, Direction.EAST,
                         List.of("arena.won", "arena.idle"), true,
-                        Map.of("closed", "minecraft:iron_bars[north=true,south=true]", "arenaGate", "true")),
+                        Map.of("closed", "minecraft:iron_bars[north=true,south=true]", "arenaGate", "true",
+                                "anim", "slide:0,6,0:50")),
                 new MechanismSpec("knekelvloer", "crumble", "knekelhuis", BONE_FLOOR, Direction.UP, List.of(), false,
                         Map.of()));
     }
@@ -281,14 +282,15 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         return List.of(
                 new EncounterSpec("duiker", "duiker", LANDING, List.of(new BlockPos(-9, LANDING.minY(), 33)), "veil_brother",
                         1, null, false),
+                // A wave is as many brothers as spawn points (D7), so two corners for 2 + 2: away from the flight's foot.
                 new EncounterSpec("onderkerk", "onderkerk", crypt, List.of(new BlockPos(-11, LOWER, -9),
-                        new BlockPos(11, LOWER, -9), new BlockPos(-11, LOWER, 9), new BlockPos(11, LOWER, 9)),
-                        "veil_brother", 2, null, false),
+                        new BlockPos(11, LOWER, 9)), "veil_brother", 2, null, false),
                 new EncounterSpec("kapittel", "kapittel", chapter, List.of(new BlockPos(31, LOWER, -8)), "veil_lanternbearer",
                         1, MINIBOSS_DEAD, true),
                 new EncounterSpec("bron", "bron", font, List.of(new BlockPos(FONT_X - 7, FONT_FLOOR + 1, FONT_Z),
                         new BlockPos(FONT_X + 7, FONT_FLOOR + 1, FONT_Z)), "veil_brother", 1, null, false),
-                new EncounterSpec("torenvoet", "toren", tower, List.of(TOWER_NICHE), "veil_brother", 1, null, false));
+                new EncounterSpec("torenvoet", "toren", tower, List.of(TOWER_NICHE), "veil_brother_statue", 1, null,
+                        false));
     }
 
     private static List<RegionSpec> regions() {

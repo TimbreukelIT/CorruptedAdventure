@@ -8,16 +8,20 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.block.dungeon.VeilLampBlock;
+import nl.timtoys.corruptedadventure.dungeon.encounter.EncounterSystem;
 import nl.timtoys.corruptedadventure.dungeon.gen.DungeonBuilder;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
@@ -26,7 +30,9 @@ import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonInstance;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonSignals;
+import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonSystem;
 import nl.timtoys.corruptedadventure.dungeon.runtime.Dungeons;
+import nl.timtoys.corruptedadventure.dungeon.runtime.anim.MechanismAnimator;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonBlueprint;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonSystem;
@@ -168,6 +174,43 @@ public final class VeilDungeonGameTests {
                 .thenSucceed();
     }
 
+    /**
+     * D8: the other streams on the Onderkerk's own specs. With a player near (in the gully, in no trigger) the statue
+     * brother (D7) stands in the tower's niche; the Lanternbearer's fall opens the mist gate, dissolving (D4b), and his
+     * light flies home to the middle pillar (D5).
+     */
+    @GameTest(template = "gametest/empty", batch = BATCH + "_coupled", timeoutTicks = 600)
+    public static void theStatueWaitsInItsNicheAndTheLanternbearersFallOpensTheMistGate(GameTestHelper helper) {
+        Onderkerk o = Onderkerk.create(helper, "coupled", new EncounterSystem());
+        ServerLevel level = o.level();
+        BlockPos niche = o.world(VeilDungeonLayout.TOWER_NICHE);
+        o.place(niche.below(), Blocks.STONE.defaultBlockState());
+        MechanismSpec mist = o.spec("mistpoort");
+        o.fill(mist.box(), ModDungeonBlocks.VEIL_MIST_BARRIER.get().defaultBlockState());
+        AABB mistBox = AABB.of(o.site().world(mist.box())).inflate(2.0);
+        BlockPos home = o.world(VeilDungeonLayout.MIDDLE_LAMP);
+        ServerPlayer watcher = o.player(new BlockPos(4, 1, VeilDungeonLayout.MOUTH_Z - 4));
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertFalse(level.getEntitiesOfClass(Zombie.class, new AABB(niche).inflate(1.5))
+                        .isEmpty(), "the statue brother in the tower's niche"))
+                .thenExecute(() -> o.dungeon().setFlag(VeilDungeonBlueprint.MINIBOSS_DEAD, true, true))
+                .thenWaitUntil(() -> helper.assertTrue(o.all(mist, BlockState::isAir), "the mist gate opens"))
+                .thenExecute(() -> helper.assertFalse(level.getEntitiesOfClass(Display.BlockDisplay.class, mistBox,
+                        d -> d.getTags().contains(MechanismAnimator.DISPLAY_TAG)).isEmpty(), "and dissolves visibly"))
+                .thenWaitUntil(() -> helper.assertTrue(level.getEntitiesOfClass(Display.BlockDisplay.class, mistBox,
+                        d -> d.getTags().contains(MechanismAnimator.DISPLAY_TAG)).isEmpty(), "the displays are gone"))
+                .thenWaitUntil(() -> {
+                    BlockState lamp = level.getBlockState(home);
+                    helper.assertTrue(lamp.getBlock() instanceof VeilLampBlock
+                            && lamp.getValue(VeilLampBlock.PHASE) == VeilLampBlock.Phase.FIXED, "his light on the middle pillar");
+                })
+                .thenExecute(() -> {
+                    level.getEntitiesOfClass(Zombie.class, new AABB(niche).inflate(1.5)).forEach(Zombie::discard);
+                    o.done(watcher);
+                })
+                .thenSucceed();
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private static WardenSite site(GameTestHelper helper) {
@@ -222,13 +265,15 @@ public final class VeilDungeonGameTests {
      */
     private record Onderkerk(GameTestHelper helper, ServerLevel level, String id, WardenSite site, DungeonPlan plan,
                              List<BlockPos> placed) {
-        static Onderkerk create(GameTestHelper helper, String name) {
+        static Onderkerk create(GameTestHelper helper, String name, DungeonSystem... others) {
             ServerLevel level = helper.getLevel();
             WardenSite site = VeilDungeonGameTests.site(helper);
             DungeonPlan plan = VeilDungeonGameTests.plan(level, site);
             String id = "gametest_d5_" + name;
             force(level, site.world(plan.bounds()), true);
-            Dungeons.of(level).add(id, plan, null, List.of(new VeilDungeonSystem()));
+            List<DungeonSystem> systems = new ArrayList<>(List.of(new VeilDungeonSystem()));
+            systems.addAll(List.of(others));
+            Dungeons.of(level).add(id, plan, null, systems);
             return new Onderkerk(helper, level, id, site, plan, new ArrayList<>());
         }
 

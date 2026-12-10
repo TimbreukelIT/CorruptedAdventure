@@ -12,7 +12,10 @@ import nl.timtoys.corruptedadventure.dungeon.plan.EncounterSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.PlanChecks;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
+import nl.timtoys.corruptedadventure.dungeon.runtime.anim.Motion;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
+import nl.timtoys.corruptedadventure.entity.dungeon.veil.LanternBearerRoster;
+import nl.timtoys.corruptedadventure.entity.dungeon.veil.VeilBrotherRoster;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
@@ -24,6 +27,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -69,6 +75,27 @@ class VeilDungeonBlueprintTest {
         assertEquals("veil_lanternbearer", bosses.get(0).roster());
         assertEquals(1, plan.hearths().size());
         assertTrue(plan.hearths().get(0).activate().isInside(plan.marks().get("node.poorthuis")), "the hearth's room");
+    }
+
+    @Test
+    void theEncountersAndGatesNameWhatTheOtherStreamsKnow() {
+        DungeonPlan plan = VeilPlans.plan();
+        Map<String, EncounterSpec> fights = plan.encounters().stream()
+                .collect(Collectors.toMap(EncounterSpec::id, Function.identity()));
+        Set<String> rosters = Set.of(VeilBrotherRoster.ID, VeilBrotherRoster.STATUE_ID, LanternBearerRoster.ID);
+        fights.values().forEach(e -> assertTrue(rosters.contains(e.roster()), e.id() + ": " + e.roster()));
+        // D8: the miniboss once per world, the statue in the tower's niche, the crypt's 2 + 2 (a wave = its spawn points).
+        assertTrue(fights.get("kapittel").once());
+        assertEquals(LanternBearerRoster.ID, fights.get("kapittel").roster());
+        assertEquals(VeilBrotherRoster.STATUE_ID, fights.get("torenvoet").roster());
+        assertEquals(List.of(VeilDungeonLayout.TOWER_NICHE), fights.get("torenvoet").spawns());
+        assertEquals(2, fights.get("onderkerk").spawns().size());
+        assertEquals(2, fights.get("onderkerk").waves());
+        // Every gate that moves has a motion the displays (D4b) can play.
+        for (String gate : List.of("valhek", "kapitteldeur", "mistpoort", "sluierpoort")) {
+            MechanismSpec spec = plan.mechanisms().stream().filter(m -> m.id().equals(gate)).findFirst().orElseThrow();
+            assertTrue(Motion.parse(spec.args().getOrDefault("anim", "")).isPresent(), gate + ": " + spec.args());
+        }
     }
 
     @Test
