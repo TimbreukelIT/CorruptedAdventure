@@ -56,7 +56,9 @@ final class DungeonAmbience {
                 it.remove();
             }
         }
-        if (region != null && region.profile().drips() && --dripIn <= 0) {
+        // The client tick runs on behind the pause menu: a new drop would start there (pausing only holds the sounds
+        // already playing).
+        if (region != null && region.profile().drips() && !Minecraft.getInstance().isPaused() && --dripIn <= 0) {
             dripIn = DRIP_MIN_TICKS + RANDOM.nextInt(DRIP_SPREAD_TICKS);
             drip(sounds, camera);
         }
