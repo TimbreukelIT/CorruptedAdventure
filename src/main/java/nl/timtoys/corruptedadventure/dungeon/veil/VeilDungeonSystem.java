@@ -188,6 +188,7 @@ public final class VeilDungeonSystem implements DungeonSystem {
             place(level, home, true);
             lanternHome = true;
             flight = -1;
+            c.markDirty();
         }
     }
 
