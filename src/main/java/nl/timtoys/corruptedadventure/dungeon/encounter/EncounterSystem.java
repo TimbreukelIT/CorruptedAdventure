@@ -162,7 +162,7 @@ public final class EncounterSystem implements DungeonSystem {
             updateBars(c);
         }
         // A running fight changes what it saves (wave, wait, homes, where its mobs were last seen) without a flag or
-        // a value to mark it; an idle or cleared one only changes with its values.
+        // a value to mark it; outside a fight every change goes through publish.
         for (EncounterRun run : runs.values()) {
             if (run.status == EncounterRun.Status.ACTIVE) {
                 c.markDirty();
@@ -541,7 +541,9 @@ public final class EncounterSystem implements DungeonSystem {
             return false;
         }
         int room = EncounterScaling.aliveCap(run.peak) - aliveInDungeon();
-        int count = EncounterScaling.burst(asked, 0, run.spawned, ServerConfig.DUNGEON_ENCOUNTERS.maxPerRun.get(), room);
+        // Mobs gathering in an omen are already promised to the run's cap too.
+        int promised = run.spawned + (run.omenWakes ? 0 : run.omenAt.size());
+        int count = EncounterScaling.burst(asked, 0, promised, ServerConfig.DUNGEON_ENCOUNTERS.maxPerRun.get(), room);
         BoundingBox bounds = c.plan().site().world(c.plan().bounds());
         List<BlockPos> taken = new ArrayList<>();
         boolean any = false;
@@ -550,12 +552,13 @@ public final class EncounterSystem implements DungeonSystem {
             if (mob == null) {
                 break;
             }
-            BlockPos spot = SummonSpots.find(level, mob, summoner.blockPosition(), bounds, taken);
-            if (spot == null) {
+            Vec3 at = SummonSpots.find(level, mob, summoner, bounds, taken);
+            if (at == null) {
+                LOGGER.debug("Encounter {}: no free spot round {} for a summon", spec.id(), summoner.blockPosition());
                 break;
             }
+            BlockPos spot = BlockPos.containing(at);
             taken.add(spot);
-            Vec3 at = Vec3.atBottomCenterOf(spot);
             float yaw = (float) (Mth.atan2(at.z - summoner.getZ(), at.x - summoner.getX()) * Mth.RAD_TO_DEG) - 90.0F;
             mob.moveTo(at.x, at.y, at.z, yaw, 0.0F);
             mob.setYHeadRot(yaw);
@@ -717,6 +720,12 @@ public final class EncounterSystem implements DungeonSystem {
         return bar == null ? List.of() : List.copyOf(bar.getPlayers());
     }
 
+    /** How full the boss bar of an encounter is, or -1 without one; for tests. */
+    public float barProgress(String encounter) {
+        ServerBossEvent bar = bars.get(encounter);
+        return bar == null ? -1.0F : bar.getProgress();
+    }
+
     /** Takes every boss bar off the screens. */
     public void closeBars() {
         List.copyOf(bars.keySet()).forEach(this::closeBar);
@@ -735,8 +744,10 @@ public final class EncounterSystem implements DungeonSystem {
         return spec.spawns().stream().map(site::world).toList();
     }
 
-    /** The run's values (and so a dirty mark on the dungeon's saved data whenever they change). */
+    /** The run's values, and a dirty mark on the dungeon's saved data. */
     private static void publish(DungeonContext c, EncounterSpec spec, EncounterRun run) {
+        // Also when no value changes (statues placed or forgotten while idle).
+        c.markDirty();
         c.setValue(stateValue(spec.id()), run.status.ordinal());
         c.setValue("encounter." + spec.id() + ".alive", run.alive.size() - run.dormant.size());
         c.setValue("encounter." + spec.id() + ".spawned", run.spawned);

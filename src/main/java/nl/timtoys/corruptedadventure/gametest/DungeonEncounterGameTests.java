@@ -374,7 +374,13 @@ public final class DungeonEncounterGameTests {
                         }
                     }
                     helper.assertValueEqual(called.size(), 2, "two zombies");
-                    helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "the bar is still his");
+                    // Hurt a brother (no attacker: the mist does not hold it off); the bar must stay on him.
+                    called.get(0).hurt(rig.level.damageSources().generic(), 4.0F);
+                    helper.assertTrue(called.get(0).getHealth() < called.get(0).getMaxHealth(), "the brother is hurt");
+                })
+                .thenExecuteAfter(6, () -> {
+                    helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "the bar shows");
+                    helper.assertValueEqual(rig.system().barProgress("chapter"), 1.0F, "the bar is his, not a brother's");
                     // A reset takes them with him (he has not fallen yet, so he comes again).
                     player.removeEffect(MobEffects.BLINDNESS);
                     rig.outside(player);

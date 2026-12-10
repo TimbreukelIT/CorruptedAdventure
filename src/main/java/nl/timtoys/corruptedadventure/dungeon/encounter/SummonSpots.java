@@ -1,7 +1,6 @@
 package nl.timtoys.corruptedadventure.dungeon.encounter;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
@@ -13,7 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Where a summoned mob can stand round its summoner: free, dry, on firm ground, in the dungeon, in sight of it. */
+/** Where a summoned mob can stand round its summoner: free, dry, on a floor, in the dungeon, in sight of it. */
 final class SummonSpots {
     /** Two steps away first (beside, then diagonal), then three, then close by. */
     private static final int[][] RING = {
@@ -24,36 +23,44 @@ final class SummonSpots {
     private SummonSpots() {
     }
 
-    /** A free spot for {@code mob} near {@code around}, not one of {@code taken}; null when there is none. */
+    /**
+     * Where {@code mob} can stand near {@code summoner} (its feet, on the floor's collision top: a slab or a carpet
+     * counts), not in one of the {@code taken} blocks; null when there is none.
+     */
     @Nullable
-    static BlockPos find(ServerLevel level, Mob mob, BlockPos around, BoundingBox bounds, List<BlockPos> taken) {
-        Vec3 from = Vec3.atBottomCenterOf(around).add(0.0, 1.5, 0.0);
+    static Vec3 find(ServerLevel level, Mob mob, Mob summoner, BoundingBox bounds, List<BlockPos> taken) {
+        BlockPos around = summoner.blockPosition();
+        Vec3 from = summoner.getEyePosition();
         for (int[] offset : RING) {
             for (int dy : HEIGHTS) {
-                BlockPos spot = around.offset(offset[0], dy, offset[1]);
-                if (free(level, mob, spot, bounds, taken) && seen(level, mob, from, spot)) {
-                    return spot;
+                Vec3 feet = feet(level, mob, around.offset(offset[0], dy, offset[1]), bounds, taken);
+                if (feet != null && seen(level, mob, from, feet)) {
+                    return feet;
                 }
             }
         }
         return null;
     }
 
-    private static boolean free(ServerLevel level, Mob mob, BlockPos spot, BoundingBox bounds, List<BlockPos> taken) {
+    @Nullable
+    private static Vec3 feet(ServerLevel level, Mob mob, BlockPos spot, BoundingBox bounds, List<BlockPos> taken) {
         if (!bounds.isInside(spot) || taken.contains(spot) || !level.isLoaded(spot)) {
-            return false;
+            return null;
         }
-        BlockPos below = spot.below();
-        if (!level.getBlockState(below).isFaceSturdy(level, below, Direction.UP)) {
-            return false;
+        // The top of what is in this block, or of a full block under it; nothing to stand on, or a block too tall
+        // to stand in, is another height's spot.
+        double floor = level.getBlockFloorHeight(spot);
+        if (floor < 0.0 || floor >= 1.0) {
+            return null;
         }
-        AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(Vec3.atBottomCenterOf(spot));
-        return level.noCollision(mob, body) && !level.containsAnyLiquid(body);
+        Vec3 feet = new Vec3(spot.getX() + 0.5, spot.getY() + floor, spot.getZ() + 0.5);
+        AABB body = mob.getDimensions(mob.getPose()).makeBoundingBox(feet);
+        return level.noCollision(mob, body) && !level.containsAnyLiquid(body) ? feet : null;
     }
 
     /** Never through a wall: the summoner sees the spot. */
-    private static boolean seen(ServerLevel level, Mob mob, Vec3 from, BlockPos spot) {
-        Vec3 to = Vec3.atBottomCenterOf(spot).add(0.0, 1.0, 0.0);
+    private static boolean seen(ServerLevel level, Mob mob, Vec3 from, Vec3 feet) {
+        Vec3 to = feet.add(0.0, 1.0, 0.0);
         return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, mob)).getType()
                 == HitResult.Type.MISS;
     }

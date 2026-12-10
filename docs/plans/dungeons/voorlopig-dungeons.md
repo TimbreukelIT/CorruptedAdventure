@@ -110,12 +110,14 @@ Besloten door de gebruiker (2026-12-10, niet meer voorlopig; zie D7.md "Besluite
 Voorlopig (bevestigen bij de teststop):
 - **Uitwerking van het oproepen:** alleen na een flits die minstens één speler verblindde (wie achter een zuil staat, ziet
   niets en er komt niets). Opgeroepen worden er `summonCount` (2), zoveel als de caps toelaten: 4 tegelijk solo, en ze tellen
-  ook voor de 40 per run. Ze verschijnen twee à drie blokken van hem af, op vrije grond die hij ziet, met wolk, zielvlammen
+  ook voor de 40 per run. Ze verschijnen twee à drie blokken van hem af, op vrije vloer (ook een plaat of tapijt) die hij ziet, met wolk, zielvlammen
   en een zucht. Ze vallen meteen de dichtstbijzijnde speler aan. Valt hij, dan vergaan zijn broeders in mist
   (`EncounterEffects.faded`), zodat de vlag `miniboss.lanternbearer.dead` direct komt. `EncounterSystem.summon`,
   `SummonSpots`, `DungeonMob.requestSummons`.
 - **Zonder slag loopt hij alleen:** hij loopt tot hij zijn doelwit binnen `keepRange` (10) ziet en blijft dan staan.
-  `KeepInSightGoal`. Zijn schade komt dus van zijn broeders en de blindheid.
+  `KeepInSightGoal`. Zijn schade komt dus van zijn broeders en de blindheid. Wie zich langer dan ~3 s achter een zuil
+  verstopt, raakt hij kwijt (vanilla-doelkeuze met zicht): dan blijft hij staan tot hij weer iemand ziet. Als dat te
+  passief voelt: de encounter laat hem steeds de dichtstbijzijnde speler in zijn sectie volgen (review D7).
 - **Ook de mistgeboren broeders gloeien zichtbaar:** hun gloed vóór een slag (zielvlamdeeltjes) is ook in de mist te zien.
   `Mistborn`.
 - **Lichtcirkel:** horizontaal binnen `sightCircleRadius` (5) van de lamp en even ver omhoog/omlaag; ook een flakkerende lamp
