@@ -83,10 +83,7 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 - Hendel: één keer overhalen, niet terug te zetten; de vlag bepaalt de stand.
 
 ## D4b — displays
-- Deeltjes bij `dissolve`: vanilla `cloud`, traag, bij de start en elke keyframe (≤ 48 per keer, over de box). `Motion.Dissolve`.
-  (Vraag aan main 2026-12-10: a cloud / b brokjes van het blok / c `waterfall_mist` van D5b.)
-- Bewegingscurve: `slide` smoothstep (zwaar aan en uit), `sink` t² (versnelt omlaag; omhoog komt traag los en slaat dicht),
-  `dissolve` lineair; keyframes van ≤ 10 ticks (minstens 2), lineair daartussen (client). `Motion.ease`.
+- (Deeltjes bij `dissolve` en de bewegingscurve: bevestigd 2026-12-10, zie D4b.md §9 en de beslissingenlog.)
 - Geen eigen geluid: het startgeluid van de swap (zuiger of `args.sound`) blijft; geen klap aan het eind van het sluiten.
 
 ## D5 — De Onderkerk

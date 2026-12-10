@@ -40,7 +40,7 @@ Server spawnt vanilla block displays; de client interpoleert zelf. Geen eigen pa
 
 ## 5. Definition of done
 - [x] Drie motions werken op de sample; instant-pad ongewijzigd; GameTests groen; `runServer` + ~~2~~ 1 client gezien (zie §8).
-- [x] `CODEBASE.md` regel bij "Dungeon-runtime"; [ ] `/code-review` (low); commits `infra: …`.
+- [x] `CODEBASE.md` regel bij "Dungeon-runtime"; `/code-review` (low) `ac5c869c..bb2690c1`: geen bevindingen; commits `infra: …`.
 
 ## 6. Open ontwerpvragen
 Geen; snelheden en afstanden staan in de spec-args en worden in D5 per mechanisme gekozen (getallen, geen ontwerpkeuze).
@@ -51,7 +51,7 @@ Omvang **S**, ~300 regels.
 
 ## 8. Voortgang (D4b, 2026-12-10)
 Gebouwd op `ac5c869c` (`f4/dungeon-int` na INT-E) in `f4/dungeon-displays`. Kaart: `CODEBASE.md` "Dungeon-runtime (D4)" →
-punt **displays (D4b)**. Voorlopige keuzes: `voorlopig-dungeons.md` §D4b.
+punt **displays (D4b)**. Besluiten: §9; nog voorlopig: `voorlopig-dungeons.md` §D4b (geen eigen eindgeluid).
 - **`dungeon/runtime/anim/`:** `Motion` (sealed: `Slide(offset, ticks)`, `Dissolve(ticks)`, `Sink(depth, ticks)`; `parse` van
   `slide:x,y,z:ticks` / `dissolve:ticks` / `sink:depth:ticks`, ticks 8–200, afstand ≤ 16; `ease` en `pose(away)` als
   display-transformatie; `rotated` met de site mee; `keyframes(ticks)` = minstens 2, elk ≤ 10 ticks). `DisplayTrack` (één box in
@@ -89,3 +89,9 @@ punt **displays (D4b)**. Voorlopige keuzes: `voorlopig-dungeons.md` §D4b.
 - **Kanttekeningen:** een richting omdraaien midden in de beweging springt visueel (backlog); bij een dichte (opake) poort
   rendert de display de laatste tick vóór hij weg is donker (licht op zijn blokpositie). Gerichte GameTests met mockspeler
   werken niet op `runServer` (backlog).
+
+## 9. Besluiten (gebruiker, 2026-12-10)
+- `dissolve`: vanilla `cloud`-wolkjes, traag, bij de start en elke keyframe (≤ 48 per keer, over de box). `Motion.Dissolve`.
+- Bewegingscurve: `slide` smoothstep (zwaar aan en uit), `sink` t² (versnelt omlaag; sluiten loopt dezelfde curve omgekeerd:
+  komt traag los en slaat dicht), `dissolve` lineair; keyframes van ≤ 10 ticks (minstens 2), lineair daartussen op de client.
+  `Motion.ease`.
