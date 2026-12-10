@@ -1732,8 +1732,9 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   westmuur), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
   dicht: tralies + puin), `TempleShield` (expliciete `KEEP` over tempelruimtes naast de dungeon: geen schil erin).
 - **runtime:** `VeilDungeonSystem` (`id` "veil": lampvlaggen `lamp.<id>` (transient) uit de blokken, ≥ `needed` tegelijk in de box
-  van een `veil_lamp`-mechanisme → `args.sets` permanent (kapittel.open); waarden `fog.<regio>` = aandeel brandende lampen (0–1,
-  voor D6); na `miniboss.lanternbearer.dead` drijft het licht van het kapittel naar de middenzuil (60 ticks, daarna vaste lamp);
+  van een `veil_lamp`-mechanisme → `args.sets` permanent (kapittel.open); waarden `fog.<regio>` = `THINNING` (0,75) × aandeel brandende lampen
+  (D6: dichtheid × (1 − waarde)); na `miniboss.lanternbearer.dead` drijft het licht van het kapittel naar de middenzuil (60 ticks,
+  daarna vaste lamp, `markDirty()` zodat `lanternHome` bewaard blijft);
   adem van de bron elke `breathIntervalSeconds` met spelers in sectie `bron`: waarschuwing (wolken naar het midden, gerommel,
   klokslag), dan golf `breathHeight` hoog: blindheid + traagheid, geen schade, niet op verhogingen/trap; klokslag bij
   `arena.phase` 1 → 2), `VeilBell.strike` (laag klokgeluid uit het belfort), `VeilLampMechanism` (`veil_lamp`: open = vast aan,
