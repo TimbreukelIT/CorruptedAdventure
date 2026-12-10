@@ -101,12 +101,23 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 ## D6 — sfeer
 
 ## D7 — encounters
-- **Lantaarndrager basisaanval (vraag aan main 2026-12-10, a):** naast de flits dezelfde aangekondigde slag als de broeders,
-  zwaarder en trager (bereik 3, 8 schade, gloed 16 ticks, 2 s herstel); de flits blijft zijn enige eigen mechaniek.
-  `LanternBearerRoster.blow`, `[dungeons.encounters.lanternbearer]`.
-- **Mistgeboren en vastgehouden items (vraag aan main 2026-12-10, a):** vanilla-onzichtbaarheid; in de mist zie je van de
-  Lantaarndrager alleen zijn zwevende zielslantaarn (een tell), de broeders dragen niets. Hun gloed vóór een slag
-  (zielvlamdeeltjes) is ook in de mist te zien. `Mistborn`.
+Besloten door de gebruiker (2026-12-10, niet meer voorlopig; zie D7.md "Besluiten" en de beslissingenlog):
+- **Lantaarndrager: flits + broeders oproepen (b).** Geen slag van hem: zijn aanval is de flits; als die iemand verblindt, roept
+  hij 2 broeders op. Die tellen mee voor de caps en worden bij reset en sweep weggehaald. Ze komen niet terug als hij dood is (once).
+- **Mistgeboren lantaarn blijft zichtbaar (a).** In de mist zie je van de Lantaarndrager alleen zijn zwevende zielslantaarn;
+  de broeders dragen niets.
+
+Voorlopig (bevestigen bij de teststop):
+- **Uitwerking van het oproepen:** alleen na een flits die minstens één speler verblindde (wie achter een zuil staat, ziet
+  niets en er komt niets). Opgeroepen worden er `summonCount` (2), zoveel als de caps toelaten: 4 tegelijk solo, en ze tellen
+  ook voor de 40 per run. Ze verschijnen twee à drie blokken van hem af, op vrije grond die hij ziet, met wolk, zielvlammen
+  en een zucht. Ze vallen meteen de dichtstbijzijnde speler aan. Valt hij, dan vergaan zijn broeders in mist
+  (`EncounterEffects.faded`), zodat de vlag `miniboss.lanternbearer.dead` direct komt. `EncounterSystem.summon`,
+  `SummonSpots`, `DungeonMob.requestSummons`.
+- **Zonder slag loopt hij alleen:** hij loopt tot hij zijn doelwit binnen `keepRange` (10) ziet en blijft dan staan.
+  `KeepInSightGoal`. Zijn schade komt dus van zijn broeders en de blindheid.
+- **Ook de mistgeboren broeders gloeien zichtbaar:** hun gloed vóór een slag (zielvlamdeeltjes) is ook in de mist te zien.
+  `Mistborn`.
 - **Lichtcirkel:** horizontaal binnen `sightCircleRadius` (5) van de lamp en even ver omhoog/omlaag; ook een flakkerende lamp
   houdt vast. Een slag in de mist geeft een wolkje en een zacht geflapper (vanilla speelt zijn "geen schade"-geluid).
   Omgevingsschade (val, lava, `/kill`) gaat wel door. `Mistborn.inLight`, `Mistborn.onIncomingDamage`.
