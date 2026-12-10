@@ -721,7 +721,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   saves). Vlaggen die een systeem uit de wereld afleidt buiten `needsReset` houden. (bron: review D8)
 - [structures] Het zielvlamspoor van de lantaarn loopt vanaf de kapitteldeur in een rechte lijn door de muur en de zuilen;
   tussenpunten door de deuropening en het middenschip. (bron: review D8)
-- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`, `maxActiveDisplays`) of een tank bouwen,
+- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`) of een tank bouwen,
   ruimen alleen op het succespad op; faalt er één, dan falen latere batches als gevolgschade. `@AfterBatch` gebruiken. De
   watertank-test van de Onderkerk forceert ook geen chunks, dus water buiten de teststructuur stroomt daar niet. (bron: review D8)
 - [mobs] Encounters: `run.held` raakt uit de pas met de echte tickets (na `releaseAll` of een `hold` zonder spelers), dan houdt
@@ -735,9 +735,11 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   NONE met `area=true` en boort zo een gat in een grotere mistregio; de fogstaat blijft na uitloggen of levelwissel nog ~1 s
   hangen; `DungeonFxCommand.TABLES` wordt nooit geleegd. De pluim (`PLUME_RANGE` 256) is nooit verder te zien dan
   `syncRange` (128) buiten de bounds. (bron: review D8)
-- [infra] Displays: een display die midden in een track met zijn chunk ontlaadt en terugkomt, blijft bevroren tot het eind van de
-  track; de settle van een sluitende track laadt chunks synchroon; `DungeonInstance.close()` stopt lopende tracks niet;
-  `DungeonAnimCommand` gaat buiten `DungeonInstance.apply` om (javadoc: alleen reload herstelt). (bron: review D8)
+- [infra] Displays: de settle van een sluitende track laadt de chunks van de poort synchroon als ze intussen ontladen zijn
+  (laatste speler weg binnen ≤ 10 s); bewust gelaten en gedocumenteerd in `SwapMechanism`: overslaan laat de poort open terwijl
+  de dungeon hem dicht heeft staan. Alleen relevant voor poorten die met anim sluiten (De Onderkerk heeft er geen). Beter later:
+  bij ontbrekende chunks de `applied`-entry laten vervallen, zodat de volgende actieve tick hem instant zet. `DungeonAnimCommand`
+  gaat buiten `DungeonInstance.apply` om (geen chunkcheck, geen capture; dev-only). (bron: review D8)
 - [infra] De controllermeting (`dungeon controller:`) telt `MechanismAnimator`, de mob-goals en de client niet mee; onder
   `/tick freeze` op een veelvoud van 1200 logt hij elke tick. (bron: review D8)
 - [infra] Geen tooling voor kunstmatige latency bij de 2-clienttest (D8 stap 3). (bron: D8)
