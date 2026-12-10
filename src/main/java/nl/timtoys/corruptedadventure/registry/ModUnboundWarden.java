@@ -4,6 +4,7 @@ import com.google.common.base.Suppliers;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -39,8 +40,9 @@ public final class ModUnboundWarden {
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
-        modBus.addListener((EntityAttributeCreationEvent event) ->
-                event.put(UNBOUND_WARDEN.get(), SealWarden.wardenAttributes().build()));
+        // No blast (TNT, a wind charge) carries him off: he hangs without gravity, so nothing would bring him back.
+        modBus.addListener((EntityAttributeCreationEvent event) -> event.put(UNBOUND_WARDEN.get(),
+                SealWarden.wardenAttributes().add(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE, 1.0).build()));
         Supplier<ChainedPitTemple> temple = Suppliers.memoize(ChainedPitTemple::new)::get;
         WardenKind.UNBOUND.define(new WardenDefinition(UNBOUND_WARDEN, temple));
         UnboundPitRules.register(NeoForge.EVENT_BUS);

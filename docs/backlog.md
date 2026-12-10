@@ -700,3 +700,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] De Asgezworene loopt even snel door lava als over basalt; een tragere pas (0,9×) in lava zou zijn gewicht laten voelen. (bron: M3)
 - [mobs] `SealWarden` slaat `transitionTicks` niet op: een wachter die midden in een fasewissel herladen wordt, vecht meteen door en zijn faseclip speelt niet. Opslaan, of de wissel na het laden bewust afbreken. (bron: review M3)
 - [textures] De wachter-geo's hebben geen enkelbot: zakt een wachter door de knieën, dan komen de hielen los of zakt de achterste voet licht weg (Asgezworene `slam`, `walk`). Een `foot_*`-bot per been lost dat op. (bron: M3)
+
+## Uit fase 4 motion, De Ontbonden Wachter (M4, 2026-12-09)
+- [textures] Bone `held_plate` in de hand van de Ontbonden (generator `unbound_warden_model.py` + herimport, MOTION-blockbench §5); daarna in `plate_throw` de plaat 10 → 1, 20 → 0 en de dichtstbijzijnde baanplaat laten krimpen en na 60 t teruggroeien (§5b; vraagt een gesynct "plaat weg"-moment voor de renderer). (bron: M4)
+- [mobs] `turn_l`/`turn_r` (voetverzet bij > 45° in fase 1) en een `roar`-clip bij de gevechtsstart van de Ontbonden. (bron: M4, MOTION §3 M4)
+- [mobs] Ontbonden: de platforms kantelen nog niet vóór ze vallen (BlockDisplay-kanteling, §5b "later"); nu brokkelt de rand 20 t eerder af. (bron: M4)
