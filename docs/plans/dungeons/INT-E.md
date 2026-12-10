@@ -90,9 +90,19 @@ Branch `f4/dungeon-int` (worktree `P:/Projecten/Java/wt/f4-dint`, stroom `dint`,
    negeert sloten, latente validatie (`bay`, gewicht), crumble-vloer met hangende blokken. Al in de backlog: ankerlading
    bij de haard-respawn.
 
+## Nagekomen (2026-12-10, opdracht main)
+- `DungeonContext.markDirty()` (default no-op; `ContextImpl` → `DungeonInstance.markDirty()` → `dirty.run()`), gedocumenteerd
+  bij `DungeonSystem.save`. Default zodat de anonieme context in D7's GameTests blijft compileren. Gemeld aan d5 en d7.
+- `[dungeons] syncRange` standaard 128 (was 32; besluit gebruiker, beslissingenlog + concept besluit 37). Werkt ook op
+  `near`: de dungeon blijft wakker tot 128 blokken. Bestaande werelden houden hun `serverconfig`-waarde.
+- D5's engine-wijzigingen ongewijzigd ge-cherry-pickt (D5 houdt ze op zijn branch; dezelfde patch, geen conflict):
+  `b88dfa8b` → `e91913b9` (V1 `DungeonBlueprint.furnish(plan, canvas)` na de bouw in `DungeonPiece`; V2 mechanisme-arg
+  `sets=<vlag>` is een producer in `PlanChecks`), `ea0d1455` → `387cf35d` (V3 expliciete `KEEP` = schild in `ShellPass`).
+  `furnish` draait alleen in worldgen, niet in `/ca dungeon build`/studio (gemeld aan d5).
+- Daarna: `compileJava` + dungeon-/isolatie-/mixin-tests groen (61), GameTests 181: alleen de twee Lost Keeper-flakes.
+
 ## Open
 - Lantaarns stapelen (ontwerpvraag aan main, zie backlog).
-- `DungeonContext.markDirty()` vóór de eerste `DungeonSystem` met eigen staat (D5/D7) — contract-eigenaar D1·0.
 - Een echte `/ca dungeon sweep` voor andere zaden (zie backlog); tot dan `dungeon-scan.sh` per zaad.
 - Bekende flakes: Lost Keeper-water (2) en `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (1 van 4 runs).
 - Aandachtspunt (dev only): studio-plaatsingen vragen hoogtes via `WardenSites.sampled`, dat per x/z cachet zonder
