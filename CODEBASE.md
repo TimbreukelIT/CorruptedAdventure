@@ -1669,7 +1669,7 @@ Plan `docs/plans/fase-4/MB-S.md` ("Voorlopig (bevestigen bij de teststop)"); bou
 ### Fase 4 — De Sluierwachter en het Sluierklooster (W1, grens 1→2)
 Plan `docs/plans/fase-4/W1.md`; ontwerp `docs/design/fase-4-zegelwachters-concept.md` + plaat `img/zegelwachter-grens1-2-de-sluierwachter.png`. Aangemeld met `registry/ModVeilWarden` (entity `corruptedadventure:the_veil_warden`, 2,5 × 9, en `WardenKind.VEIL.define`).
 - **mobs:** `entity/warden/veil/`: `TheVeilWarden` (`SealWarden`; sinds M1 lopend/zwevend via `WardenMoveControl`; synced actie, `veiled`, hofmidden; fase 2 alleen vast in sokkellicht), sinds M1 de aanvallen op de runner (zie "motion: De Sluierwachter"), `VeilAction` (alleen nog de gesyncte toestand), `VeilStrikes` (`near`), `VeilCollapse` (fase 3: middenstrook 9 × 31 en vijf zuilen), `VeilCorePart` (kern, ×2, `PartEntity`), `VeilEffects` (server), `VeilAmbience` (mistparticles, client-tick zonder pakketten). Config `config/VeilWardenConfig` = `ServerConfig.VEIL_WARDEN` (`[veilWarden]`).
-- **structures:** `temple/veil/`: `VeilCloisterDesign` (`TempleDesign`; geul langs de grens), `VeilCloisterLayout` (maten), `VeilCloisterBlocks` (gebouw als pure functie), `VeilGully` (onregelmatige droge bedding en puinhellingen tegen de muren; de hellingen komen van `temple/blend/`), `VeilSiteFinder` (droge, vlakke plek op de grens; tot 288 kandidaten × 25 hoogtes: eerst de oppervlakken, midden en hoeken voorop, de bodem alleen voor wie nog meedoet; ~27 s op de testseed, één keer per wereld dankzij `WardenSiteStore`), `VeilOutworks` (kapellen, ingestorte vleugels en de aardverschuiving die de vierkante omtrek breken). GameTest `gametest/VeilWardenGameTests`.
+- **structures:** `temple/veil/`: `VeilCloisterDesign` (`TempleDesign`; geul langs de grens), `VeilCloisterLayout` (maten), `VeilCloisterBlocks` (gebouw als pure functie), `VeilGully` (onregelmatige droge bedding en puinhellingen tegen de muren; de hellingen komen van `temple/blend/`), `VeilSiteFinder` (droge, vlakke plek op de grens; tot 288 kandidaten × 25 hoogtes: eerst de oppervlakken, midden en hoeken voorop, de bodem alleen voor wie nog meedoet; ~27 s op de testseed, één keer per wereld dankzij `WardenSiteStore`; sinds D5 grover en sinds vflip alleen plekken die van ring 1 naar ring 2 lopen, zie De Onderkerk), `VeilOutworks` (kapellen, ingestorte vleugels en de aardverschuiving die de vierkante omtrek breken). GameTest `gametest/VeilWardenGameTests`.
 - **textures:** `tools/textures/veil_warden_{model,animations,preview}.py` → geo, animaties (12) en `textures/entity/the_veil_warden{,_veil,_glowmask,_cracks2,_cracks3,_statue}.png`.
 - **atmosphere:** `client/entity/warden/veil/`: `VeilWardenRenderer`, `VeilMistFog` (mist van fase 2), `VeilWardenClient`. Geen nieuwe payloads.
 
@@ -1815,7 +1815,11 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
 - **engine-haakjes (D5, buiten de package):** `DungeonBlueprint.furnish(plan, canvas)` (na de bouw in `DungeonPiece`),
   `PlanChecks`: mechanisme-arg `sets` is een producer, `ShellPass`: expliciete `KEEP` krijgt en zaait geen schil.
 - **tempel:** `VeilCloisterDesign`: Sluierpoort (`VEIL_GATE`) als derde arenapoort, uitworppunt `THROWN_OUT` (−2, 0, 27) in het
-  poorthuis, `ports()` = arena + exit (geen entry). `VeilSiteFinder` grover (24 kandidaten, 3 × 3 monsters; ~4,5 s).
+  poorthuis, `ports()` = arena + exit (geen entry). `VeilSiteFinder` grover (3 × 3 monsters; ~4,5 s). **vflip (teststop
+  2026-12-10):** `VeilSiteFinder.runsOutward` laat alleen plekken door waar de dungeon van ring 1 naar ring 2 loopt: duikermond
+  (`MOUTH_X/Z`) ≥ `LEAN` (6) effectieve afstand binnen grens én arena, de dichtstbije boogplek
+  (`VeilDungeonLayout.ARCH_NEAREST_X`, −41; `ARCH_GAP` deelt de embed) ≥ 6 erbuiten. De voorkant (`front` = `inward.getClockWise()`)
+  volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 48 hoeken per offset en filtert vóór het scoren.
 - **tests:** unit `dungeon/veil/VeilDungeonBlueprintTest` (PlanChecks op vlak/laag/klif/helling, bereik, encounters, tempel ↔
   dungeon; plankaarten `build/test/dungeon-maps/veil-*`), `VeilDungeonWalkTest` (loper op de rollen + tempel + land: duiker →
   onderkerk, sloten, bron → toren → poorthuis → arena + venster, valheklus, Sluierpoort → boog), `VeilShellTest`,
@@ -1824,7 +1828,10 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   `dungeon_d5_gate` (Sluierpoort pas bij `arena.won` + idle), `dungeon_d5_coupled` (D8: met `EncounterSystem` op de echte specs:
   beeld in de torennis, val van de Lantaarndrager → mistpoort lost op met displays, licht op de middenzuil)); de koppeling
   rosters/anims in `VeilDungeonBlueprintTest`, fogprofielen in `client/dungeon/VeilRegionProfilesTest`. Testnamen zonder klasseprefix: in een gewone server
-  `/test run <methodenaam in kleine letters>`.
+  `/test run <methodenaam in kleine letters>`. Looprichting (vflip): unit `temple/veil/VeilSiteDirectionTest` (12 seeds: op
+  de plek van `locate` liggen `node.geul` < `node.arena` < `node.uitgang` in effectieve afstand, geul in ring 1, boog in ring 2;
+  de check van de zoeker klopt met het plan; de teststopplek van 20260930 valt af) en
+  `VeilDungeonBlueprintTest.theArchNeverStandsNearerThanTheSiteFinderAssumes`.
 
 #### Encounters (D7, `mobs`)
 Plan `docs/plans/dungeons/D7.md` (+ `voorlopig-dungeons.md` §D7); besluiten 30, 34. Categorie `mobs`. Aangemeld met één regel `DungeonEncounters.register(NeoForge.EVENT_BUS)` in `CorruptedAdventure` (rosters, het systeem voor alle dungeons via `DungeonSystems.registerForAll`, de mob-hooks). Alles server-side, vanilla lichamen/deeltjes/geluiden: geen entity-types, renderers of payloads.

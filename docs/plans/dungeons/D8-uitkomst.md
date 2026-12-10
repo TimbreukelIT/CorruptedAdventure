@@ -109,3 +109,13 @@ Kanttekeningen bij de metingen:
 twee lampen, 07 Lantaarndrager in het lamplicht, 08 mistbron, 09 beeld in de torennis, 10 poorthuis met hendel, 11 valhek
 schuift open (client 2), 12 Sluierpoort open met oevertrap, 13 boog vanaf ring 2, 14 uitzicht over ring 2 vanaf de boog, 15
 glimp door het torenvenster (na de schilfix), 16 plankaarten van 3 seeds.
+
+## 7. Teststop (gebruiker, 2026-12-10)
+- **Looprichting (structures, vflip, branch `f4/veil-flip`):** de Onderkerk liep van ring 2 naar ring 1: geul +22, arena +5,
+  boog +39 (`/ca ring`, seed 20260930). Oorzaak: de voorkant van het klooster volgt de grens maar op een kwartslag; op de helft
+  van de grens helt de geul daardoor naar buiten. Fix: de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant
+  ligt en de boog in ring 2 (`VeilSiteFinder.runsOutward`). Na de fix in een nieuwe wereld: geul −38, arena −18, boog +24
+  (ring 1 → ring 2). Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
+  het centrum (Zon en Ontbonden via `defaultSpot`, Asgezworene van de kloof af, die radiaal naar buiten ligt): geen fout daar.
+  **Lijst voor D9–D11:** een dungeon die van ring n naar ring n+1 loopt, legt dat vast met een test op het plan (`node.*` in
+  effectieve afstand) op de plek die `locate` kiest, over meerdere seeds.
