@@ -680,6 +680,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
 - [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
 - [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+### dungeons (D7)
+- [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
+- [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7)
 
 ### dungeons (INT-E-review, 2026-12-10)
 - [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).

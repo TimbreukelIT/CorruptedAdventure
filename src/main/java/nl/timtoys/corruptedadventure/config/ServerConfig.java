@@ -80,6 +80,8 @@ public final class ServerConfig {
     public static final DungeonBlocksConfig DUNGEON_BLOCKS;
     /** {@code [dungeons.veil]}: De Onderkerk's breath of the mist font (D5). */
     public static final VeilDungeonConfig VEIL_DUNGEON;
+    /** {@code [dungeons.encounters]}: waves, caps and the placeholder enemies (D7). */
+    public static final DungeonEncounterConfig DUNGEON_ENCOUNTERS;
 
     private static final List<ThresholdLevels> ALL_THRESHOLDS;
     /**
@@ -133,6 +135,7 @@ public final class ServerConfig {
         DUNGEONS = new DungeonConfig(builder);
         DUNGEON_BLOCKS = new DungeonBlocksConfig(builder);
         VEIL_DUNGEON = new VeilDungeonConfig(builder);
+        DUNGEON_ENCOUNTERS = new DungeonEncounterConfig(builder);
         SPEC = builder.build();
         ALL_THRESHOLDS = List.of(DEBUG.thresholds, DEHYDRATION.thresholds, HEAT.thresholds, COLD.thresholds,
                 POISON.thresholds, VOID.thresholds, SILENCE.thresholds);

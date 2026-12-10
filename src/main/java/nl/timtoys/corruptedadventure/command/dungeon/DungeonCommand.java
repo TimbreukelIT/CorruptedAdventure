@@ -19,6 +19,7 @@ public final class DungeonCommand {
         DungeonScanCommand.attach(root);
         DungeonStateCommand.attach(root);
         DungeonAnimCommand.attach(root);
+        DungeonEncounterCommand.attach(root);
         return root;
     }
 }
