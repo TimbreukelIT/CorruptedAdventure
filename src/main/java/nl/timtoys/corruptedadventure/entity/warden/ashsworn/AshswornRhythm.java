@@ -12,11 +12,21 @@ import org.jetbrains.annotations.Nullable;
  * without a world.
  */
 final class AshswornRhythm {
-    /** Closer than this the sweep's blade passes over a standing prey (see {@code SWEEP_ARCS}): there he slams. */
-    static final double UNDER_BLADE = 7.0;
-    /** His sword reaches this far (middle to middle); beyond it only the grip does. */
-    static final double MELEE = 9.0;
-    /** The backhand reaches round his back this far. */
+    /** The sweep carries him this far forward before its blade passes ({@link AshswornAttack#step}). */
+    static final double SWEEP_STEP = AshswornMotion.STEP * AshswornMotion.STEP_TICKS;
+    /**
+     * Closer than this (from where he stands when he picks) the sweep's blade passes over a standing prey: the front arc
+     * of {@code SWEEP_ARCS} comes down to a head (2.2) at 7.6 from his feet (7.7 with a margin), and he has stepped
+     * {@link #SWEEP_STEP} by then. There he slams.
+     */
+    static final double UNDER_BLADE = 7.7 + SWEEP_STEP;
+    /** His sword reaches this far (middle to middle, the step included); beyond it only the grip does. */
+    static final double MELEE = 8.8 + SWEEP_STEP;
+    /**
+     * The backhand ({@code BACKHAND_ARCS}, no step) reaches a standing prey behind him from here to
+     * {@link #BACKHAND_REACH}; closer, its blade passes over: he turns and strikes the usual way.
+     */
+    static final double BACKHAND_MIN = 7.7;
     static final double BACKHAND_REACH = 9.0;
     /** The longest string. */
     static final int MAX_STRING = 3;
@@ -49,7 +59,7 @@ final class AshswornRhythm {
     @Nullable
     static AshswornAttack pick(int phase, double distance, boolean behind, boolean gripReady, double gripRange,
                                RandomSource random) {
-        if (phase >= 2 && behind && distance <= BACKHAND_REACH) {
+        if (phase >= 2 && behind && reachesBehind(distance)) {
             return AshswornAttack.BACKHAND;
         }
         if (distance < UNDER_BLADE) {
@@ -62,6 +72,11 @@ final class AshswornRhythm {
             return phase >= 2 ? AshswornAttack.GRAB_STRING : AshswornAttack.GRAB;
         }
         return null;
+    }
+
+    /** Whether the backhand's blade meets a standing prey {@code distance} behind him. */
+    static boolean reachesBehind(double distance) {
+        return distance >= BACKHAND_MIN && distance <= BACKHAND_REACH;
     }
 
     /**

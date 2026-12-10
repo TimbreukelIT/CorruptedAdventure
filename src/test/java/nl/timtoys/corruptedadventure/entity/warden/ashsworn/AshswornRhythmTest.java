@@ -29,8 +29,32 @@ class AshswornRhythmTest {
 
     @Test
     void closeInHeSweepsOrSlams() {
-        assertEquals(EnumSet.of(AshswornAttack.SWEEP, AshswornAttack.SLAM), picks(1, 7.0, false, true));
+        assertEquals(EnumSet.of(AshswornAttack.SWEEP, AshswornAttack.SLAM), picks(1, 9.2, false, true));
+        assertEquals(EnumSet.of(AshswornAttack.SLAM), picks(1, 8.0, false, true), "the step would take him under it");
         assertEquals(EnumSet.of(AshswornAttack.SLAM), picks(1, 4.0, false, true), "under the blade he slams");
+    }
+
+    /** INT-M: where he sweeps, the measured front arc meets a standing prey after his step; where he backhands, too. */
+    @Test
+    void theBandsMatchTheMeasuredBlade() {
+        double tall = 1.8;
+        SwordArc front = AshswornMotion.SWEEP_ARCS.get(2);
+        double step = AshswornRhythm.SWEEP_STEP;
+        assertTrue(front.covers(0.0F, 0.0F), "the front arc lies ahead of him");
+        assertTrue(front.hits(0.0, AshswornRhythm.UNDER_BLADE - step, 0.0, tall), "nearest sweep");
+        assertTrue(front.hits(0.0, AshswornRhythm.MELEE - step, 0.0, tall), "farthest sweep");
+        assertFalse(front.hits(0.0, AshswornRhythm.UNDER_BLADE - step - 0.5, 0.0, tall), "closer in it passes over");
+        for (float angle = 150.0F; angle <= 210.0F; angle += 5.0F) {
+            double left = Math.sin(Math.toRadians(angle));
+            double forward = Math.cos(Math.toRadians(angle));
+            for (double distance : new double[] {AshswornRhythm.BACKHAND_MIN, AshswornRhythm.BACKHAND_REACH}) {
+                boolean hit = false;
+                for (SwordArc arc : AshswornMotion.BACKHAND_ARCS) {
+                    hit |= arc.hits(left * distance, forward * distance, 0.0, tall);
+                }
+                assertTrue(hit, "the backhand misses " + distance + " at " + angle + " degrees");
+            }
+        }
     }
 
     @Test
@@ -43,9 +67,10 @@ class AshswornRhythmTest {
 
     @Test
     void theBackhandOnlyFromPhaseTwo() {
-        assertFalse(picks(1, 6.0, true, true).contains(AshswornAttack.BACKHAND));
-        assertEquals(EnumSet.of(AshswornAttack.BACKHAND), picks(2, 6.0, true, true));
+        assertFalse(picks(1, 8.0, true, true).contains(AshswornAttack.BACKHAND));
+        assertEquals(EnumSet.of(AshswornAttack.BACKHAND), picks(2, 8.0, true, true));
         assertFalse(picks(2, 12.0, true, true).contains(AshswornAttack.BACKHAND), "beyond its reach");
+        assertEquals(EnumSet.of(AshswornAttack.SLAM), picks(2, 6.0, true, true), "under its blade he turns and slams");
     }
 
     @Test

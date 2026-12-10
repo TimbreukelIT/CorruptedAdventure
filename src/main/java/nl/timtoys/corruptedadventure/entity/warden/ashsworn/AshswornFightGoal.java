@@ -76,8 +76,9 @@ final class AshswornFightGoal extends Goal {
         warden.getLookControl().setLookAt(target, 30.0F, 30.0F);
         double distance = warden.distanceTo2d(target);
         // The backhand answers a fighter who keeps behind him, even before the pause is over (but not straight away).
+        // Closer in its blade passes over them: then he turns and strikes the usual way after his pause.
         boolean rearDue = warden.phase() >= 2 && warden.behindTicks() >= ServerConfig.ASHSWORN.rearTicks.get()
-                && warden.ticksSinceAttack() >= REAR_REST && distance <= AshswornRhythm.BACKHAND_REACH;
+                && warden.ticksSinceAttack() >= REAR_REST && AshswornRhythm.reachesBehind(distance);
         if (rearDue) {
             if (warden.walkShare() > PLANTED) {
                 // From his stance, like every attack: without a walk order his stride runs out first.

@@ -24,6 +24,7 @@ public final class DummyWarden extends SealWarden {
     public static final String STAGGER = "stagger";
 
     private final List<String> triggered = new ArrayList<>();
+    private final List<String> stopped = new ArrayList<>();
 
     public DummyWarden(EntityType<? extends DummyWarden> type, Level level) {
         super(type, level);
@@ -41,6 +42,19 @@ public final class DummyWarden extends SealWarden {
             triggered.add(animName);
         }
         super.triggerAnim(controllerName, animName);
+    }
+
+    /** The stops the server sent, oldest first: {@code controller:clip}, {@code *} for whatever was triggered. */
+    public List<String> stopped() {
+        return stopped;
+    }
+
+    @Override
+    public void stopTriggeredAnim(@Nullable String controllerName, @Nullable String animName) {
+        if (!level().isClientSide()) {
+            stopped.add(controllerName + ":" + (animName == null ? "*" : animName));
+        }
+        super.stopTriggeredAnim(controllerName, animName);
     }
 
     @Override

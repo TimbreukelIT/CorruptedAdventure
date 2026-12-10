@@ -1,6 +1,5 @@
 package nl.timtoys.corruptedadventure.entity.warden.motion;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -17,8 +16,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * A warden turns only through {@code SealWarden.turnToYaw}/{@code turnToward} (MOTION MB-2): no code under
- * {@code entity/warden/} sets the yaw, body or head itself. A text check, like {@code ClientIsolationTest}. The wardens
- * from before the motion base are listed until their M stream moves them over; no new file may join the list.
+ * {@code entity/warden/} sets the yaw, body or head itself. A text check, like {@code ClientIsolationTest}. All four
+ * wardens turn through the API since M1–M4 (INT-M), so there is no list of exceptions any more.
  */
 class NoDirectYawTest {
     private static final String WARDENS = "src/main/java/nl/timtoys/corruptedadventure/entity/warden";
@@ -26,17 +25,7 @@ class NoDirectYawTest {
             "setYRot\\(|setYBodyRot\\(|setYHeadRot\\(|\\byBodyRot\\s*=[^=]|\\byHeadRot\\s*=[^=]");
     /** The turning API itself, and the arena, which places a statue (no turn). */
     private static final Set<String> ALLOWED = Set.of("SealWarden.java", "arena/WardenArena.java");
-    /** M1–M4 remove their file here once their warden turns through the API. */
-    private static final Set<String> NOT_YET_MOVED = Set.of();
 
-    @Test
-    void noNewCodeSetsTheYawItself() throws IOException {
-        Set<String> offenders = offenders();
-        offenders.removeAll(NOT_YET_MOVED);
-        assertTrue(offenders.isEmpty(), "Set the yaw through SealWarden.turnToYaw/turnToward: " + offenders);
-    }
-
-    @Disabled("on once M1–M4 moved their wardens to the turning API")
     @Test
     void noWardenSetsTheYawItself() throws IOException {
         Set<String> offenders = offenders();

@@ -30,6 +30,8 @@ final class VeilMist {
     private int turn;
     @Nullable
     private Vec3 appearAt;
+    /** The hidden tick it took its place: the strike comes no sooner than its full warning after that. */
+    private int appearFrom;
 
     VeilMist(TheVeilWarden warden) {
         this.warden = warden;
@@ -73,16 +75,18 @@ final class VeilMist {
         }
         if (appearAt == null) {
             appearAt = appearSpot(target.position());
+            appearFrom = ticks;
             // Unseen, and the client's three-tick glide is over long before it shows.
             warden.setPos(appearAt.x, appearAt.y, appearAt.z);
             VeilEffects.sound(level, appearAt, VeilEffects.Cue.APPEAR);
         }
         warden.turnToward(target.getX(), target.getZ(), GHOST_TURN);
         if (ticks % 2 == 0) {
-            VeilEffects.mistColumn(level, appearAt, (ticks - hidden + VeilWardenMotion.APPEAR_LEAD)
-                    / (double) VeilWardenMotion.APPEAR_LEAD);
+            VeilEffects.mistColumn(level, appearAt,
+                    Math.min(1.0, (ticks - appearFrom) / (double) VeilWardenMotion.APPEAR_LEAD));
         }
-        if (ticks >= hidden) {
+        // Without a prey around its warning (none in reach for a while) it waits out the whole warning all the same.
+        if (ticks >= hidden && ticks - appearFrom >= VeilWardenMotion.APPEAR_LEAD) {
             warden.setVeiled(false);
             appearAt = null;
             turn++;

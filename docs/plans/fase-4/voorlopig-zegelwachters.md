@@ -74,3 +74,8 @@ Details in `docs/plans/fase-4/M4.md` ("Voorlopig").
 38. De kettingen verdwijnen op tick 35 van het ontbinden (na de zwiep), niet op 30.
 39. Platforms vallen per kolom van buiten naar binnen over 8 t, 1 op 3 vloerblokken zichtbaar; de rand brokkelt 20 t eerder.
 40. Plaatworp uit de hand zonder plaat-bone; de baanplaat krimpt nog niet (backlog).
+
+## Motion, alle vier (INT-M, 2026-12-10)
+Alle voorlopige motion-keuzes van MB-S, MB-C en M1–M4 staan verzameld (49 punten, met bron) in
+`docs/plans/fase-4/INT-M.md` onder "Voorlopige motion-keuzes voor de teststop"; de details en alternatieven blijven
+in de planbestanden.

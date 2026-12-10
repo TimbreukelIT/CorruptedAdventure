@@ -367,11 +367,11 @@ public final class AshswornGameTests {
             }
             if (state[2]) {
                 state[2] = false;
-                around(warden, player, 105.0F, 6.0);
+                around(warden, player, 105.0F, 8.0);
                 return;
             }
-            // Keep behind him, so he answers with the backhand.
-            around(warden, player, 180.0F, 6.0);
+            // Keep behind him, where the backhand reaches (AshswornRhythm.reachesBehind), so he answers with it.
+            around(warden, player, 180.0F, 8.0);
         });
     }
 

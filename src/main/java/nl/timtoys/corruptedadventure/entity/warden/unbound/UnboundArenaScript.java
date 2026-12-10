@@ -9,6 +9,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FallingBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.config.ServerConfig;
@@ -259,7 +260,13 @@ final class UnboundArenaScript {
         }
     }
 
+    /** Lets the block fall; with rock or a chain right under it, it would land in its own place again: it breaks away. */
     private static void tumble(ServerLevel level, BlockPos pos, BlockState state) {
+        if (!FallingBlock.isFree(level.getBlockState(pos.below()))) {
+            remove(level, pos);
+            UnboundEffects.burst(level, new BlockParticleOption(ParticleTypes.BLOCK, state), Vec3.atCenterOf(pos), 6, 0.4, 0.3, 0.4);
+            return;
+        }
         FallingBlockEntity falling = FallingBlockEntity.fall(level, pos, state);
         falling.disableDrop();
     }

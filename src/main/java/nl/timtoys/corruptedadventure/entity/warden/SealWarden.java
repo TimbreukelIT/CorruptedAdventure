@@ -165,7 +165,12 @@ public abstract class SealWarden extends Monster implements GeoEntity {
         if (level().isClientSide() || ticks <= 0 || state() != WardenState.ACTIVE || !isAlive()) {
             return;
         }
+        boolean already = isStunned();
         stunTicks = Math.max(stunTicks, ticks);
+        if (already) {
+            // Only longer: breaking off again would start its stagger clip over from the kneel (a pop).
+            return;
+        }
         entityData.set(DATA_STUNNED, true);
         breakOffAttacks(CancelReason.STUN);
     }
@@ -176,6 +181,10 @@ public abstract class SealWarden extends Monster implements GeoEntity {
      */
     private void breakOffAttacks(CancelReason reason) {
         getNavigation().stop();
+        // Its move control does not tick while it is immobile: without this it walks on at its old pace afterwards.
+        if (getMoveControl() instanceof WardenMoveControl move) {
+            move.brake();
+        }
         for (WrappedGoal goal : goalSelector.getAvailableGoals()) {
             if (goal.isRunning()) {
                 goal.stop();
@@ -233,6 +242,8 @@ public abstract class SealWarden extends Monster implements GeoEntity {
             return;
         }
         breakOffAttacks(CancelReason.SLEEP);
+        // A phase clip or stagger is no attack, so the runner does not stop it: else it plays on on the statue.
+        stopTriggeredAnim(attackController(), null);
         setTarget(null);
         setState(WardenState.SLEEPING);
         entityData.set(DATA_PHASE, 1);

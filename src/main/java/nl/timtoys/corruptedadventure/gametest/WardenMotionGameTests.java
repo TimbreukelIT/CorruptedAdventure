@@ -98,6 +98,39 @@ public final class WardenMotionGameTests {
         });
     }
 
+    /**
+     * INT-M: a stun plants a walking warden (its move control does not tick while stunned, so it would walk on at its old
+     * pace afterwards), a second stun only lasts longer (no new stagger from the kneel), and going to sleep stops the
+     * triggered clip, also one that is no attack (a phase clip or stagger would else play on on the statue).
+     */
+    @GameTest(template = TEMPLATE, batch = "motion_base_reset", timeoutTicks = TIMEOUT)
+    public static void aStunPlantsItAndSleepStopsItsClip(GameTestHelper helper) {
+        Court court = Court.create(helper);
+        court.whenActive(warden -> {
+            WardenMoveControl move = (WardenMoveControl) warden.getMoveControl();
+            int accel = warden.gait().accelTicks();
+            Vec3 goal = court.at(0.0, COURT - 1.0);
+            court.each(tick -> {
+                if (tick <= accel) {
+                    move.setWantedPosition(goal.x, goal.y, goal.z, 1.0);
+                } else if (tick == accel + 1) {
+                    court.check(move.currentSpeed() >= 0.9, "it walks: " + move.currentSpeed());
+                    warden.stun(30);
+                    court.check(move.currentSpeed() == 0.0, "the stun plants it: " + move.currentSpeed());
+                } else if (tick == accel + 5) {
+                    warden.stun(30);
+                    court.check(warden.triggered().stream().filter(DummyWarden.STAGGER::equals).count() == 1,
+                            "a second stun starts no new stagger: " + warden.triggered());
+                } else if (tick == accel + 8) {
+                    warden.sleep();
+                    court.check(warden.stopped().contains(warden.attackController() + ":*"),
+                            "sleep stops the triggered clip: " + warden.stopped());
+                    court.succeed();
+                }
+            });
+        });
+    }
+
     @GameTest(template = TEMPLATE, batch = "motion_base_death", timeoutTicks = TIMEOUT)
     public static void deathMidAttackDealsNoMoreDamage(GameTestHelper helper) {
         Court court = Court.create(helper);
