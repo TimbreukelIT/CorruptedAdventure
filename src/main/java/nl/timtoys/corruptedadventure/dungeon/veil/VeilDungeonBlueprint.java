@@ -259,7 +259,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
                 new MechanismSpec("poorthuis", "lever", "poorthuis", new BoundingBox(LEVER.getX(), LEVER.getY(), LEVER.getZ(),
                         LEVER.getX(), LEVER.getY(), LEVER.getZ()), Direction.NORTH, List.of(), true, Map.of()),
                 new MechanismSpec("valhek", "swap", "poorthuis", PORTCULLIS, Direction.SOUTH, List.of(LEVER_FLAG), true,
-                        Map.of("closed", "minecraft:iron_bars[east=true,west=true]", "anim", "slide:0,5,0:40")),
+                        Map.of("closed", "minecraft:iron_bars[east=true,west=true]", "anim", "slide:0,6,0:40")),
                 new MechanismSpec("onderkerk_lamps", VeilLampMechanism.TYPE, "onderkerk", lamps, Direction.UP,
                         List.of(MINIBOSS_DEAD), true, Map.of("sets", KAPITTEL_OPEN, "needed", "2")),
                 new MechanismSpec("kapitteldeur", "swap", "onderkerk", chapterDoor, Direction.WEST, List.of(KAPITTEL_OPEN),

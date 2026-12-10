@@ -183,5 +183,6 @@ Voorlopig (bevestigen bij de teststop):
 - Onderkerk 2 + 2: D7 maakt per golf zoveel broeders als er spawnpunten zijn (+1 per extra speler). De spec heeft daarom 2
   punten (was 4, dat gaf solo 4 + 4): de hoeken (−11, −9) en (11, 9), weg van de voet van de duikertrap (−10, +11). Beide
   golven komen uit dezelfde twee hoeken. `VeilDungeonBlueprint.encounters`.
-- Sluierpoort beweegt (D4b): `slide:0,6,0:50`, de tralies schuiven in 2,5 s helemaal omhoog de muur in. Valhek houdt D5's
-  `slide:0,5,0:40`. `VeilDungeonBlueprint.mechanisms`.
+- Sluierpoort beweegt (D4b): `slide:0,6,0:50`, de tralies schuiven in 2,5 s helemaal omhoog de muur in. Valhek (ook 6
+  hoog) na de D8-review `slide:0,6,0:40` in plaats van D5's `0,5,0`: anders bleef de onderste rij tralies in de opening
+  staan en verdween die aan het eind in één keer. `VeilDungeonBlueprint.mechanisms`.

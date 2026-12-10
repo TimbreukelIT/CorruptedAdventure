@@ -56,15 +56,16 @@ final class VeilDungeonEmbed {
         int end = bank.x(bank.length() - 1);
         int reach = ViewArch.CREST_HALF_X + ViewArch.RAMP;
         int near = Math.max(end - reach - 2, FURTHEST + reach + 1);
+        ViewArch fallback = new ViewArch(near, bank.z(), bank.top());
         ViewArch arch = Embedder.firstFit(seed, ARCH_TRIES,
                 i -> at(terrain, near - 2 * (i / 3), ARCH_SIDE[i % 3]),
                 candidate -> fits(terrain, candidate, bank.top()),
-                () -> new ViewArch(near, bank.z(), bank.top()));
+                () -> fallback);
         if (LOGGER.isDebugEnabled()) {
-            // D8's embed sweep: how often the arch falls back and how high its ridge stands over the land.
-            boolean fallback = !fits(terrain, arch, bank.top());
+            // D8's embed sweep: how often the arch falls back (asking fits again would miss it against a cliff, which
+            // fits only rejects below the crest) and how high its ridge stands over the land.
             LOGGER.debug("veil arch at local {} {} base {}: ridge {} over the lowest land under its crest{}", arch.x(),
-                    arch.z(), arch.base(), arch.base() - lowest(terrain, arch), fallback ? ", fallback" : "");
+                    arch.z(), arch.base(), arch.base() - lowest(terrain, arch), arch == fallback ? ", fallback" : "");
         }
         return arch;
     }
