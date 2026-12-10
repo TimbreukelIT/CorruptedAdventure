@@ -6,6 +6,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import nl.timtoys.corruptedadventure.dungeon.plan.Port;
 import nl.timtoys.corruptedadventure.registry.ModBlocks;
 import nl.timtoys.corruptedadventure.registry.ModWardens;
 import nl.timtoys.corruptedadventure.temple.HeightContext;
@@ -21,6 +22,7 @@ import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 import static nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout.*;
 
@@ -41,9 +43,13 @@ public final class VeilCloisterDesign implements TempleDesign {
     private static TempleLayout createLayout() {
         BlockState bars = Blocks.IRON_BARS.defaultBlockState()
                 .setValue(IronBarsBlock.EAST, true).setValue(IronBarsBlock.WEST, true);
+        BlockState barsAlongZ = Blocks.IRON_BARS.defaultBlockState()
+                .setValue(IronBarsBlock.NORTH, true).setValue(IronBarsBlock.SOUTH, true);
         List<TempleLayout.Gate> gates = List.of(
                 new TempleLayout.Gate(new BoundingBox(-GATE_HALF, 0, WALL, GATE_HALF, GATE_HEIGHT - 1, WALL), bars),
-                new TempleLayout.Gate(new BoundingBox(-GATE_HALF, 0, -WALL, GATE_HALF, GATE_HEIGHT - 1, -WALL), bars));
+                new TempleLayout.Gate(new BoundingBox(-GATE_HALF, 0, -WALL, GATE_HALF, GATE_HEIGHT - 1, -WALL), bars),
+                // D5: the Veil Gate in the -x wall, cut by the dungeon (De Onderkerk): the way out to ring 2.
+                new TempleLayout.Gate(VEIL_GATE, barsAlongZ));
         List<BoundingBox> restore = new ArrayList<>();
         restore.add(new BoundingBox(-COLLAPSE_HALF_X, BED, -COLLAPSE_HALF_Z, COLLAPSE_HALF_X, -1, COLLAPSE_HALF_Z));
         for (int[] pillar : BREAKING_PILLARS) {
@@ -58,7 +64,22 @@ public final class VeilCloisterDesign implements TempleDesign {
                 gates,
                 restore,
                 List.of(new BoundingBox(-PROTECT_X, MIN_Y - 3, -PROTECT_Z, PROTECT_X, MAX_Y, PROTECT_Z)),
-                new BlockPos(0, 0, PROTECT_Z - 2));
+                // D5: thrown out into the dungeon's gatehouse under the bell tower, by its hearth.
+                THROWN_OUT);
+    }
+
+    /** The Veil Gate's grille in the -x wall (the dungeon cuts the opening). */
+    public static final BoundingBox VEIL_GATE = new BoundingBox(-WALL, 0, -GATE_HALF, -WALL, GATE_HEIGHT - 1, GATE_HALF);
+    /** Where the arena puts whoever it throws out: in the gatehouse in the tower's foot. */
+    public static final BlockPos THROWN_OUT = new BlockPos(-2, 0, WALL + 2);
+
+    @Override
+    public Map<String, Port> ports() {
+        // The inner gate (the arena's front gate, out to the gatehouse) and the Veil Gate (out to ring 2). No "entry":
+        // De Onderkerk begins in the gully, not at the temple, and the engine's sample hangs at an "entry" port.
+        return Map.of(
+                "arena", new Port(new BlockPos(0, 0, WALL), Direction.SOUTH, 2 * GATE_HALF + 1, GATE_HEIGHT),
+                "exit", new Port(new BlockPos(-WALL, 0, 0), Direction.WEST, 2 * GATE_HALF + 1, GATE_HEIGHT));
     }
 
     @Override

@@ -9,6 +9,7 @@ import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
+import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeon;
 import nl.timtoys.corruptedadventure.entity.warden.SealWarden;
 import nl.timtoys.corruptedadventure.entity.warden.WardenDefinition;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -34,5 +35,7 @@ public final class ModVeilWarden {
                 event -> event.put(THE_VEIL_WARDEN.get(), SealWarden.wardenAttributes().build()));
         com.google.common.base.Supplier<VeilCloisterDesign> temple = Suppliers.memoize(VeilCloisterDesign::new);
         WardenKind.VEIL.define(new WardenDefinition(THE_VEIL_WARDEN::get, temple::get));
+        // D5: De Onderkerk, the dungeon under the cloister.
+        VeilDungeon.register();
     }
 }
