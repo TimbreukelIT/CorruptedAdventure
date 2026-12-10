@@ -157,6 +157,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         marks.put("lamp.middle", MIDDLE_LAMP);
         marks.put("font", new BlockPos(FONT_X, FONT_FLOOR + 1, FONT_Z));
         marks.put("statue.tower", TOWER_NICHE);
+        marks.put(VeilBell.MARK, BELL);
 
         return new DungeonPlan(VERSION, site.kind(), site.anchor(), parts.bounds(regions()), parts.elements, sections(bank),
                 mechanisms(), encounters(), regions(), hearths(), parts.protect(), List.of(), marks);
