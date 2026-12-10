@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import nl.timtoys.corruptedadventure.entity.warden.ashsworn.AshswornMotion;
 import nl.timtoys.corruptedadventure.entity.warden.sun.SunWardenMotion;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilWardenMotion;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -44,6 +45,8 @@ class AnimationContactTest {
                     "ambient", SunWardenMotion.AMBIENT_CLIPS,
                     "guard", SunWardenMotion.GUARD_CLIPS,
                     "body", SunWardenMotion.BODY_CLIPS)),
+            new WardenClips("the_veil_warden.animation.json", "animation.the_veil_warden.", VeilWardenMotion.SPECS,
+                    Map.of("body", VeilWardenMotion.BODY_CLIPS)),
             new WardenClips("ashsworn.animation.json", "animation.ashsworn.", AshswornMotion.SPECS, Map.of(
                     "cloak", AshswornMotion.CLOAK_CLIPS,
                     "hatch", AshswornMotion.HATCH_CLIPS,

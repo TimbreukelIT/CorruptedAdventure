@@ -19,6 +19,8 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 10. Boven de put blijft de wachter op vloerhoogte zweven (hij ís de mist); hij valt er niet in.
 11. Voorpoort met klokkentoren aan de voorkant, achterpoort zonder toren; de geul loopt langs de grens.
 12. Kern in fase 3: na de slam blijft hij ~2 s gebogen met de kern op ~3 blok (zwaardbereik); staand ~6 blok (boog).
+    Sinds M1 volgt de kern de gemeten slam-pose (midden ~4 blok hoog); de motion-keuzes van de Sluier (raakmodel,
+    strings, rugveeg, verschijnen) staan in `M1.md` onder "Voorlopig".
 13. De lantaarnflits verblindt alleen bij zichtlijn (achter een zuil ben je veilig).
 14. In de mist van fase 2 opent de mist even als zijn lantaarn vóór de slag opvlamt; buiten sokkellicht is hij half
     doorzichtig.
