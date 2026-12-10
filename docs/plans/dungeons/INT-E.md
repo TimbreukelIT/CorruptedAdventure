@@ -100,9 +100,11 @@ Branch `f4/dungeon-int` (worktree `P:/Projecten/Java/wt/f4-dint`, stroom `dint`,
   `sets=<vlag>` is een producer in `PlanChecks`), `ea0d1455` → `387cf35d` (V3 expliciete `KEEP` = schild in `ShellPass`).
   `furnish` draait alleen in worldgen, niet in `/ca dungeon build`/studio (gemeld aan d5).
 - Daarna: `compileJava` + dungeon-/isolatie-/mixin-tests groen (61), GameTests 181: alleen de twee Lost Keeper-flakes.
+- Lantaarnpilaar beslist (gebruiker): alleen **hangende lantaarns**. Tag `dungeon_light_sources` = lantaarn + zielenlantaarn
+  (geen fakkels meer), `LightPlacing.allows` eist `hanging=true`. GameTest `onlyAHangingLanternMayBePlacedAndItGoesAtTheReset`
+  (steen, fakkel, staande lantaarn geweigerd; hangende toegestaan en weg bij de reset) + tagcheck in `DungeonBlockGameTests`.
 
 ## Open
-- Lantaarns stapelen (ontwerpvraag aan main, zie backlog).
 - Een echte `/ca dungeon sweep` voor andere zaden (zie backlog); tot dan `dungeon-scan.sh` per zaad.
 - Bekende flakes: Lost Keeper-water (2) en `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (1 van 4 runs).
 - Aandachtspunt (dev only): studio-plaatsingen vragen hoogtes via `WardenSites.sampled`, dat per x/z cachet zonder

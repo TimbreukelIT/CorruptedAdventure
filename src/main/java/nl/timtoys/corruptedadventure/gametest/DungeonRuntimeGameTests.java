@@ -15,7 +15,9 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -299,9 +301,12 @@ public final class DungeonRuntimeGameTests {
                 .thenSucceed();
     }
 
-    /** Runs only once the tag has its torches (D5b); without them there is nothing to place. */
+    /**
+     * Only a hanging lantern may be placed (decision 35, 2026-12-10), and it goes at the reset; no stone, no torch, no
+     * standing lantern. Runs only once the tag has its lanterns (D5b); without them there is nothing to place.
+     */
     @GameTest(template = "gametest/empty", batch = BATCH + "_tag", timeoutTicks = 200)
-    public static void aTorchMayBePlacedAStoneNotAndTheTorchGoesAtTheReset(GameTestHelper helper) {
+    public static void onlyAHangingLanternMayBePlacedAndItGoesAtTheReset(GameTestHelper helper) {
         if (BuiltInRegistries.BLOCK.getTag(LightPlacing.LIGHT_SOURCES).map(tag -> tag.size() == 0).orElse(true)) {
             helper.succeed();
             return;
@@ -324,9 +329,20 @@ public final class DungeonRuntimeGameTests {
         helper.assertTrue(level.getBlockState(floor.above()).isAir(), "no stone in the temple");
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 4));
         player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, top);
-        helper.assertTrue(level.getBlockState(floor.above()).is(Blocks.TORCH), "a torch is fine");
+        helper.assertTrue(level.getBlockState(floor.above()).isAir(), "no torch on the floor");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LANTERN, 4));
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, top);
+        helper.assertTrue(level.getBlockState(floor.above()).isAir(), "no standing lantern");
+        // A ceiling to hang from (set by the test, not by a player): the lantern goes under it.
+        BlockPos ceiling = site.world(2, 2, 2);
+        level.setBlock(ceiling, Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+        BlockHitResult under = new BlockHitResult(Vec3.atCenterOf(ceiling).add(0, -0.5, 0), Direction.DOWN, ceiling, false);
+        player.gameMode.useItemOn(player, level, player.getMainHandItem(), InteractionHand.MAIN_HAND, under);
+        BlockState hung = level.getBlockState(ceiling.below());
+        helper.assertTrue(hung.is(Blocks.LANTERN) && hung.getValue(LanternBlock.HANGING), "a hanging lantern is fine: " + hung);
         dungeon.resetAll();
-        helper.assertTrue(level.getBlockState(floor.above()).isAir(), "gone at the reset");
+        helper.assertTrue(level.getBlockState(ceiling.below()).isAir(), "gone at the reset");
+        level.setBlock(ceiling, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         WardenArenas.of(level).remove(level, arena.id());
         Dungeons.of(level).remove(dungeon.id());
         Rig.force(level, site, false);
