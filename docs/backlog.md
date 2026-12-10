@@ -673,5 +673,5 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
-- [infra] `DungeonContext` heeft geen `markDirty()`: `EncounterSystem` maakt de SavedData vuil via zijn waarden (`encounter.<id>.state/.alive/.spawned`). Een eigen methode in het contract (eigenaar D4) zou netter zijn. (bron: D7)
+- [mobs] `DungeonContext.markDirty()` komt op `f4/dungeon-int` (dint-finish); daarna aanroepen in `EncounterSystem.publish` en waar een run verandert zonder waarde (golf, wachttijd, thuispunten) — TODO staat in de code. Tot dan maken de waarden `encounter.<id>.state/.alive/.spawned` de SavedData vuil. (bron: D7, review)
 - [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7)

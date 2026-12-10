@@ -666,6 +666,10 @@ public final class DungeonInstance {
     void close() {
         DungeonTickets.releaseAll(this);
         DungeonSync.forget(this);
+        // dungeons (D7): the systems' own close (boss bars).
+        for (DungeonSystem system : systems) {
+            system.close();
+        }
     }
 
     // ------------------------------------------------------------------------------------------------ NBT

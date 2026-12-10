@@ -56,7 +56,8 @@ public final class LanternFlashGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return mob.isAlive() && ticks < windup + recover;
+        // Never ends before the flash, also with no recovery at all.
+        return mob.isAlive() && (!flashed || ticks < windup + recover);
     }
 
     @Override

@@ -163,8 +163,20 @@ public final class EncounterSystem implements DungeonSystem {
         }
     }
 
-    /** After loading: a {@code once} encounter whose flag is on is cleared; a running one asks for its tickets again. */
+    /**
+     * After loading: a run whose encounter is no longer in the plan is dropped with its mobs (it would count against the
+     * cap for ever); a {@code once} encounter whose flag is on is cleared; a running one asks for its tickets again.
+     */
     private void reconcile(DungeonContext c) {
+        Set<String> planned = new HashSet<>();
+        c.plan().encounters().forEach(spec -> planned.add(spec.id()));
+        runs.entrySet().removeIf(entry -> {
+            if (planned.contains(entry.getKey())) {
+                return false;
+            }
+            discard(c.level(), entry.getValue());
+            return true;
+        });
         for (EncounterSpec spec : c.plan().encounters()) {
             EncounterRun run = run(spec.id());
             if (spec.once() && c.flag(clearedFlag(spec.id())) && run.status != EncounterRun.Status.CLEARED) {
@@ -621,9 +633,15 @@ public final class EncounterSystem implements DungeonSystem {
         return bar == null ? List.of() : List.copyOf(bar.getPlayers());
     }
 
-    /** Takes every boss bar off the screens (the dungeon is forgotten: tests, dev tools). */
+    /** Takes every boss bar off the screens. */
     public void closeBars() {
         List.copyOf(bars.keySet()).forEach(this::closeBar);
+    }
+
+    /** The dungeon is removed or reloaded: its bars go (a reloaded test dungeon keeps this system and makes them anew). */
+    @Override
+    public void close() {
+        closeBars();
     }
 
     // ------------------------------------------------------------------------------------------------ state
@@ -635,6 +653,8 @@ public final class EncounterSystem implements DungeonSystem {
 
     /** The run's values (and so a dirty mark on the dungeon's saved data whenever they change). */
     private static void publish(DungeonContext c, EncounterSpec spec, EncounterRun run) {
+        // TODO(D7): call c.markDirty() here (and where a run changes without a value: wave, delay, homes) once
+        // DungeonContext has it (dint-finish, f4/dungeon-int); until then the values below mark the saved data dirty.
         c.setValue(stateValue(spec.id()), run.status.ordinal());
         c.setValue("encounter." + spec.id() + ".alive", run.alive.size() - run.dormant.size());
         c.setValue("encounter." + spec.id() + ".spawned", run.spawned);

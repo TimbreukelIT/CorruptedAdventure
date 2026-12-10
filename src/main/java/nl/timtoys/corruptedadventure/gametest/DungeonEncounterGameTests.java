@@ -321,6 +321,12 @@ public final class DungeonEncounterGameTests {
                 .thenWaitUntil(() -> helper.assertValueEqual(rig.system().spawned("chapter"), 1, "he stands"))
                 .thenWaitUntil(() -> helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "his bar shows"))
                 .thenExecute(() -> {
+                    // A reload closes the old instance: its bar goes; the same system makes it anew.
+                    Dungeons.of(rig.level).reload(rig.id);
+                    helper.assertTrue(rig.system().barPlayers("chapter").isEmpty(), "closed with the dungeon");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "his bar again"))
+                .thenExecute(() -> {
                     Mob bearer = rig.living("chapter").get(0);
                     helper.assertValueEqual((double) bearer.getMaxHealth(), ServerConfig.DUNGEON_ENCOUNTERS.bearerHealth.get(),
                             "solo health");
@@ -551,7 +557,6 @@ public final class DungeonEncounterGameTests {
         }
 
         void done(ServerPlayer... players) {
-            spy.inner.closeBars();
             for (EncounterSpec spec : plan.encounters()) {
                 for (UUID uuid : system().mobs(spec.id())) {
                     Entity entity = level.getEntity(uuid);
@@ -627,6 +632,11 @@ public final class DungeonEncounterGameTests {
                     c.holdChunks(owner, hold);
                 }
             };
+        }
+
+        @Override
+        public void close() {
+            inner.close();
         }
 
         @Override
