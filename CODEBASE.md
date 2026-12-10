@@ -1736,18 +1736,19 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   kapittel: zuilen, gordelbogen, nissen), `MistFont` (ronde bron, open plafond boven de put) + `FontPlatforms` (vier verhogingen),
   `TowerFoot` (engine-`SpiralStair` r 6 door de bron, gaten in de poorthuisvloer, rooster, nis met beeld), `GateHouse`, `TowerClimb`
   (smalle wenteltrap naar het torenvenster, y +21), `Peephole`, `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
-  westmuur), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
+  westmuur; de steunbeer-snede laat de box van de oevertrap aan de trap), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
   dicht: tralies + puin), `TempleShield` (expliciete `KEEP` over tempelruimtes naast de dungeon: geen schil erin).
 - **runtime:** `VeilDungeonSystem` (`id` "veil": lampvlaggen `lamp.<id>` (transient) uit de blokken, ≥ `needed` tegelijk in de box
   van een `veil_lamp`-mechanisme → `args.sets` permanent (kapittel.open); waarden `fog.<regio>` = `THINNING` (0,75) × aandeel brandende lampen
   (D6: dichtheid × (1 − waarde)); na `miniboss.lanternbearer.dead` drijft het licht van het kapittel naar de middenzuil (60 ticks,
   daarna vaste lamp, `markDirty()` zodat `lanternHome` bewaard blijft);
   adem van de bron elke `breathIntervalSeconds` met spelers in sectie `bron`: waarschuwing (wolken naar het midden, gerommel,
-  klokslag), dan golf `breathHeight` hoog: blindheid + traagheid, geen schade, niet op verhogingen/trap; klokslag bij
+  klokslag), dan golf `breathHeight` hoog: blindheid + traagheid, geen schade, niet op verhogingen en niet op de torentrap (ring
+  r ≤ 5,5 om de put, voeten ≥ 0,5 boven de vloer); klokslag bij
   `arena.phase` 1 → 2), `VeilBell.strike` (laag klokgeluid uit het belfort), `VeilLampMechanism` (`veil_lamp`: open = vast aan,
   dicht = vaste lampen uit).
 - **config:** `config/VeilDungeonConfig` = `ServerConfig.VEIL_DUNGEON` (`[dungeons.veil]`: `breathIntervalSeconds` 20,
-  `breathWarningSeconds` 3, `breathHeight` 2, `breathBlindnessSeconds` 3, `breathSlownessSeconds` 2).
+  `breathWarningSeconds` 3, `breathHeight` 2 (1..`PLATFORM_HEIGHT`), `breathBlindnessSeconds` 3, `breathSlownessSeconds` 2).
 - **engine-haakjes (D5, buiten de package):** `DungeonBlueprint.furnish(plan, canvas)` (na de bouw in `DungeonPiece`),
   `PlanChecks`: mechanisme-arg `sets` is een producer, `ShellPass`: expliciete `KEEP` krijgt en zaait geen schil.
 - **tempel:** `VeilCloisterDesign`: Sluierpoort (`VEIL_GATE`) als derde arenapoort, uitworppunt `THROWN_OUT` (−2, 0, 27) in het
