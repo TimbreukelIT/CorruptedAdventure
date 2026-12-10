@@ -119,8 +119,11 @@ public final class VeilDungeonLayout {
     // ---- the climb to the tower window (torenvenster): the glimpse of ring 2
     /** The newel of the narrow stair in the gatehouse's west end, at the floor. */
     public static final BlockPos CLIMB_NEWEL = new BlockPos(-3, 0, 25);
-    /** Thirteen steps, from the east cell clockwise: the landing (feet y 13) lies west, against the tower's face. */
-    public static final int CLIMB_STEPS = 13;
+    /**
+     * Twenty-one steps, from the east cell clockwise: the landing (feet y 21) lies west, against the tower's face, above
+     * what the outworks pile against the tower (up to y 17 there; seed 20260930).
+     */
+    public static final int CLIMB_STEPS = 21;
     public static final BlockPos TOWER_WINDOW = new BlockPos(-VeilCloisterLayout.TOWER_HALF, CLIMB_STEPS, 25);
     /** Where the arena throws its fighters out: in the gatehouse, by the hearth (D5 VRAAG 4 a). */
     public static final BlockPos THROWN_OUT = VeilCloisterDesign.THROWN_OUT;

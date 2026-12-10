@@ -89,7 +89,12 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
   geen roosters in de stortstrook, zijloot eenmalig per wereld). Details: `D5.md` "Voorlopig".
 - Engine-haakjes V1–V3 (`DungeonBlueprint.furnish`, `sets`-producer in `PlanChecks`, expliciete `KEEP` schermt tegen de schil in
   `ShellPass`); geen "entry"-port op het klooster.
-- Torenvoet = vrije wenteltrap (r 6) door de mistbron naar het poorthuis; poorthuis x ±4, hendel + haard aan de westkant.
+- Torenvoet = vrije wenteltrap (r 6) door de mistbron naar het poorthuis; poorthuis x ±4, hendel + haard bij het valhek (west).
+- Glimp: smalle wenteltrap vanuit het poorthuis naar een getralied venster op y +21 in de westgevel (`TowerClimb`).
+- Uitgang: boog 7 × 10 op een rug van +6 (`ViewArch`, eerste van 16 plekken, anders vlak achter de oevertrap); geen steilrandlogica.
+- `fog.<regio>` = aandeel brandende lampen in die regio (0–1); D6 bepaalt hoe dat de mist verdunt.
+- Adem van de bron: elke 20 s, 3 s waarschuwing, golf 2 hoog, blindheid 3 s + traagheid II 2 s (`[dungeons.veil]`).
+- Lantaarn van de miniboss: deeltjesspoor kapittel → middenzuil (3 s), dan een vaste lamp; na een reset meteen terug.
 
 ## D5b — dungeonblokken
 - Creative tab (D5b §6 → a): eigen tab `corruptedadventure:dungeon` "Corrupted Adventure: dungeonblokken" na ring 5; in survival niet te krijgen (onbreekbaar, geen drop, geen recept). `ModCreativeTabs.DUNGEON`.

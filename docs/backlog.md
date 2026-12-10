@@ -670,3 +670,11 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
 - [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
 - [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
+
+### dungeons (D5)
+- [structures] De Onderkerk mist nog verval (`DecayField`), corruptie-aders (`CorruptionField`), sedimentlijn (`Sediment`), één
+  verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
+- [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
+  onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
+- [structures] Eerste plan van De Onderkerk kost 0,5–1,0 s (budget 250 ms): meten in D8. (bron: D5)
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
