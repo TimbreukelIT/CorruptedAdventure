@@ -55,7 +55,7 @@ final class VeilDungeonEmbed {
     static ViewArch viewArch(TerrainProbe terrain, BankStair bank, long seed) {
         int end = bank.x(bank.length() - 1);
         int reach = ViewArch.CREST_HALF_X + ViewArch.RAMP;
-        int near = Math.max(end - reach - 2, FURTHEST + reach + 1);
+        int near = Math.max(end - reach - VeilDungeonLayout.ARCH_GAP, FURTHEST + reach + 1);
         ViewArch fallback = new ViewArch(near, bank.z(), bank.top());
         ViewArch arch = Embedder.firstFit(seed, ARCH_TRIES,
                 i -> at(terrain, near - 2 * (i / 3), ARCH_SIDE[i % 3]),

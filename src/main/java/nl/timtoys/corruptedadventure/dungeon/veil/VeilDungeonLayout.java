@@ -136,6 +136,15 @@ public final class VeilDungeonLayout {
     public static final int BANK_STAIR_MIN = 3;
     /** With the arch on its ridge behind it, everything stays within the dungeon's reach. */
     public static final int BANK_STAIR_MAX = 36;
+    /** The view arch's crest stands this far behind the bank stair's top. */
+    static final int ARCH_GAP = 2;
+    /**
+     * The nearest the view arch's crest can stand to the Veil Gate: behind the shortest bank stair (its least columns
+     * and the three level ones on top), its ramp and {@link #ARCH_GAP}. The cloister's site finder asks this point to
+     * lie in ring 2.
+     */
+    public static final int ARCH_NEAREST_X = BANK_STAIR_X - (BANK_STAIR_MIN + 2) - ViewArch.CREST_HALF_X - ViewArch.RAMP
+            - ARCH_GAP;
 
     /** The back gate, shut for good under a heap of rubble: the arena is entered from the dungeon. */
     public static final BoundingBox BACK_GATE = new BoundingBox(-VeilCloisterLayout.GATE_HALF, 0, -VeilCloisterLayout.WALL,
