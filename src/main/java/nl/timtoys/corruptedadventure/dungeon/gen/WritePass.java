@@ -16,7 +16,7 @@ import nl.timtoys.corruptedadventure.dungeon.style.DungeonStyle;
 import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
 
-import java.util.function.IntSupplier;
+import java.util.function.IntPredicate;
 
 /**
  * Turns the chunk's roles into blocks through the style and writes them on the canvas, connections and stair corners
@@ -26,11 +26,8 @@ import java.util.function.IntSupplier;
  */
 final class WritePass implements Pass {
     private static final StairsShape[] SHAPES = StairsShape.values();
-    /**
-     * How far the ground of a column may stand above the sampled natural surface before it is in doubt: the
-     * interpolation is a block or two off on rough ground.
-     */
-    static final int SURFACE_SLACK = 2;
+    /** At most this thick a solid run with air under it is a roof (eaves, a cornice, a ledge), not the ground. */
+    static final int THIN_ROOF = 3;
     private static final int UNASKED = Integer.MIN_VALUE;
 
     @Override
@@ -63,7 +60,8 @@ final class WritePass implements Pass {
                                 if (shellTop == UNASKED) {
                                     int cx = x;
                                     int cz = z;
-                                    shellTop = shellTop(ground, canvas.surface(x, z), () -> canvas.naturalFloor(cx, cz));
+                                    shellTop = shellTop(ground, canvas.naturalFloor(x, z), h -> canvas.groundAt(cx, h, cz),
+                                            y0 - 1);
                                 }
                                 if (y < shellTop) {
                                     BlockPos world = canvas.site().world(x, y, z);
@@ -91,12 +89,39 @@ final class WritePass implements Pass {
     }
 
     /**
-     * Below which local y a column takes shell: its ground as it lies now, unless that stands well above the natural
-     * surface, as under a temple's eaves or against a tower whose cornice the heightmap counts as ground; then the
-     * exact natural floor (asked only then: it is slow), so no shell of rock hangs in the air against what was built.
+     * Below which local y a column takes shell: its ground as it lies now, unless something was built above the natural
+     * floor, as a tower's cornice that the heightmap counts as ground. Then the ground under any thin roof (the court
+     * the temple dug out under its eaves), and never above the natural floor, so no shell of rock hangs in the air
+     * against what was built. A natural column (a cave under a thin roof included) keeps its ground as it lies.
+     *
+     * @param solid  whether the column is solid ground at a local y
+     * @param bottom the lowest local y worth looking at
      */
-    static int shellTop(int ground, int surface, IntSupplier naturalFloor) {
-        return ground > surface + SURFACE_SLACK ? Math.min(ground, naturalFloor.getAsInt()) : ground;
+    static int shellTop(int ground, int naturalFloor, IntPredicate solid, int bottom) {
+        return ground <= naturalFloor ? ground : Math.min(naturalFloor, underThinRoofs(ground, solid, bottom));
+    }
+
+    /** The first free y over the highest solid run thicker than {@link #THIN_ROOF}, down from {@code ground}. */
+    static int underThinRoofs(int ground, IntPredicate solid, int bottom) {
+        int y = ground - 1;
+        while (y > bottom) {
+            int run = 0;
+            while (y - run > bottom && solid.test(y - run)) {
+                run++;
+            }
+            if (run > THIN_ROOF) {
+                return y + 1;
+            }
+            int below = y - run;
+            while (below > bottom && !solid.test(below)) {
+                below--;
+            }
+            if (below <= bottom) {
+                return y + 1;
+            }
+            y = below;
+        }
+        return y + 1;
     }
 
     /** The connections and corner the connect pass worked out, on the block that came of the voxel. */

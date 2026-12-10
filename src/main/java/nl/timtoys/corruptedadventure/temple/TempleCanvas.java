@@ -11,7 +11,9 @@ import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
@@ -200,6 +202,11 @@ public final class TempleCanvas {
         return pos.getY() + 1 - site.origin().getY();
     }
 
+    /** Whether a local position of a column of this chunk is solid ground ({@link #isGround}), at any height. */
+    public boolean groundAt(int x, int y, int z) {
+        return isGround(level.getBlockState(site.world(x, y, z)));
+    }
+
     /** Solid terrain: not air, a plant, a fluid, a trunk or a crown. */
     public static boolean isGround(BlockState state) {
         return state.blocksMotion() && !state.is(BlockTags.LOGS) && !state.is(BlockTags.LEAVES);
@@ -222,14 +229,18 @@ public final class TempleCanvas {
     }
 
     /**
-     * The natural floor of a local column as a local y (the first free one above solid ground, under water too), exact
-     * from the generator and from before anything was built: unlike {@link #ground} it does not see a temple's walls or
-     * eaves. Slow (the generator works out the whole column, nothing is remembered), so only where {@link #ground} is
-     * in doubt.
+     * The natural floor of a local column of this chunk as a local y (the first free one above solid ground, under water
+     * too): the terrain as the noise left it, before carvers, features and structures, from the chunk's worldgen
+     * heightmap, which nothing updates after the surface step. Unlike {@link #ground} it does not see a temple's walls
+     * or eaves. {@link Integer#MAX_VALUE} (no knowledge) on a finished chunk, which keeps no such heightmap.
      */
     public int naturalFloor(int x, int z) {
         BlockPos world = site.world(x, 0, z);
-        return heights.floor(world.getX(), world.getZ()) - site.origin().getY();
+        ChunkAccess chunk = level.getChunk(world);
+        if (chunk instanceof LevelChunk) {
+            return Integer.MAX_VALUE;
+        }
+        return chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, world.getX(), world.getZ()) + 1 - site.origin().getY();
     }
 
     private int sample(int x, int z) {
