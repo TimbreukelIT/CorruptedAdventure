@@ -130,3 +130,13 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   Opnieuw bekijken bij de volgende ronde: torenvoet (slabs, bordes + 3 treden het poorthuis in), mist-trap, oevertrap,
   boogramp, duikertrap, platformtreden (5.2), torenklim (6.2), put in het knekelhuis.
 
+- **Looprichting (2026-12-10, gebruiker):** "de dungeon moet andersom, hij loopt nu van ring 2 naar ring 1." Opgelost op main
+  (`2b7cd0ff`, zie `D5.md` "Teststop: looprichting"); de wereld `teststop-d` houdt de oude plek (`warden_sites.json`),
+  dus de volgende ronde in een **nieuwe wereld**.
+- **Miniboss (2026-12-10, gebruiker):** de Lantaarndrager verscheen niet. Oorzaak: de gebruiker speelde in creative en
+  encounters starten alleen voor survival/adventure (zo bedoeld). Volgende ronde in survival spelen bij de kapitteldeur.
+- **Vindbaarheid (open vraag aan de gebruiker):** "hoe kom ik door de veil mist en wat is onder de dungeon arena". Uitgelegd:
+  ingang is de duiker in de geul, lampen aansteken met lege hand, 2 lampen openen de kapitteldeur. Nog vragen: waren duiker
+  en lampen zonder uitleg te vinden? Zo niet: hints/zichtlijnen als teststop-punt.
+- **Mist-trap 17 per slag (voorlopig, stairs-agent):** 16 per slag laat het bordes niet naar de mistpoort en de uitgang niet
+  naar de brondeur wijzen; bevestigen of liever een deur verplaatsen.
