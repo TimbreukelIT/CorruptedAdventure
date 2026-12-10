@@ -410,7 +410,13 @@ public final class EncounterSystem implements DungeonSystem {
         return mob;
     }
 
-    /** The nearest fighter in the section (or the trigger) is its first target. */
+    /** No one to fight: no target, a dead one, or a player who no longer counts. */
+    private static boolean lost(Mob mob) {
+        LivingEntity target = mob.getTarget();
+        return target == null || !target.isAlive() || target instanceof ServerPlayer player && !fighter(player);
+    }
+
+    /** The nearest fighter in the section (or the trigger) is its target: at the start, and whenever it lost one. */
     private static void target(DungeonContext c, EncounterSpec spec, Mob mob) {
         ServerPlayer nearest = null;
         double best = Double.MAX_VALUE;
@@ -500,6 +506,10 @@ public final class EncounterSystem implements DungeonSystem {
                     run.lastSeen.put(uuid, mob.blockPosition());
                     if (!leash.isInside(mob.blockPosition())) {
                         callBack(level, run, mob);
+                    }
+                    if (run.status == EncounterRun.Status.ACTIVE && !run.dormant.contains(uuid) && lost(mob)) {
+                        // Out of sight too long for the vanilla target goal: the fight still knows where its players are.
+                        target(c, spec, mob);
                     }
                     int asked = DungeonMob.takeSummons(mob);
                     if (asked > 0 && run.status == EncounterRun.Status.ACTIVE && !run.summoned.contains(uuid)) {

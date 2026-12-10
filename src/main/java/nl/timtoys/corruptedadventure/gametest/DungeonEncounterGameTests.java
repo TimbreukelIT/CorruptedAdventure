@@ -326,6 +326,9 @@ public final class DungeonEncounterGameTests {
                     helper.assertTrue(rig.system().barPlayers("chapter").isEmpty(), "closed with the dungeon");
                 })
                 .thenWaitUntil(() -> helper.assertTrue(rig.system().barPlayers("chapter").contains(player), "his bar again"))
+                // Lost his target (as when vanilla lets an unseen player go): the fight gives it back.
+                .thenExecute(() -> rig.living("chapter").get(0).setTarget(null))
+                .thenWaitUntil(() -> helper.assertTrue(rig.living("chapter").get(0).getTarget() == player, "his target again"))
                 .thenExecute(() -> {
                     Mob bearer = rig.living("chapter").get(0);
                     helper.assertValueEqual((double) bearer.getMaxHealth(), ServerConfig.DUNGEON_ENCOUNTERS.bearerHealth.get(),

@@ -106,6 +106,9 @@ Besloten door de gebruiker (2026-12-10, niet meer voorlopig; zie D7.md "Besluite
   hij 2 broeders op. Die tellen mee voor de caps en worden bij reset en sweep weggehaald. Ze komen niet terug als hij dood is (once).
 - **Mistgeboren lantaarn blijft zichtbaar (a).** In de mist zie je van de Lantaarndrager alleen zijn zwevende zielslantaarn;
   de broeders dragen niets.
+- **Geen patstelling achter een zuil (main, review D7).** Raakt een mob van een lopend gevecht zijn doelwit kwijt (de
+  vanilla-doelkeuze laat een onzichtbare speler na ~3 s los), dan geeft de encounter hem in `poll` de dichtstbijzijnde
+  speler van zijn sectie terug. Dat geldt voor de Lantaarndrager en ook voor de broeders.
 
 Voorlopig (bevestigen bij de teststop):
 - **Uitwerking van het oproepen:** alleen na een flits die minstens één speler verblindde (wie achter een zuil staat, ziet
@@ -115,9 +118,7 @@ Voorlopig (bevestigen bij de teststop):
   (`EncounterEffects.faded`), zodat de vlag `miniboss.lanternbearer.dead` direct komt. `EncounterSystem.summon`,
   `SummonSpots`, `DungeonMob.requestSummons`.
 - **Zonder slag loopt hij alleen:** hij loopt tot hij zijn doelwit binnen `keepRange` (10) ziet en blijft dan staan.
-  `KeepInSightGoal`. Zijn schade komt dus van zijn broeders en de blindheid. Wie zich langer dan ~3 s achter een zuil
-  verstopt, raakt hij kwijt (vanilla-doelkeuze met zicht): dan blijft hij staan tot hij weer iemand ziet. Als dat te
-  passief voelt: de encounter laat hem steeds de dichtstbijzijnde speler in zijn sectie volgen (review D7).
+  `KeepInSightGoal`. Zijn schade komt dus van zijn broeders en de blindheid.
 - **Ook de mistgeboren broeders gloeien zichtbaar:** hun gloed vóór een slag (zielvlamdeeltjes) is ook in de mist te zien.
   `Mistborn`.
 - **Lichtcirkel:** horizontaal binnen `sightCircleRadius` (5) van de lamp en even ver omhoog/omlaag; ook een flakkerende lamp

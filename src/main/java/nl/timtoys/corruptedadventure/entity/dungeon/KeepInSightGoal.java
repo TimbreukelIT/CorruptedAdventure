@@ -10,9 +10,8 @@ import java.util.function.DoubleSupplier;
 
 /**
  * Walks towards its target until it sees it within {@code range}, then stands and watches it (a mob whose attack works
- * from a distance, like the Lanternbearer's flash). A target out of sight is followed round the cover for as long as
- * the mob keeps it: the vanilla target goal lets an unseen player go after about 3 s, and then it stands until it sees
- * someone again.
+ * from a distance, like the Lanternbearer's flash). A target out of sight is followed round the cover; when the vanilla
+ * target goal lets an unseen player go, the encounter gives the mob the nearest player of its section again.
  */
 public final class KeepInSightGoal extends Goal {
     private static final int REPATH_TICKS = 10;
