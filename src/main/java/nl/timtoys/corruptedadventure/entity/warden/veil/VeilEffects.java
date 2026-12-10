@@ -13,9 +13,44 @@ import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout;
 
-/** The sounds and particles the server sends for The Veil Warden: announcements, blows and the awakening. */
+import java.util.List;
+
+/** The sounds and particles the server sends for The Veil Warden: announcements, blows, the mist and the awakening. */
 final class VeilEffects {
+    /** A sound of the fight, with its volume and pitch. */
+    enum Cue {
+        SWORD_RAISED(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 3.0F, 0.5F),
+        STAFF_DRAWN(SoundEvents.CHAIN_PLACE, 3.0F, 0.5F),
+        LANTERN_CHARGE(SoundEvents.RESPAWN_ANCHOR_CHARGE, 3.0F, 0.7F),
+        OUT_OF_THE_MIST(SoundEvents.BELL_BLOCK, 3.0F, 1.4F),
+        SLAM_ROAR(SoundEvents.RAVAGER_ROAR, 2.0F, 0.6F),
+        SWING(SoundEvents.PLAYER_ATTACK_SWEEP, 3.0F, 0.5F),
+        CUT(SoundEvents.PLAYER_ATTACK_STRONG, 3.0F, 0.6F),
+        DISSOLVE(SoundEvents.SOUL_ESCAPE.value(), 4.0F, 0.6F),
+        APPEAR(SoundEvents.BELL_RESONATE, 1.5F, 1.6F);
+
+        private final SoundEvent sound;
+        private final float volume;
+        private final float pitch;
+
+        Cue(SoundEvent sound, float volume, float pitch) {
+            this.sound = sound;
+            this.volume = volume;
+            this.pitch = pitch;
+        }
+    }
+
+    /** A point {@code distance} out at {@code angle} degrees from the warden's aim (positive: its left), on its floor. */
+    @FunctionalInterface
+    interface Frame {
+        Vec3 at(float angle, double distance);
+    }
+
     private VeilEffects() {
+    }
+
+    static void sound(ServerLevel level, Vec3 at, Cue cue) {
+        sound(level, at, cue.sound, cue.volume, cue.pitch);
     }
 
     private static void sound(ServerLevel level, Vec3 at, SoundEvent sound, float volume, float pitch) {
@@ -55,47 +90,47 @@ final class VeilEffects {
         }
     }
 
+    /** The phase clip starts: it staggers, a low bell. */
     static void phaseStart(ServerLevel level, TheVeilWarden warden, int phase) {
+        sound(level, warden.position().add(0.0, 6.0, 0.0), SoundEvents.BELL_RESONATE, 3.0F, phase == 2 ? 0.7F : 0.5F);
+    }
+
+    /** The phase clip's break frame: the veil tears open (phase 2), the breast seal bursts (phase 3). */
+    static void phaseBreak(ServerLevel level, TheVeilWarden warden, int phase) {
         Vec3 chest = warden.position().add(0.0, 6.0, 0.0);
-        sound(level, chest, SoundEvents.BELL_RESONATE, 3.0F, phase == 2 ? 0.7F : 0.5F);
         particle(level, ParticleTypes.CLOUD, chest, 200, 2.5, 0.2);
-        if (phase == 3) {
-            // The breast seal bursts.
+        if (phase >= 3) {
             particle(level, ParticleTypes.END_ROD, chest, 80, 0.6, 0.25);
             sound(level, chest, SoundEvents.GLASS_BREAK, 3.0F, 0.5F);
+        } else {
+            sound(level, chest, SoundEvents.SOUL_ESCAPE.value(), 4.0F, 0.5F);
         }
     }
 
-    static void start(ServerLevel level, TheVeilWarden warden, VeilAction action) {
-        Vec3 at = warden.position().add(0.0, 5.0, 0.0);
-        switch (action) {
-            case SWEEP -> sound(level, at, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 3.0F, 0.5F);
-            case THRUST -> sound(level, at, SoundEvents.CHAIN_PLACE, 3.0F, 0.5F);
-            case FLASH -> sound(level, at, SoundEvents.RESPAWN_ANCHOR_CHARGE, 3.0F, 0.7F);
-            case DISSOLVE -> sound(level, at, SoundEvents.SOUL_ESCAPE.value(), 4.0F, 0.6F);
-            case STRIKE -> sound(level, at, SoundEvents.BELL_BLOCK, 3.0F, 1.4F);
-            case SLAM -> sound(level, at, SoundEvents.RAVAGER_ROAR, 2.0F, 0.6F);
-            default -> {
+    /** Before the rear sweep: the mantle's mist puffs out behind it. */
+    static void rearWarning(ServerLevel level, TheVeilWarden warden, Vec3 behind) {
+        particle(level, ParticleTypes.CLOUD, behind.add(0.0, 3.0, 0.0), 30, 1.2, 0.04);
+        sound(level, behind, SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 3.0F, 0.4F);
+    }
+
+    /** The path the tips of {@code blades} will take, as soul fire on the floor. */
+    static void markPath(ServerLevel level, Frame frame, List<VeilBlade> blades) {
+        for (VeilBlade blade : blades) {
+            for (int i = 0; i <= 4; i++) {
+                float angle = blade.fromDeg() + (blade.toDeg() - blade.fromDeg()) * i / 4.0F;
+                particle(level, ParticleTypes.SOUL_FIRE_FLAME, frame.at(angle, blade.tipDist()).add(0.0, 0.15, 0.0), 1,
+                        0.03, 0.0);
             }
         }
     }
 
-    static void markArc(ServerLevel level, Vec3 from, Vec3 facing, double radius, double halfAngle) {
-        double middle = Math.atan2(facing.z, facing.x);
-        int steps = (int) (radius * 3);
-        for (int i = 0; i <= steps; i++) {
-            double angle = middle + Math.toRadians(halfAngle) * (2.0 * i / steps - 1.0);
-            particle(level, ParticleTypes.SOUL_FIRE_FLAME,
-                    from.add(Math.cos(angle) * radius, 0.15, Math.sin(angle) * radius), 1, 0.03, 0.0);
-        }
-    }
-
-    static void markLane(ServerLevel level, Vec3 from, Vec3 facing, double length, double halfWidth) {
-        Vec3 side = new Vec3(-facing.z, 0.0, facing.x).scale(halfWidth);
+    /** The thrust's lane: its two edges out to {@code length}. */
+    static void markLane(ServerLevel level, Frame frame, double length, double halfWidth) {
         for (double d = 1.0; d <= length; d += 0.75) {
-            Vec3 at = from.add(facing.scale(d)).add(0.0, 0.15, 0.0);
-            particle(level, ParticleTypes.SOUL_FIRE_FLAME, at.add(side), 1, 0.03, 0.0);
-            particle(level, ParticleTypes.SOUL_FIRE_FLAME, at.subtract(side), 1, 0.03, 0.0);
+            float angle = (float) Math.toDegrees(Math.atan2(halfWidth, d));
+            double out = Math.hypot(d, halfWidth);
+            particle(level, ParticleTypes.SOUL_FIRE_FLAME, frame.at(angle, out).add(0.0, 0.15, 0.0), 1, 0.03, 0.0);
+            particle(level, ParticleTypes.SOUL_FIRE_FLAME, frame.at(-angle, out).add(0.0, 0.15, 0.0), 1, 0.03, 0.0);
         }
     }
 
@@ -114,19 +149,21 @@ final class VeilEffects {
         particle(level, ParticleTypes.END_ROD, lantern, 1 + (int) (progress * 6), 0.4, 0.02);
     }
 
-    static void swept(ServerLevel level, Vec3 from, Vec3 facing, double radius) {
-        for (int i = 1; i <= 3; i++) {
-            Vec3 at = from.add(facing.scale(radius * i / 4.0)).add(0.0, 1.5, 0.0);
-            particle(level, ParticleTypes.SWEEP_ATTACK, at, 3, 1.5, 0.0);
-        }
-        sound(level, from, SoundEvents.PLAYER_ATTACK_SWEEP, 4.0F, 0.5F);
+    /** The lock: the aim is final. */
+    static void glint(ServerLevel level, Vec3 tip) {
+        particle(level, ParticleTypes.END_ROD, tip, 6, 0.15, 0.02);
+        sound(level, tip, SoundEvents.AMETHYST_BLOCK_CHIME, 2.0F, 1.5F);
     }
 
-    static void thrusted(ServerLevel level, Vec3 from, Vec3 facing, double length) {
+    static void swept(ServerLevel level, Vec3 at) {
+        particle(level, ParticleTypes.SWEEP_ATTACK, at, 2, 0.6, 0.0);
+    }
+
+    static void thrusted(ServerLevel level, Frame frame, double length) {
         for (double d = 2.0; d <= length; d += 1.5) {
-            particle(level, ParticleTypes.CLOUD, from.add(facing.scale(d)).add(0.0, 2.0, 0.0), 4, 0.3, 0.05);
+            particle(level, ParticleTypes.CLOUD, frame.at(0.0F, d).add(0.0, 1.5, 0.0), 4, 0.3, 0.05);
         }
-        sound(level, from, SoundEvents.TRIDENT_THROW.value(), 4.0F, 0.6F);
+        sound(level, frame.at(0.0F, 0.0), SoundEvents.TRIDENT_THROW.value(), 4.0F, 0.6F);
     }
 
     static void flashed(ServerLevel level, Vec3 lantern) {
@@ -139,13 +176,44 @@ final class VeilEffects {
     static void slammed(ServerLevel level, Vec3 at, double radius) {
         particle(level, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.CALCITE.defaultBlockState()),
                 at.add(0.0, 0.2, 0.0), 120, radius / 2.5, 0.3);
-        particle(level, ParticleTypes.CLOUD, at.add(0.0, 0.4, 0.0), 40, radius / 3.0, 0.15);
         sound(level, at, SoundEvents.ANVIL_LAND, 3.0F, 0.5F);
         sound(level, at, SoundEvents.GENERIC_EXPLODE.value(), 1.0F, 0.8F);
     }
 
+    /** The slam's shock where it runs now. */
+    static void shockRing(ServerLevel level, Vec3 centre, double radius) {
+        int steps = Math.max(8, (int) (radius * 6));
+        for (int i = 0; i < steps; i++) {
+            double angle = Math.PI * 2.0 * i / steps;
+            particle(level, ParticleTypes.CLOUD, centre.add(Math.cos(angle) * radius, 0.3, Math.sin(angle) * radius), 1,
+                    0.1, 0.02);
+        }
+    }
+
+    /** Dying: the mantle's mist rises off it while it fades, thinning toward the end. */
+    static void fading(ServerLevel level, TheVeilWarden warden, double progress) {
+        int count = (int) (10 * (1.0 - progress)) + 2;
+        for (int i = 0; i < count; i++) {
+            Vec3 at = warden.position().add((level.random.nextDouble() - 0.5) * 3.0, level.random.nextDouble() * 8.0,
+                    (level.random.nextDouble() - 0.5) * 3.0);
+            level.sendParticles(ParticleTypes.CLOUD, at.x, at.y, at.z, 0, 0.0, 1.0, 0.0, 0.04);
+        }
+    }
+
     static void vanished(ServerLevel level, TheVeilWarden warden) {
         particle(level, ParticleTypes.CLOUD, warden.position().add(0.0, 4.0, 0.0), 150, 1.8, 0.05);
+    }
+
+    /** Where it will come out of the mist: a column of mist turning in, thicker as the moment nears. */
+    static void mistColumn(ServerLevel level, Vec3 at, double progress) {
+        for (int i = 0; i < 3 + (int) (progress * 6); i++) {
+            double angle = level.random.nextDouble() * Math.PI * 2.0;
+            double out = 1.6 * (1.0 - progress) + 0.4;
+            Vec3 from = at.add(Math.cos(angle) * out, level.random.nextDouble() * 8.0, Math.sin(angle) * out);
+            // Count 0: the offset is the particle's direction of flight, toward the column's middle.
+            level.sendParticles(ParticleTypes.CLOUD, from.x, from.y, from.z, 0, -Math.cos(angle), 0.0, -Math.sin(angle),
+                    0.05);
+        }
     }
 
     /** A hit on it while it is only mist: it passes through. */

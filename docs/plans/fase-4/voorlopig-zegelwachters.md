@@ -19,6 +19,8 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 10. Boven de put blijft de wachter op vloerhoogte zweven (hij ís de mist); hij valt er niet in.
 11. Voorpoort met klokkentoren aan de voorkant, achterpoort zonder toren; de geul loopt langs de grens.
 12. Kern in fase 3: na de slam blijft hij ~2 s gebogen met de kern op ~3 blok (zwaardbereik); staand ~6 blok (boog).
+    Sinds M1 volgt de kern de gemeten slam-pose (midden ~4 blok hoog); de motion-keuzes van de Sluier (raakmodel,
+    strings, rugveeg, verschijnen) staan in `M1.md` onder "Voorlopig".
 13. De lantaarnflits verblindt alleen bij zichtlijn (achter een zuil ben je veilig).
 14. In de mist van fase 2 opent de mist even als zijn lantaarn vóór de slag opvlamt; buiten sokkellicht is hij half
     doorzichtig.
@@ -61,3 +63,14 @@ Samengevoegd door WINT uit `W0.md`–`W4.md`. Bij elk punt staat wat er nu gebou
 31. Tempelblokken: tidestone (verweerd, jade ingelegd) overgaand in corrupted, voidstone en glitch; `sky_glass` als zegel.
 32. Plek: standaard-seedplek op de grens (poort naar het wereldmidden); hoogte = middenwaarde van het terrein rond de put.
 33. Geluiden en particles zijn vanilla-placeholders.
+
+## De Ontbonden Wachter, motion (M4, 2026-12-09)
+Details in `docs/plans/fase-4/M4.md` ("Voorlopig").
+34. Zwaardboog laag (enkel- tot borsthoogte, 6–8,75 blok); dichterbij gaat het blad over je heen en kiest hij vooral de
+    mantelgolf.
+35. Fase 2 houdt hij 6,5–8,5 blok afstand (`driftStop`/`driftGo`), zodat de boog raakt.
+36. Fase-2/3-aanvallen zijn gegenereerde varianten (`_drift`, `_sunk`) van de staande clips.
+37. De slag uit de put met één hand (de linker houdt de rand vast); het zwaard staat 30–42 vast in de vloer.
+38. De kettingen verdwijnen op tick 35 van het ontbinden (na de zwiep), niet op 30.
+39. Platforms vallen per kolom van buiten naar binnen over 8 t, 1 op 3 vloerblokken zichtbaar; de rand brokkelt 20 t eerder.
+40. Plaatworp uit de hand zonder plaat-bone; de baanplaat krimpt nog niet (backlog).

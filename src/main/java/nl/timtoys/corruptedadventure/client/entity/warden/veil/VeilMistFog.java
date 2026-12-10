@@ -14,6 +14,7 @@ import nl.timtoys.corruptedadventure.config.ServerConfig;
 import nl.timtoys.corruptedadventure.entity.warden.WardenState;
 import nl.timtoys.corruptedadventure.entity.warden.veil.TheVeilWarden;
 import nl.timtoys.corruptedadventure.entity.warden.veil.VeilAction;
+import nl.timtoys.corruptedadventure.entity.warden.veil.VeilWardenMotion;
 import nl.timtoys.corruptedadventure.temple.veil.VeilCloisterLayout;
 
 /**
@@ -58,7 +59,7 @@ public final class VeilMistFog {
         float target = (float) (ServerConfig.VEIL_WARDEN.mistSight.get() * FAR_PER_SIGHT);
         if (inCircle(warden, player.position())) {
             target = CIRCLE_FAR;
-        } else if (warden.action() == VeilAction.STRIKE && warden.actionTicks() < VeilAction.STRIKE.impact()) {
+        } else if (warden.action() == VeilAction.STRIKE && warden.actionTicks() < VeilWardenMotion.STRIKE.activeStart()) {
             target = FLARE_FAR;
         }
         far += (target - far) * 0.2F;
@@ -74,7 +75,7 @@ public final class VeilMistFog {
         }
         for (Entity entity : level.entitiesForRendering()) {
             if (entity instanceof TheVeilWarden warden && warden.isAlive() && warden.state() == WardenState.ACTIVE
-                    && warden.phase() == 2 && inCourt(warden, player.position())) {
+                    && warden.shownPhase() == 2 && inCourt(warden, player.position())) {
                 return warden;
             }
         }
