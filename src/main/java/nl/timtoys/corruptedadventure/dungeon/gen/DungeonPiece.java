@@ -74,8 +74,9 @@ public final class DungeonPiece extends StructurePiece {
             return;
         }
         DungeonPlan dungeon = plan.get();
-        DungeonBuilder.build(dungeon, new TempleCanvas(level, site, dungeon.bounds(), box, generator, randomState),
-                DungeonPlans.style(kind));
+        TempleCanvas canvas = new TempleCanvas(level, site, dungeon.bounds(), box, generator, randomState);
+        DungeonBuilder.build(dungeon, canvas, DungeonPlans.style(kind));
+        DungeonPlans.blueprint(kind).ifPresent(blueprint -> blueprint.furnish(dungeon, canvas));
         LOGGER.debug("{} dungeon, chunk {}: {} us", kind.getSerializedName(), chunk, (System.nanoTime() - start) / 1000);
     }
 }

@@ -177,12 +177,17 @@ public final class PlanChecks {
         return problems;
     }
 
-    /** Every flag the plan sets, with where: levers, zones, encounters. */
+    /** Every flag the plan sets, with where: levers, zones, encounters, and mechanisms naming one in {@code args.sets}. */
     static Map<String, BlockPos> producers(DungeonPlan p) {
         Map<String, BlockPos> producers = new HashMap<>();
         for (MechanismSpec mechanism : p.mechanisms()) {
             if (mechanism.type().equals("lever") || mechanism.type().equals("zone")) {
                 producers.put(mechanism.type() + "." + mechanism.id(), mechanism.box().getCenter());
+            }
+            // A mechanism whose own system sets a flag names it (D5: lamps that open a door).
+            String sets = mechanism.args().get("sets");
+            if (sets != null) {
+                producers.put(sets, mechanism.box().getCenter());
             }
         }
         for (EncounterSpec encounter : p.encounters()) {
