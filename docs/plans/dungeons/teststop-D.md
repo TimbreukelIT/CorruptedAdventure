@@ -129,6 +129,13 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   ronde toren komt het niet echt goed." Oorzaken en fix in `D5.md` "Teststop: trappen" (branch `f4/dungeon-stairs`).
   Opnieuw bekijken bij de volgende ronde: torenvoet (slabs, bordes + 3 treden het poorthuis in), mist-trap, oevertrap,
   boogramp, duikertrap, platformtreden (5.2), torenklim (6.2), put in het knekelhuis.
+  **Vraag (brondeur × NO-verhoging, `f4/stair-headroom`):** de brondeur loopt dwars door de noordoostelijke verhoging van de
+  mistbron; er blijft een stomp met twee loze treden in de deurbaan (foto: `build/test/shots/headroom/after-20260930/`
+  `font_door_from_font.png`, `ne_platform.png`). Opties: (a, aanbevolen) de vier verhogingen een achtste slag draaien of de
+  NO-verhoging laten vervallen (kleine wijziging, de kamer wordt iets anders); (b) de brondeur verplaatsen (raakt de open
+  keuze 16/17 van de mist-trap); (c) alleen de twee loze treden weghalen (de stomp blijft). Details in `D5.md` "Open punt".
+  **Vraag 2 (uitzichtboog):** op seed 20260941 zweeft de westvoet van de boog boven wegvallend land; opties in `D5.md`
+  "Open punt 2".
 
 - **Looprichting (2026-12-10, gebruiker):** "de dungeon moet andersom, hij loopt nu van ring 2 naar ring 1." Opgelost op main
   (`2b7cd0ff`, zie `D5.md` "Teststop: looprichting"); de wereld `teststop-d` houdt de oude plek (`warden_sites.json`),
