@@ -8,6 +8,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import nl.timtoys.corruptedadventure.dungeon.runtime.LoadedChunks;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -44,7 +45,7 @@ final class SummonSpots {
 
     @Nullable
     private static Vec3 feet(ServerLevel level, Mob mob, BlockPos spot, BoundingBox bounds, List<BlockPos> taken) {
-        if (!bounds.isInside(spot) || taken.contains(spot) || !level.isLoaded(spot)) {
+        if (!bounds.isInside(spot) || taken.contains(spot) || !LoadedChunks.has(level, spot)) {
             return null;
         }
         // The top of what is in this block, or of a full block under it; nothing to stand on, or a block too tall

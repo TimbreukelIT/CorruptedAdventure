@@ -15,6 +15,8 @@ final class DungeonController {
     private static final Logger LOGGER = LogUtils.getLogger();
     /** Once a minute a debug line with its cost per tick (D8: budget 0.5 ms active, about 0 with nobody near). */
     private static final int REPORT_TICKS = 1200;
+    /** A tick that costs more than a whole server tick gets a debug line of its own. */
+    private static final long SLOW_NANOS = 50_000_000L;
 
     private static long activeNanos;
     private static int activeTicks;
@@ -39,6 +41,7 @@ final class DungeonController {
             }
             Hearths.checkAway(level, dungeons, now);
         }
+        long lookedUp = System.nanoTime();
         boolean active = false;
         for (DungeonInstance dungeon : dungeons.all()) {
             if (dungeon.isActive()) {
@@ -46,7 +49,12 @@ final class DungeonController {
                 active = true;
             }
         }
-        measure(System.nanoTime() - start, active, now);
+        long nanos = System.nanoTime() - start;
+        if (nanos > SLOW_NANOS && LOGGER.isDebugEnabled()) {
+            LOGGER.debug("dungeon controller: slow tick {} ms (lookup and presence {} ms, dungeons {} ms)",
+                    nanos / 1_000_000, (lookedUp - start) / 1_000_000, (start + nanos - lookedUp) / 1_000_000);
+        }
+        measure(nanos, active, now);
     }
 
     private static void measure(long nanos, boolean active, long now) {

@@ -24,6 +24,7 @@ import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.EncounterSpec;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonContext;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonSystem;
+import nl.timtoys.corruptedadventure.dungeon.runtime.LoadedChunks;
 import nl.timtoys.corruptedadventure.entity.dungeon.DungeonMob;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import org.jetbrains.annotations.Nullable;
@@ -314,7 +315,7 @@ public final class EncounterSystem implements DungeonSystem {
         List<BlockPos> spawns = worldSpawns(c, spec);
         for (int i = 0; i < burst; i++) {
             BlockPos point = spawns.get((run.waveSpawned + i) % spawns.size());
-            if (level.isLoaded(point)) {
+            if (LoadedChunks.has(level, point)) {
                 points.add(point);
             }
         }
@@ -396,7 +397,7 @@ public final class EncounterSystem implements DungeonSystem {
     @Nullable
     private Mob spawn(DungeonContext c, EncounterSpec spec, EncounterRun run, Roster roster, BlockPos point, boolean statue) {
         ServerLevel level = c.level();
-        if (!level.isLoaded(point)) {
+        if (!LoadedChunks.has(level, point)) {
             return null;
         }
         Vec3 at = Vec3.atBottomCenterOf(point);
@@ -467,7 +468,7 @@ public final class EncounterSystem implements DungeonSystem {
         }
         List<BlockPos> spawns = worldSpawns(c, spec);
         for (BlockPos point : spawns) {
-            if (!c.level().isLoaded(point)) {
+            if (!LoadedChunks.has(c.level(), point)) {
                 return;
             }
         }

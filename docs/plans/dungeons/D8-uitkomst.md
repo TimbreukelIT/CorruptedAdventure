@@ -135,7 +135,7 @@ Kanttekeningen bij de metingen:
    - **Wat de rooktest wél liet zien (niet van de preplan):** de eerste tick ná de teleport naar de tempel duurde 6,1 s
      (`dungeon controller: … max 6086137 us`, `Can't keep up … 5992ms`). Dat is niet het plan (geen `waited`) maar de eerste
      `Dungeons.resolve` van de runtime in nog niet gegenereerd terrein; dezelfde piek staat in de logs van D8 en de trappen op
-     main zonder preplan (3,7 / 4,6 / 4,9 s). Oorzaak niet uitgezocht: backlog §dungeons (preplan).
+     main zonder preplan (3,7 / 4,6 / 4,9 s). **Uitgezocht en opgelost (2026-12-16, `f4/dungeon-first-resolve`): punt 11.**
    - Review van `origin/main...HEAD` (zelf nagelopen: wachten/publiceren tussen threads, determinisme, server-stop,
      client-classes): geen fout gevonden die het gedrag raakt. Aangepast: een mislukte plekzoektocht telde in de logregel van
      `DungeonPreparation` als "klaar". Vastgelegd in de backlog: geen test op het wachtpad; een wereldwissel binnen dezelfde JVM
@@ -161,6 +161,58 @@ Kanttekeningen bij de metingen:
 9. **Zichtbaarheid op afstand.** Pluim/fog komt pas binnen `syncRange` (128) van de bounds; een landmark dat verder te zien moet
    zijn, vraagt een eigen kanaal of een grotere syncRange voor alleen de pluim.
 10. **Spectators** krijgen geen fog (D6-backlog): de fotowandelingen van D9–D11 in creative doen.
+11. **Geladen is niet hetzelfde als een ticket.** `Level.isLoaded` en `hasChunksAt` zeggen ook ja voor een chunk die pas een
+    ticket heeft (binnen kijkafstand van een speler, nog in de maak). Een blok lezen in zo'n chunk laat de serverthread wachten
+    tot hij gegenereerd of van schijf gelezen is. Wat de runtime uit zichzelf doet (mechanismen, lampen, beelden, spawnpunten)
+    vraagt daarom `LoadedChunks.has` (`getChunkNow`, wacht nooit) en komt terug zodra de chunk er is.
+    **Oorzaak van de hapering bij eerste aankomst (first-resolve, 2026-12-16):** niet `Dungeons.resolve` en niet het plan,
+    maar `DungeonInstance.tick` → `applyMechanisms(true)`: de wachter was `hasChunksAt`, dus `SwapMechanism.place`
+    (`updateFromNeighbourShapes` → `getBlockState`) en `VeilLampMechanism.apply` (`getBlockState`) wachtten per mechanisme op
+    worldgen. Bewijs: `jstack` van de serverthread om de ~0,35 s (`build/test/firstresolve/*.stacks`): 14 monsters achter
+    elkaar in die twee frames, geparkeerd in `ServerChunkCache.getChunk` → `managedBlock`. Het opzoeken zelf
+    (`resolveNear`, `DungeonPresence.isGenerated`) kwam nooit boven 50 ms.
+    **Fix:** `DungeonInstance.apply` vraagt `LoadedChunks.has(box, 1)` (1 blok marge: een blok plaatsen vraagt de buren om hun
+    vorm) en onthoudt met `awaitingChunks` dat er een mechanisme is overgeslagen; de bestaande herhaling (elke 20 ticks,
+    instant) past de stand toe zodra de chunks er zijn. Dat geldt nu ook voor een vlagwissel terwijl de chunks van het
+    mechanisme niet geladen waren: die bleef vroeger liggen tot de volgende vlagwissel. Hetzelfde voor `VeilDungeonSystem` (lampen, lantaarn), `EncounterSystem` (spawnpunten,
+    beelden) en `SummonSpots`. Nieuwe debugregel `dungeon controller: slow tick N ms (lookup and presence …, dungeons …)`
+    voor elke tick boven 50 ms.
+
+    Gemeten, dedicated server + 1 client, telkens een nieuwe wereld, 20260930, langste tick van de controller
+    (`max` / `slow tick`); andere stromen draaiden tegelijk JVM's:
+
+    | aankomst bij de tempel | vóór (main `d5640487`) | na |
+    |---|---|---|
+    | `/ca warden tp` | 5255 ms | 21,5 ms |
+    | vliegend, 22 blokken/s vanaf 450 blokken | 3367 ms en 1379 ms | 39,8 ms |
+    | lopend, 5,6 blokken/s vanaf 300 blokken | 26,3 ms | 15,8 ms |
+    | herstart, inloggen bij de tempel | niet gemeten | 28,3 ms |
+
+    Een lopende speler had de piek dus niet (worldgen houdt hem bij); een vliegende (creative, elytra) en elke teleport in nieuw
+    terrein wel. De aanloop is nagebootst met `tp`-stapjes van 0,25 s via RCON, niet met een echt vliegende client.
+    Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` + `warden_sites.json` 17/17 bestanden byte-gelijk aan het
+    preplan-bewijs, ook na een herstart. Blokken: de 56 chunks rond de dungeon in de wereld vóór en na (`detcmp.py`): geen
+    enkel dungeonblok verschilt; de 1019 verschillen in modblokken zijn alleen `dead_grass_block`/`withered_dirt`/`dead_log`
+    (terrein en bomen, de bekende ruis tussen twee runs van dit gebied, §3), de rest vanilla (bladeren, ranken, ertsen).
+    **GameTests:** de marge van 1 blok legde de oorzaak bloot van de bekende flake
+    `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (`it falls`, time-out; faalde in de eerste run met de fix). De hallen
+    van een batch staan boven elkaar in dezelfde chunks, de runner zet de batch elke run op een andere plek, en `Rig.done`
+    liet met `setChunkForced(false)` de chunks los onder de tests die nog liepen: lag de vloerbox (+ marge) in een chunk die
+    alleen de rig vasthield, dan werd het mechanisme overgeslagen en viel de vloer nooit. In de gefaalde run lag de box op
+    z 13–15 van zijn chunk, met marge dus net over de rand. Tegelijk en los hiervan vond `f4/gametest-flakes` dezelfde
+    oorzaak en loste hem op main op (`gametest/GameTestChunks`: een test laat zijn chunks nooit los, de runner doet dat aan
+    het eind van de batch). Mijn eigen getelde variant (4 volle runs 219/220) is bij de merge met main vervallen.
+    **Eindstand:** `build` 1818 unit tests groen; rooktest server + 1 client op een nieuwe wereld (`/ca warden tp`, daarna 9
+    knopen, alle 7 secties betreden): langste controller-tick 22,9 ms, geen WARN/ERROR van de mod in server- of clientlog.
+    Op de merge met main `32dcf55a`: `build` 1820 unit tests, `runGameTestServer` 220/220, dezelfde rooktest: langste
+    controller-tick 56 ms (de eerste tick na de teleport: opzoeken 24 ms, mechanismen 31 ms), geen WARN/ERROR van de mod.
+    **Wat blijft, en niet van de dungeon-runtime is:** (a) de teleport zelf wacht 4–6 s op de doelchunk
+    (`Entity.setPosRaw` → `getChunk`, NeoForge; elke `/tp` naar nieuw terrein); (b) een vanilla `VaultBlockEntity` (de mod
+    plaatst er geen: vermoedelijk een trial chamber onder de route) wacht bij zijn eerste tick ~1,2 s op een buurchunk
+    (`setChanged` → `updateNeighbourForOutputSignal`), lopend én vliegend, ~167 blokken vóór de tempel; (c) in de
+    vliegproef wachtte het `tp`-stapje zelf 1–2 s op de chunk onder de speler (`TeleportCommand` → `findSupportingBlock` →
+    `getChunkForCollisions`): dat komt van de meetmethode; of een echt vliegende speler in vanilla ook zo wacht, is niet
+    gemeten. Backlog §dungeons (first-resolve).
 
 ## 6. Beeldrapport
 `build/test/shots/d8-report/` (niet in git): 01–02 aanloop dag/nacht, 03 valhek met beeld, 04 duiker, 05–06 crypte donker/met

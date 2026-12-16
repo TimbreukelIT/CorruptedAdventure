@@ -91,6 +91,8 @@ public final class DungeonInstance {
     private boolean active;
     private boolean applying;
     private boolean applyAgain;
+    /** A mechanism was left alone because its chunks are not in memory: its state is applied once they are. */
+    private boolean awaitingChunks;
     private int idleTicks;
     private long ticks;
     @Nullable
@@ -312,6 +314,7 @@ public final class DungeonInstance {
         try {
             do {
                 applyAgain = false;
+                awaitingChunks = false;
                 for (FlagLogic.Change change : FlagLogic.changes(plan.mechanisms(), this::flag, opened, applied)) {
                     apply(change.spec(), change.open(), instant);
                 }
@@ -330,7 +333,11 @@ public final class DungeonInstance {
             return;
         }
         BoundingBox box = world(spec.box());
-        if (!level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
+        // In memory, not just ticketed: a block read in a chunk still being generated stalls the server for seconds
+        // (a player flying or teleporting here in new terrain). One block round the box, as placing a block asks its
+        // neighbours for their shape.
+        if (!LoadedChunks.has(level, box, 1)) {
+            awaitingChunks = true;
             return;
         }
         if (!instant && !spec.permanent()) {
@@ -525,7 +532,7 @@ public final class DungeonInstance {
     void tick() {
         ticks++;
         // After loading (and whenever a mechanism's chunks were not there yet) the flags are applied instantly.
-        if (ticks % PRESENCE_TICKS == 1 && applied.size() < plan.mechanisms().size()) {
+        if (ticks % PRESENCE_TICKS == 1 && (awaitingChunks || applied.size() < plan.mechanisms().size())) {
             applyMechanisms(true);
         }
         near.removeIf(player -> player.isRemoved() || player.level() != level);
