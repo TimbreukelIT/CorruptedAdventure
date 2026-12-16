@@ -9,7 +9,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.block.Blocks;
@@ -64,7 +63,7 @@ public final class UnboundWardenGameTests {
     public static void theFightTakesTheArenaApartAndPutsItBack(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         WardenSite site = plotSite(helper, 0);
-        forceChunks(level, site, true);
+        GameTestChunks.hold(level, site.origin(), 3);
         buildArena(level, site);
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_unbound", WardenKind.UNBOUND, site);
         ServerPlayer player = player(helper, site, 0.5, 14.0);
@@ -123,7 +122,6 @@ public final class UnboundWardenGameTests {
                     WardenArenas.of(level).remove(level, arena.id());
                     unbound.discard();
                     clearArena(level, site);
-                    forceChunks(level, site, false);
                     GameTestPlayers.remove(helper, faller);
                     GameTestPlayers.remove(helper, player);
                 })
@@ -539,7 +537,7 @@ public final class UnboundWardenGameTests {
         static Pit create(GameTestHelper helper, String name, int plot) {
             ServerLevel level = helper.getLevel();
             WardenSite site = plotSite(helper, plot);
-            forceChunks(level, site, true);
+            GameTestChunks.hold(level, site.origin(), 3);
             buildArena(level, site);
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.UNBOUND, site);
             return new Pit(helper, level, site, arena);
@@ -602,23 +600,12 @@ public final class UnboundWardenGameTests {
                 GameTestPlayers.remove(helper, player);
             }
             clearArena(level, site);
-            forceChunks(level, site, false);
         }
     }
 
     /** The arena's site on plot {@code plot}: high above the ground, west of the test grid. */
     private static WardenSite plotSite(GameTestHelper helper, int plot) {
         return new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)).west(PLOT_FROM + plot * PLOT_SPACING), Direction.SOUTH);
-    }
-
-    /** He walks and sinks into neighbouring chunks, which the test itself does not keep ticking. */
-    private static void forceChunks(ServerLevel level, WardenSite site, boolean forced) {
-        ChunkPos middle = new ChunkPos(site.origin());
-        for (int x = -3; x <= 3; x++) {
-            for (int z = -3; z <= 3; z++) {
-                level.setChunkForced(middle.x + x, middle.z + z, forced);
-            }
-        }
     }
 
     private static ServerPlayer player(GameTestHelper helper, WardenSite site, double x, double z) {

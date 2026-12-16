@@ -270,19 +270,11 @@ public final class VeilDungeonGameTests {
             WardenSite site = VeilDungeonGameTests.site(helper);
             DungeonPlan plan = VeilDungeonGameTests.plan(level, site);
             String id = "gametest_d5_" + name;
-            force(level, site.world(plan.bounds()), true);
+            GameTestChunks.hold(level, site.world(plan.bounds()));
             List<DungeonSystem> systems = new ArrayList<>(List.of(new VeilDungeonSystem()));
             systems.addAll(List.of(others));
             Dungeons.of(level).add(id, plan, null, systems);
             return new Onderkerk(helper, level, id, site, plan, new ArrayList<>());
-        }
-
-        private static void force(ServerLevel level, BoundingBox box, boolean forced) {
-            for (int cx = SectionPos.blockToSectionCoord(box.minX()); cx <= SectionPos.blockToSectionCoord(box.maxX()); cx++) {
-                for (int cz = SectionPos.blockToSectionCoord(box.minZ()); cz <= SectionPos.blockToSectionCoord(box.maxZ()); cz++) {
-                    level.setChunkForced(cx, cz, forced);
-                }
-            }
         }
 
         DungeonInstance dungeon() {
@@ -348,7 +340,6 @@ public final class VeilDungeonGameTests {
             for (BlockPos pos : placed) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
             }
-            force(level, site.world(plan.bounds()), false);
         }
     }
 }

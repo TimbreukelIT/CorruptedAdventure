@@ -435,7 +435,7 @@ public final class AshswornGameTests {
             ServerLevel level = helper.getLevel();
             BlockPos middle = helper.absolutePos(new BlockPos(1, HEIGHT, 1));
             Court court = new Court(helper, level, middle);
-            court.force(true);
+            GameTestChunks.hold(level, middle, 1);
             court.fill(Blocks.AIR.defaultBlockState(), 0, HEADROOM);
             court.fill(Blocks.SMOOTH_STONE.defaultBlockState(), -1, -1);
             return court;
@@ -444,14 +444,6 @@ public final class AshswornGameTests {
         private void fill(BlockState state, int fromY, int toY) {
             for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-COURT, fromY, -COURT), middle.offset(COURT, toY, COURT))) {
                 level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-        }
-
-        private void force(boolean forced) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
-                }
             }
         }
 
@@ -521,7 +513,6 @@ public final class AshswornGameTests {
             }
             // The court must not stay as a roof over the tests beside it.
             fill(Blocks.AIR.defaultBlockState(), -1, HEADROOM);
-            force(false);
         }
     }
 
@@ -547,17 +538,8 @@ public final class AshswornGameTests {
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.ASH, DEFINITION, site);
             Temple temple = new Temple(helper, level, arena);
             // The arena reaches past the test's own chunks; without a ticket the warden there may not tick for a while.
-            temple.force(true);
+            GameTestChunks.hold(level, site.origin(), 2);
             return temple;
-        }
-
-        private void force(boolean forced) {
-            BlockPos middle = arena.site().origin();
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
-                }
-            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -594,7 +576,6 @@ public final class AshswornGameTests {
             }
             // The stage must not stay as a roof over the tests beside it.
             clear(level, arena.site().world(STAGE.layout().bounds()));
-            force(false);
         }
     }
 
