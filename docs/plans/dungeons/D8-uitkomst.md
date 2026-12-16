@@ -102,7 +102,7 @@ Kanttekeningen bij de metingen:
    overworld (vóór `setInitialSpawn` en `prepareLevels`) per soort de plekzoektocht en daarna het plan op eigen threads;
    `DungeonPlans.plan`, `DungeonPiece` en `WardenTempleStructure` wachten op dat future, de feature-guard (`awaitNear`) alleen
    binnen bereik van een plan in de maak (dekt nu ook spawn-/forceload-chunks bij het laden). `WardenSites` (plekken + hoogtes)
-   is zaadgebonden. De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
+   is zaadgebonden (beide sinds de reviewfixes van 2026-12-16 anders, zie onderaan dit punt). De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
    Gemeten op main `bae6f2d3` (met vflip-zoeker en trappen) tegen deze branch, dedicated server, 20260930 / 20260936:
 
    | | vóór (main) | na (preplan) |
@@ -141,8 +141,39 @@ Kanttekeningen bij de metingen:
      `DungeonPreparation` als "klaar". Vastgelegd in de backlog: geen test op het wachtpad; een wereldwissel binnen dezelfde JVM
      terwijl een zoektocht nog loopt.
    - Worktree `wt/f4-preplan-base` verwijderd.
-   - **Open (niet beslist, gebruiker):** een nieuwe wereld wacht ~3,5 s op de tempelplek-zoektocht vóór de eerste chunk; het
-     bereik van `awaitNear` leunt op waarschuwingen van `PlanChecks`. Beide in de backlog §dungeons (preplan).
+   - **Open (niet beslist, gebruiker):** een nieuwe wereld wacht ~3,5 s op de tempelplek-zoektocht vóór de eerste chunk
+     (backlog §dungeons (preplan)).
+   - **Onafhankelijke review van de merge (2026-12-16), drie bevindingen, alle drie tegen de code nagegaan en opgelost** (branch
+     `f4/dungeon-preplan-review-fixes`; de tekst hierboven beschrijft de stand vóór deze fixes):
+     1. *Oude achtergrondtaak gefilterd op zaad, niet op wereld.* `WardenSiteStore` is één object per wereld (de zoektocht houdt
+        het zijne vast; gesloten bij `ServerStopped`), en hoogtes worden onthouden per terrein (de `RandomState` van de overworld,
+        gezet bij `LevelEvent.Load`) in plaats van per zaad. Een zoektocht of plan-thread die zijn wereld overleeft, raakt het
+        bestand en de hoogtes van de volgende wereld niet meer, ook niet bij hetzelfde zaad.
+     2. *`awaitNear` leunde op een regel die alleen waarschuwt.* De afstandstest is weg: `DungeonPlans.awaitPlans(seed)` laat
+        elke feature wachten zolang een plan van die wereld in de maak is. Waar een plan reikt, bepaalt dus nooit meer of een
+        feature op timing wel of niet geplaatst wordt. (Dit was het tweede open punt van de preplan; het staat niet meer bij Open.)
+     3. *Geen thread kunnen starten gaf eeuwig wachten.* `DungeonPlans.start` sluit het plan dan af met de fout, haalt het uit
+        `PLANS` en telt `PENDING` af; `WardenSites.search` idem voor de plek.
+
+     Bewijs, 20260930, dedicated server, vóór = main `39b9f65b`, één run elk:
+
+     | | vóór | na |
+     |---|---|---|
+     | `Done` nieuwe wereld | 11,3 s | 10,9 s |
+     | plek Sluierklooster / plan | 3244 / 756 ms | 3105 / 737 ms |
+     | plan klaar na het laden van de overworld | 4,0 s | 3,8 s |
+     | `Preparing start region` (25 chunks) | 4402 ms | 4291 ms |
+     | `waited`-regels | geen | geen |
+
+     In deze route is het plan klaar vóór `Preparing start region` (2–3 s eerder): er wacht geen enkele feature, dus het laten
+     vallen van de afstandstest kost hier niets; in een route waar chunks eerder komen kost het hooguit de resterende plantijd
+     (~0,75 s). Plek en plan byte-gelijk: `/ca dungeon export` + `/ca dungeon map` + `warden_sites.json` 17/17 bestanden gelijk
+     aan main, op een nieuwe wereld en na een herstart (plan op de achtergrond in 1305 ms, `Done` 1,6 s). Unit tests
+     `DungeonPlansTest` (4) en `WardenSitesTest` (4); de test op bevinding 3 faalt zonder de fix. `build`: 1828 unit tests
+     in 330 klassen, 0 fouten (1 overgeslagen); `runGameTestServer` 220/220; rooktest server + 1 client op de herstarte wereld
+     (`/ca warden tp`, `/ca dungeon tp` naar onderkerk en arena): geen WARN/ERROR van de mod, bouwtijd van de 54 dungeonchunks
+     gelijk (229 ms tegen 210 ms ervoor, mediaan 1,6 ms: de hoogte-cache werkt ook in worldgen), nette stop. `runData` niet
+     gedraaid (geen datagen geraakt).
 2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
    punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
 3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een

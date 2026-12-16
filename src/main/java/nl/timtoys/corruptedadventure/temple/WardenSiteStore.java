@@ -5,14 +5,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.mojang.logging.LogUtils;
 import net.minecraft.core.Direction;
-import net.minecraft.world.level.storage.LevelResource;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import org.jetbrains.annotations.Nullable;
+import org.slf4j.Logger;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -29,60 +27,61 @@ import java.util.Map;
  * A plain file like {@code RingSettingsSnapshot}: known before the first chunk, and written from whichever thread
  * found a spot. The spots stay a pure function of the seed and the ring layout; the file only saves the work, and
  * keeps an existing world's temples where they are if a locator changes later.
+ * <p>
+ * One per running world, closed when its server stops: a search that outlives its world (daemon threads do) still holds
+ * that world's store, so it can never read or write the file of the world opened after it, same seed or not.
  */
 public final class WardenSiteStore {
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final String FILE = CorruptedAdventure.MOD_ID + "/warden_sites.json";
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    private static final Map<WardenKind, SiteSpot> STORED = new EnumMap<>(WardenKind.class);
+    private final Map<WardenKind, SiteSpot> stored = new EnumMap<>(WardenKind.class);
+    private final long seed;
+    /** Null once closed. */
     @Nullable
-    private static Path file;
-    private static long seed;
+    private Path file;
 
-    private WardenSiteStore() {
+    private WardenSiteStore(Path file, long seed) {
+        this.file = file;
+        this.seed = seed;
     }
 
-    static void register(IEventBus gameBus) {
-        gameBus.addListener(WardenSiteStore::onServerAboutToStart);
-        gameBus.addListener((ServerStoppedEvent event) -> forget());
+    /** The store of the world in {@code worldRoot}, knowing what its file holds for this seed. */
+    static WardenSiteStore open(Path worldRoot, long seed) {
+        WardenSiteStore store = new WardenSiteStore(worldRoot.resolve(FILE), seed);
+        if (Files.exists(store.file)) {
+            store.read(store.file);
+        }
+        return store;
     }
 
-    /** The stored spot of {@code kind} in the running world, or null. */
+    /** The stored spot of {@code kind}, or null (also once closed). */
     @Nullable
-    static synchronized SiteSpot get(WardenKind kind, long seed) {
-        return file != null && WardenSiteStore.seed == seed ? STORED.get(kind) : null;
+    synchronized SiteSpot get(WardenKind kind) {
+        return file == null ? null : stored.get(kind);
     }
 
-    /** Stores a spot just found; without a running world (unit tests) nothing happens. */
-    static synchronized void put(WardenKind kind, long seed, SiteSpot spot) {
-        if (file == null || WardenSiteStore.seed != seed) {
+    /** Stores a spot just found; once closed nothing happens. */
+    synchronized void put(WardenKind kind, SiteSpot spot) {
+        if (file == null) {
             return;
         }
-        STORED.put(kind, spot);
+        stored.put(kind, spot);
         write(file);
     }
 
-    private static synchronized void onServerAboutToStart(ServerAboutToStartEvent event) {
-        forget();
-        Path path = event.getServer().getWorldPath(LevelResource.ROOT).resolve(FILE);
-        long worldSeed = event.getServer().getWorldData().worldGenOptions().seed();
-        if (Files.exists(path)) {
-            read(path, worldSeed);
-        }
-        file = path;
-        seed = worldSeed;
-    }
-
-    private static synchronized void forget() {
-        STORED.clear();
+    /** The world is gone: from now on nothing is answered or written. */
+    synchronized void close() {
+        stored.clear();
         file = null;
     }
 
-    private static void read(Path path, long worldSeed) {
+    private void read(Path path) {
         try {
             JsonObject json = JsonParser.parseString(Files.readString(path)).getAsJsonObject();
-            if (json.get("seed").getAsLong() != worldSeed) {
-                CorruptedAdventure.LOGGER.warn("Ignoring {}: it belongs to another seed", path);
+            if (json.get("seed").getAsLong() != seed) {
+                LOGGER.warn("Ignoring {}: it belongs to another seed", path);
                 return;
             }
             JsonObject sites = json.getAsJsonObject("sites");
@@ -92,21 +91,21 @@ public final class WardenSiteStore {
                     JsonObject site = entry.getAsJsonObject();
                     Direction facing = Direction.byName(site.get("facing").getAsString());
                     if (facing != null && facing.getAxis().isHorizontal()) {
-                        STORED.put(kind, new SiteSpot(site.get("x").getAsInt(), site.get("z").getAsInt(), facing));
+                        stored.put(kind, new SiteSpot(site.get("x").getAsInt(), site.get("z").getAsInt(), facing));
                     }
                 }
             }
-            CorruptedAdventure.LOGGER.info("Loaded {} warden temple site(s) from {}", STORED.size(), path);
+            LOGGER.info("Loaded {} warden temple site(s) from {}", stored.size(), path);
         } catch (IOException | RuntimeException e) {
             // A broken file only costs the search again.
-            CorruptedAdventure.LOGGER.warn("Could not read {}; the temple sites are searched again", path, e);
-            STORED.clear();
+            LOGGER.warn("Could not read {}; the temple sites are searched again", path, e);
+            stored.clear();
         }
     }
 
-    private static void write(Path path) {
+    private void write(Path path) {
         JsonObject sites = new JsonObject();
-        STORED.forEach((kind, spot) -> {
+        stored.forEach((kind, spot) -> {
             JsonObject site = new JsonObject();
             site.addProperty("x", spot.x());
             site.addProperty("z", spot.z());
@@ -123,7 +122,7 @@ public final class WardenSiteStore {
             Files.writeString(temp, GSON.toJson(json));
             Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
-            CorruptedAdventure.LOGGER.warn("Could not write {}", path, e);
+            LOGGER.warn("Could not write {}", path, e);
         }
     }
 }

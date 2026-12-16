@@ -1,20 +1,26 @@
 package nl.timtoys.corruptedadventure.temple;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.storage.LevelResource;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.ring.RingLayout;
 import org.jetbrains.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -29,14 +35,25 @@ import java.util.function.IntSupplier;
  */
 public final class WardenSites {
     /**
-     * What is known of the running world: its seed, the search of each kind's spot (one per kind; whoever asks while it
-     * runs waits for it) and the generator's heights. Another seed (a worker of a world that just closed, a sweep) is
-     * answered without it, so it never fills the running world's memory with another terrain.
+     * What is known of the running world: its seed, its stored spots, the search of each kind's spot (one per kind;
+     * whoever asks while it runs waits for it) and the heights of its overworld's terrain. A search keeps the world it
+     * was started for, and heights are remembered by the terrain they were asked of, not by seed: a thread of a world
+     * that just closed, a sweep or another dimension never fills the running world's memory or file, even when the
+     * next world has the same seed (and other ring settings).
      */
-    private record Known(long seed, Map<WardenKind, CompletableFuture<SiteSpot>> spots, Map<Long, Integer> surface,
-                         Map<Long, Integer> floor) {
-        Known(long seed) {
-            this(seed, new ConcurrentHashMap<>(), new ConcurrentHashMap<>(), new ConcurrentHashMap<>());
+    private static final class Known {
+        final long seed;
+        final WardenSiteStore store;
+        final Map<WardenKind, CompletableFuture<SiteSpot>> spots = new ConcurrentHashMap<>();
+        final Map<Long, Integer> surface = new ConcurrentHashMap<>();
+        final Map<Long, Integer> floor = new ConcurrentHashMap<>();
+        /** The overworld's terrain, whose heights are remembered; null until the overworld loads. */
+        @Nullable
+        volatile RandomState terrain;
+
+        Known(long seed, WardenSiteStore store) {
+            this.seed = seed;
+            this.store = store;
         }
     }
 
@@ -48,13 +65,41 @@ public final class WardenSites {
     }
 
     public static void register(IEventBus gameBus) {
-        WardenSiteStore.register(gameBus);
-        gameBus.addListener((ServerAboutToStartEvent event) ->
-                world = new Known(event.getServer().getWorldData().worldGenOptions().seed()));
-        gameBus.addListener((ServerStoppedEvent event) -> world = null);
+        gameBus.addListener((ServerAboutToStartEvent event) -> {
+            MinecraftServer server = event.getServer();
+            started(server.getWorldData().worldGenOptions().seed(), server.getWorldPath(LevelResource.ROOT));
+        });
+        // HIGH: before DungeonPreparation (LOW) starts the searches that ask the heights.
+        gameBus.addListener(EventPriority.HIGH, (LevelEvent.Load event) -> {
+            if (event.getLevel() instanceof ServerLevel level && Level.OVERWORLD.equals(level.dimension())) {
+                overworldLoaded(level.getChunkSource().randomState());
+            }
+        });
+        gameBus.addListener((ServerStoppedEvent event) -> stopped());
     }
 
-    /** Whether {@code seed} is the running world's: only its spots and heights are remembered. */
+    /** A world of {@code seed} starts, saved in {@code worldRoot}. */
+    static void started(long seed, Path worldRoot) {
+        world = new Known(seed, WardenSiteStore.open(worldRoot, seed));
+    }
+
+    /** The running world's overworld has this terrain. */
+    static void overworldLoaded(RandomState terrain) {
+        Known known = world;
+        if (known != null) {
+            known.terrain = terrain;
+        }
+    }
+
+    static void stopped() {
+        Known known = world;
+        world = null;
+        if (known != null) {
+            known.store.close();
+        }
+    }
+
+    /** Whether {@code seed} is the running world's: only its spots are remembered (its heights: {@link #remembers}). */
     public static boolean isCurrent(long seed) {
         Known known = world;
         return known != null && known.seed == seed;
@@ -79,13 +124,17 @@ public final class WardenSites {
      * the overworld's first chunk.
      */
     public static CompletableFuture<SiteSpot> prepare(WardenKind kind, ServerLevel overworld, Executor executor) {
-        long seed = overworld.getSeed();
+        return prepare(kind, new SpotContext(kind, overworld.getSeed(), RingLayout.current(), overworld), executor);
+    }
+
+    /** As {@link #prepare(WardenKind, ServerLevel, Executor)}, with the search's context made. */
+    static CompletableFuture<SiteSpot> prepare(WardenKind kind, SpotContext context, Executor executor) {
         Known known = world;
-        if (known == null || known.seed != seed) {
-            throw new IllegalStateException("No running world of seed " + seed);
+        if (known == null || known.seed != context.seed()) {
+            throw new IllegalStateException("No running world of seed " + context.seed());
         }
         CompletableFuture<SiteSpot> spot = known.spots.get(kind);
-        return spot != null ? spot : search(known, kind, new SpotContext(kind, seed, RingLayout.current(), overworld), executor);
+        return spot != null ? spot : search(known, kind, context, executor);
     }
 
     private static CompletableFuture<SiteSpot> search(Known known, WardenKind kind, SpotContext context, Executor executor) {
@@ -94,21 +143,31 @@ public final class WardenSites {
         if (other != null) {
             return other;
         }
-        executor.execute(() -> {
-            try {
-                SiteSpot spot = WardenSiteStore.get(kind, known.seed);
-                if (spot == null) {
-                    spot = kind.temple().locate(context);
-                    WardenSiteStore.put(kind, known.seed, spot);
+        try {
+            executor.execute(() -> {
+                try {
+                    // This search's own world's store, whichever world runs by the time the spot is found.
+                    SiteSpot spot = known.store.get(kind);
+                    if (spot == null) {
+                        spot = kind.temple().locate(context);
+                        known.store.put(kind, spot);
+                    }
+                    mine.complete(spot);
+                } catch (Throwable e) {
+                    abandon(known, kind, mine, e);
                 }
-                mine.complete(spot);
-            } catch (Throwable e) {
-                // The next one to ask searches again, as it would have without this search.
-                known.spots.remove(kind, mine);
-                mine.completeExceptionally(e);
-            }
-        });
+            });
+        } catch (Throwable e) {
+            // No thread to search on: left in place, everyone who asks for this spot would wait for ever.
+            abandon(known, kind, mine, e);
+        }
         return mine;
+    }
+
+    /** A search that failed: the next one to ask searches again, as it would have without this search. */
+    private static void abandon(Known known, WardenKind kind, CompletableFuture<SiteSpot> search, Throwable error) {
+        known.spots.remove(kind, search);
+        search.completeExceptionally(error);
     }
 
     /** The value of a search, its own exception rethrown as the caller would have seen it searching itself. */
@@ -126,13 +185,19 @@ public final class WardenSites {
         }
     }
 
-    /**
-     * The generator's height of a column of the world of {@code seed}, asked once per running world
-     * ({@code OCEAN_FLOOR_WG} apart from the surface); for another seed asked every time.
-     */
-    public static int sampled(long seed, Heightmap.Types type, int x, int z, IntSupplier generator) {
+    /** Whether heights of {@code terrain} are remembered: only of the running world's overworld. */
+    public static boolean remembers(@Nullable RandomState terrain) {
         Known known = world;
-        if (known == null || known.seed != seed) {
+        return known != null && terrain != null && known.terrain == terrain;
+    }
+
+    /**
+     * The generator's height of a column of {@code terrain}, asked once per running world if it is that world's
+     * overworld ({@code OCEAN_FLOOR_WG} apart from the surface); of any other terrain asked every time.
+     */
+    public static int sampled(@Nullable RandomState terrain, Heightmap.Types type, int x, int z, IntSupplier generator) {
+        Known known = world;
+        if (known == null || terrain == null || known.terrain != terrain) {
             return generator.getAsInt();
         }
         Map<Long, Integer> cache = type == Heightmap.Types.OCEAN_FLOOR_WG ? known.floor : known.surface;

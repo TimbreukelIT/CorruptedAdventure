@@ -13,39 +13,37 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The natural terrain from the chunk generator, asked on a raster of {@value #STEP} blocks and interpolated between:
- * a block or two off on rough ground, cheap enough for an embedding (a few hundred questions). The running world's probe
- * shares the height cache of {@link WardenSites} (the temples ask the same columns); one for another seed keeps its
- * own.
+ * a block or two off on rough ground, cheap enough for an embedding (a few hundred questions). A probe of the running
+ * world's overworld shares the height cache of {@link WardenSites} (the temples ask the same columns); one of any other
+ * terrain keeps its own.
  */
 public final class GeneratorProbe implements TerrainProbe {
     private static final int STEP = 8;
 
     private final WardenSite anchor;
     private final HeightContext heights;
-    /** The world whose shared heights are asked; unused with a memory of its own. */
-    private final long seed;
+    /** Null when the heights are remembered by {@link WardenSites}. */
     private final Map<Long, Integer> surface;
     private final Map<Long, Integer> floor;
 
-    private GeneratorProbe(WardenSite anchor, HeightContext heights, long seed, boolean shared) {
+    private GeneratorProbe(WardenSite anchor, HeightContext heights, boolean shared) {
         this.anchor = anchor;
         this.heights = heights;
-        this.seed = seed;
         this.surface = shared ? null : new ConcurrentHashMap<>();
         this.floor = shared ? null : new ConcurrentHashMap<>();
     }
 
     /**
-     * For the world of {@code seed}: the generator's heights are remembered per running world
-     * ({@link WardenSites#sampled}); for another seed only by this probe.
+     * The heights of the running world's overworld are remembered per running world ({@link WardenSites#sampled}); of
+     * any other terrain only by this probe.
      */
-    public static GeneratorProbe of(WardenSite anchor, HeightContext heights, long seed) {
-        return new GeneratorProbe(anchor, heights, seed, WardenSites.isCurrent(seed));
+    public static GeneratorProbe of(WardenSite anchor, HeightContext heights) {
+        return new GeneratorProbe(anchor, heights, WardenSites.remembers(heights.random()));
     }
 
     /** For a seed whose terrain is not the running world's (a sweep): its own memory. */
     public static GeneratorProbe isolated(WardenSite anchor, HeightContext heights) {
-        return new GeneratorProbe(anchor, heights, 0L, false);
+        return new GeneratorProbe(anchor, heights, false);
     }
 
     @Override
@@ -71,7 +69,8 @@ public final class GeneratorProbe implements TerrainProbe {
     private int sample(Heightmap.Types type, int x, int z) {
         boolean surfaceType = type == Heightmap.Types.WORLD_SURFACE_WG;
         if (surface == null) {
-            return WardenSites.sampled(seed, type, x, z, () -> surfaceType ? heights.surface(x, z) : heights.floor(x, z));
+            return WardenSites.sampled(heights.random(), type, x, z,
+                    () -> surfaceType ? heights.surface(x, z) : heights.floor(x, z));
         }
         Map<Long, Integer> cache = surfaceType ? surface : floor;
         long key = ChunkPos.asLong(x, z);

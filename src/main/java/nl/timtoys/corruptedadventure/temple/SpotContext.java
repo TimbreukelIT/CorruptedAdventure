@@ -7,6 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.XoroshiroRandomSource;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -112,10 +113,10 @@ public record SpotContext(WardenKind kind, long seed, RingLayout layout, @Nullab
      * Asks the surfaces of these columns all at once and returns when every one is known: a search that will ask most
      * of them then waits about as many times less as there are threads (one noise column costs ~30 ms at a boundary).
      * Each answer is what {@link #surface} gives for that column, so the search finds what it would have found asking
-     * one by one. Only for the running world, whose heights are remembered.
+     * one by one. Only for the running world's overworld, whose heights are remembered.
      */
     public void prefetchSurfaces(List<int[]> columns) {
-        if (level == null || !WardenSites.isCurrent(level.getSeed())) {
+        if (level == null || !WardenSites.remembers(level.getChunkSource().randomState())) {
             return;
         }
         List<CompletableFuture<Void>> asked = new ArrayList<>(columns.size());
@@ -143,9 +144,10 @@ public record SpotContext(WardenKind kind, long seed, RingLayout layout, @Nullab
     }
 
     private int height(int x, int z, Heightmap.Types type) {
-        // Keyed by the level's seed, not this context's: a sweep asks the running world's terrain for other seeds.
-        return WardenSites.sampled(level.getSeed(), type, x, z, () -> level.getChunkSource().getGenerator()
-                .getBaseHeight(x, z, type, level, level.getChunkSource().randomState()));
+        // Keyed by the level's terrain, not this context's seed: a sweep asks the running world's terrain for other seeds.
+        RandomState terrain = level.getChunkSource().randomState();
+        return WardenSites.sampled(terrain, type, x, z, () -> level.getChunkSource().getGenerator()
+                .getBaseHeight(x, z, type, level, terrain));
     }
 
     @Nullable
