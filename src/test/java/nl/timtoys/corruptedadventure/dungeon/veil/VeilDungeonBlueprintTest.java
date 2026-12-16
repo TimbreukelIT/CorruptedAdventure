@@ -6,6 +6,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import nl.timtoys.corruptedadventure.dungeon.SamplePlans;
 import nl.timtoys.corruptedadventure.dungeon.dev.PlanMap;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
+import nl.timtoys.corruptedadventure.dungeon.gen.StairAudit;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonSite;
 import nl.timtoys.corruptedadventure.dungeon.plan.EncounterSpec;
@@ -50,6 +51,14 @@ class VeilDungeonBlueprintTest {
         for (Map.Entry<String, TerrainProbe> terrain : TERRAINS.entrySet()) {
             DungeonPlan plan = VeilPlans.plan(terrain.getValue());
             assertEquals(List.of(), PlanChecks.problems(VeilDungeonBlueprint.INSTANCE.graph(), plan), terrain.getKey());
+        }
+    }
+
+    /** Every step still a step once all is built, facing its way, straight, with room over it and no full block to climb. */
+    @Test
+    void everyStepStandsOnEveryLand() {
+        for (Map.Entry<String, TerrainProbe> terrain : TERRAINS.entrySet()) {
+            assertEquals(List.of(), StairAudit.problems(VeilPlans.plan(terrain.getValue())), terrain.getKey());
         }
     }
 

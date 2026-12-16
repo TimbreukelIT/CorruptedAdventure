@@ -7,6 +7,7 @@ import nl.timtoys.corruptedadventure.dungeon.module.FrameSink;
 import nl.timtoys.corruptedadventure.dungeon.module.Module;
 import nl.timtoys.corruptedadventure.dungeon.module.ModuleContext;
 import nl.timtoys.corruptedadventure.dungeon.module.Transform;
+import nl.timtoys.corruptedadventure.dungeon.module.Treads;
 import nl.timtoys.corruptedadventure.dungeon.plan.Shape;
 import nl.timtoys.corruptedadventure.dungeon.style.Form;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
@@ -102,8 +103,11 @@ public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps
         portal(s);
     }
 
+    /** Up is south; the bed beyond the mouth and the landing below the last step are level with their ends. */
     private Voxel tread(int z) {
-        return z == mouthZ || z == lastZ() ? Voxel.of(Role.FLOOR_ACCENT) : Voxel.of(Role.STAIR, Form.STAIR, Direction.SOUTH);
+        int feet = step(z) + 1;
+        return Treads.at(z == lastZ() ? feet : feet - 1, feet, z == mouthZ ? feet : feet + 1, Direction.SOUTH,
+                Voxel.of(Role.FLOOR_ACCENT));
     }
 
     /** The portal's face looking up the gully: jambs, a lintel with its corners, masonry above to the bed. */

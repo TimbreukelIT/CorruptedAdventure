@@ -38,7 +38,8 @@ class ModuleBoundsTest {
                     new Vault(t, 15, 19, 3, 6), new Vault(t, 9, 9, 2, 4),
                     new Corridor(t, 12, 3, 3, 6, true), new Corridor(t, 5, 5, 4, 4, false),
                     new Stair(t, 9, 3, -8, 3), new Stair(t, 12, 5, 6, 4),
-                    new SpiralStair(t, 5, 12, 12, 4, false, 0), new SpiralStair(t, 7, 20, 16, 5, true, 6),
+                    new SpiralStair(t, 5, 12, 12, 0, 4, SpiralStair.Tread.STAIR, SpiralStair.Core.NEWEL, 0, 1),
+                    new SpiralStair(t, 7, 20, 16, 5, 5, SpiralStair.Tread.SLAB, SpiralStair.Core.WELL, 6, 3),
                     new SwitchbackStair(t, 3, 8, 10, 3), new Shaft(t, 5, 7, 12),
                     new GateOpening(t, 3, 4, 3, true), new GateOpening(t, 5, 5, 4, false));
             for (Module module : modules) {

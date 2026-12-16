@@ -81,24 +81,35 @@ public final class VeilDungeonLayout {
     public static final List<BlockPos> FONT_PLATFORMS = List.of(new BlockPos(-5, FONT_FLOOR, FONT_Z - 5),
             new BlockPos(5, FONT_FLOOR, FONT_Z - 5), new BlockPos(-5, FONT_FLOOR, FONT_Z + 5), new BlockPos(5, FONT_FLOOR, FONT_Z + 5));
     public static final int PLATFORM_HEIGHT = 2;
-    /** The winding stair from the mist gate down beside the font: its middle at its top step's block. */
+    /** The winding stair from the mist gate down beside the font: its middle at the crypt floor's layer. */
     public static final BlockPos MIST_STAIR = new BlockPos(13, LOWER - 1, 19);
-    public static final int MIST_STAIR_STEPS = MIST_STAIR.getY() - FONT_FLOOR + 1;
+    /** From the crypt's walking level down to the font's. */
+    public static final int MIST_STAIR_RISE = LOWER - (FONT_FLOOR + 1);
+    /**
+     * Seventeen wedges a turn and step 0 in wedge 1: the top landing faces the mist gate (north), and after the
+     * {@code 2 * 15 - 1} slab steps the way out faces west, the font's door.
+     */
+    public static final int MIST_STAIR_TURN = 17;
+    public static final int MIST_STAIR_FIRST = 1;
     /** The mist gate in the crypt's +z wall, its middle. */
     public static final int MIST_GATE_X = 13;
 
     // ---- the tower's foot (torenvoet): the winding stair from the font's floor up to the gatehouse
     /**
-     * The stair's middle (over the font's) at its step 0, one over the gatehouse floor: step 1 is that floor, steps 2 to
-     * 4 lie under the holes in it. Step 0 lies south, the stair goes down counter-clockwise, so those three come out in
-     * the gatehouse's east end.
+     * The stair's middle (over the font's) at its head's floor layer: a landing (walking y -3) under the gatehouse floor,
+     * south-east, from where a straight flight of three ({@code TOWER_FLIGHT_*}) climbs north into the gatehouse's east
+     * end. The stair winds down clockwise from there to the font's floor and leaves it on the south side.
      */
-    public static final BlockPos TOWER_STAIR = new BlockPos(FONT_X, 0, FONT_Z);
-    /** Down to one step above the font's floor. */
-    public static final int TOWER_STEPS = TOWER_STAIR.getY() - FONT_FLOOR;
+    public static final BlockPos TOWER_STAIR = new BlockPos(FONT_X, -4, FONT_Z);
+    /** From the landing down to the font's walking level. */
+    public static final int TOWER_RISE = TOWER_STAIR.getY() + 1 - (FONT_FLOOR + 1);
+    /** The flight up into the gatehouse: its columns, and the z of its top step (in the gatehouse floor's layer). */
+    public static final int TOWER_FLIGHT_X0 = FONT_X + 3;
+    public static final int TOWER_FLIGHT_X1 = FONT_X + 4;
+    public static final int TOWER_FLIGHT_TOP = FONT_Z;
     /** Two to walk on and the rail inside: the engine's sample has the same. */
     public static final int TOWER_RADIUS = 6;
-    /** The statue's niche in the outer wall beside step 12 (a turn under step 0), where a brother stands waiting. */
+    /** The statue's niche in the south wall, level with the step beside it a turn under the head, where a brother waits. */
     public static final BlockPos TOWER_NICHE = new BlockPos(FONT_X, -11, FONT_Z + TOWER_RADIUS - 1);
 
     // ---- the gatehouse (poorthuis) in the foot of the bell tower
@@ -120,7 +131,8 @@ public final class VeilDungeonLayout {
     /** The newel of the narrow stair in the gatehouse's west end, at the floor. */
     public static final BlockPos CLIMB_NEWEL = new BlockPos(-3, 0, 25);
     /**
-     * Twenty-one steps, from the east cell clockwise: the landing (feet y 21) lies west, against the tower's face, above
+     * Twenty-one cells, from the east cell clockwise: the landing (feet y 20, level with the last step) lies west, against
+     * the tower's face, the window at eye height; above
      * what the outworks pile against the tower (up to y 17 there; seed 20260930).
      */
     public static final int CLIMB_STEPS = 21;

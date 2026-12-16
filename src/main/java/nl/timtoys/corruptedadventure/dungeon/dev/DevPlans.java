@@ -15,10 +15,13 @@ import nl.timtoys.corruptedadventure.temple.WardenSite;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** The dungeons the dev tools can show by name: {@code sample}, or a warden kind with a blueprint in this world. */
 public final class DevPlans {
     public static final String SAMPLE = "sample";
+    /** Every stair module side by side ({@link StairShowcase}). */
+    public static final String STAIRS = "stairs";
     /** The kind the sample hangs under (as D1's {@code devSample} does by default). */
     static final WardenKind SAMPLE_KIND = WardenKind.VEIL;
     /** Level ground at the temple's floor: the sample's terrain in the maps and the studio. */
@@ -47,6 +50,7 @@ public final class DevPlans {
     public static List<String> names() {
         List<String> names = new ArrayList<>();
         names.add(SAMPLE);
+        names.add(STAIRS);
         for (WardenKind kind : WardenKind.values()) {
             names.add(kind.getSerializedName());
         }
@@ -58,6 +62,9 @@ public final class DevPlans {
         long seed = overworld.getSeed();
         if (SAMPLE.equals(target)) {
             return new Target(SAMPLE + "-" + seed, sample(seed), sampleBlueprint());
+        }
+        if (STAIRS.equals(target)) {
+            return new Target(STAIRS, stairs(), StairShowcase.INSTANCE);
         }
         WardenKind kind = WardenKind.byName(target);
         DungeonBlueprint blueprint = DungeonPlans.blueprint(kind)
@@ -71,6 +78,12 @@ public final class DevPlans {
     public static DungeonPlan sample(long seed) {
         return sampleBlueprint().embed(new DungeonSite(SAMPLE_KIND, new WardenSite(BlockPos.ZERO, Direction.SOUTH),
                 SAMPLE_KIND.temple().ports()), FLAT, seed);
+    }
+
+    /** The stair showcase, facing south at the origin. */
+    public static DungeonPlan stairs() {
+        return StairShowcase.INSTANCE.embed(new DungeonSite(SAMPLE_KIND, new WardenSite(BlockPos.ZERO, Direction.SOUTH),
+                Map.of()), FLAT, 0L);
     }
 
     static DungeonBlueprint sampleBlueprint() {

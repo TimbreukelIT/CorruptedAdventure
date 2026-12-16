@@ -2,12 +2,14 @@ package nl.timtoys.corruptedadventure.gametest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -69,6 +71,11 @@ public final class DungeonEncounterGameTests {
     private static final BoundingBox TRIGGER = new BoundingBox(-6, 0, -6, 6, 3, 6);
     /** Rigs per forced chunk (GameTests run on the server thread). */
     private static final Map<Long, Integer> FORCED = new HashMap<>();
+    /** What the Peaceful test changed, for {@link #afterPeace} (also after a failure or a timeout). */
+    @Nullable
+    private static Difficulty difficultyBefore;
+    @Nullable
+    private static Runnable peaceDone;
 
     private DungeonEncounterGameTests() {
     }
@@ -354,6 +361,59 @@ public final class DungeonEncounterGameTests {
                     rig.done(player);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Decision D8: on Peaceful vanilla takes the miniboss away at once, but that never counts as beaten. His fight goes
+     * back to waiting, no flag comes on (the mist gate stays shut), and once the difficulty is higher he stands again.
+     * Own batch: it changes the server's difficulty.
+     */
+    @GameTest(template = "gametest/empty", batch = BATCH + "_peaceful", timeoutTicks = 600)
+    public static void onPeacefulTheMinibossWaitsAndIsNeverLost(GameTestHelper helper) {
+        EncounterSpec spec = spec("chapter", List.of(new BlockPos(0, 0, -4)), LanternBearerRoster.ID, 1,
+                "miniboss.lanternbearer.dead", true);
+        Rig rig = Rig.create(helper, "peaceful", 160, List.of(spec));
+        ServerPlayer player = rig.player(0, 4, true);
+        difficultyBefore = rig.level.getDifficulty();
+        peaceDone = () -> rig.done(player);
+        helper.startSequence()
+                .thenWaitUntil(() -> helper.assertTrue(rig.bearer("chapter").isAlive(), "he stands"))
+                .thenExecute(() -> difficulty(rig.level, Difficulty.PEACEFUL))
+                // Long past the misses after which a mob that is gone counts as dead; the player stays in the trigger.
+                .thenExecuteAfter(100, () -> {
+                    helper.assertValueEqual(rig.system().state("chapter"), 0, "waiting, not cleared");
+                    helper.assertFalse(rig.dungeon().flag("miniboss.lanternbearer.dead"), "no flag: the gate stays shut");
+                    helper.assertFalse(rig.dungeon().flag(EncounterSystem.clearedFlag("chapter")), "not cleared");
+                    helper.assertTrue(rig.system().mobs("chapter").isEmpty(), "nothing of him counted");
+                    helper.assertFalse(rig.spy.held("encounter.chapter"), "no tickets while he waits");
+                    helper.assertTrue(rig.system().barPlayers("chapter").isEmpty(), "no bar");
+                    difficulty(rig.level, Difficulty.NORMAL);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(rig.bearer("chapter").isAlive(), "he stands again"))
+                .thenExecute(() -> {
+                    helper.assertValueEqual(rig.system().state("chapter"), 1, "his fight runs");
+                    helper.assertFalse(rig.dungeon().flag("miniboss.lanternbearer.dead"), "still no flag");
+                    rig.done(player);
+                    peaceDone = null;
+                })
+                .thenSucceed();
+    }
+
+    /** The difficulty back and the rig gone however the Peaceful test ended, or later batches would run on Peaceful. */
+    @AfterBatch(batch = BATCH + "_peaceful")
+    public static void afterPeace(ServerLevel level) {
+        if (difficultyBefore != null) {
+            difficulty(level, difficultyBefore);
+            difficultyBefore = null;
+        }
+        if (peaceDone != null) {
+            peaceDone.run();
+            peaceDone = null;
+        }
+    }
+
+    private static void difficulty(ServerLevel level, Difficulty difficulty) {
+        level.getServer().setDifficulty(difficulty, true);
     }
 
     // ------------------------------------------------------------------------------------------------ reload, statue

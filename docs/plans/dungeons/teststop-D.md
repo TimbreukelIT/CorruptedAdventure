@@ -12,8 +12,8 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 - **Hulp bij het testen:** `/ca dungeon state` (vlaggen, waarden, encounters), `/ca dungeon flag the_veil_warden <vlag> on true`
   (een slot overslaan; zonder `true` is de vlag tijdelijk en zet de reset van zijn sectie hem weer uit, dan komt bv. de
   Lantaarndrager terug), `/ca dungeon reset the_veil_warden` (alles terug), `/ca warden ...` voor de Sluierwachter zelf.
-- **Moeilijkheid:** niet op Vredig testen: vanilla haalt de monsters dan meteen weg, de encounters tellen dat als gewonnen en
-  de eenmalige Lantaarndrager is daarmee voorgoed weg (bewuste keuze D7, zie `voorlopig-dungeons.md`).
+- **Moeilijkheid:** niet op Vredig testen: vanilla haalt de monsters dan meteen weg en gewone encounters tellen dat als
+  gewonnen. De Lantaarndrager wacht op Vredig (geen vlag, mistpoort dicht) en staat er weer zodra de moeilijkheid hoger is.
 - **Config:** `syncRange` in `[dungeons]` van `corruptedadventure-server.toml` moet 128 zijn (de default); een oude
   testwereld kan nog 32 hebben, dan komen mist, pluim en geluid pas vlak bij de dungeon.
 - **Doel:** 8–12 min zonder de wachter. Noteer begin- en eindtijd.
@@ -66,9 +66,10 @@ in: **ok** / **anders: …** / **niet gezien**. De uitkomst gaat naar `fase-4-ze
 | # | Check | Uitkomst |
 |---|---|---|
 | 6.1 | Het **beeld in de nis** (torenvoet) ontwaakt als je eraan komt. Schrikmoment werkt? | |
-| 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (y +21). Gevonden? Wat zie je? | |
+| 6.2 | **Glimp van ring 2**: smalle trap vanuit het poorthuis naar het torenvenster (bordes y +20). Gevonden? Wat zie je? | |
 | 6.3 | **Zegelhaard** activeert bij binnenkomst van het poorthuis (geluid, zielvlammen, melding). | |
 | 6.4 | **Hendel** opent het valhek (schuift omhoog, `slide`): **shortcut** naar de geul. Lopen geul → haard in ~30 s? | |
+| 6.5 | Glippen onder een sluitende poort: voelt dat goed? (`/ca dungeon anim the_veil_warden valhek close`; het gat blijft open tot de tralies er zijn) | |
 
 ## 7. Arena en dood
 | # | Check | Uitkomst |
@@ -124,4 +125,8 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
 | D8 | Onderkerk 2 + 2 uit twee vaste hoeken; Sluierpoort schuift omhoog | |
 
 ## Algemene opmerkingen
+- **Trappen (2026-12-10, gebruiker):** "Je mag ook nog beter leren trappen maken: ze worden nu veel afgesneden, en in een
+  ronde toren komt het niet echt goed." Oorzaken en fix in `D5.md` "Teststop: trappen" (branch `f4/dungeon-stairs`).
+  Opnieuw bekijken bij de volgende ronde: torenvoet (slabs, bordes + 3 treden het poorthuis in), mist-trap, oevertrap,
+  boogramp, duikertrap, platformtreden (5.2), torenklim (6.2), put in het knekelhuis.
 

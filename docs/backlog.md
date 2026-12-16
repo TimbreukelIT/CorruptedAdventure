@@ -662,7 +662,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Tempelbescherming dekt geen van buiten vallend zand/grind. (bron: W0)
 
 - `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
-- [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
+- [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Sinds 2026-12-10 faalt `it starts in the water` in elke volledige run (d8-int, 219 GameTests), dus niet meer flaky maar stuk. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
 - [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)
 - [infra] `anim_lint.py`: voet-op-de-grond-check in stance-vensters (oude MB-T-lijst) vraagt geometrie + pose-evaluatie; nu alleen visueel via `WardenBB.screenshot` met `clip`/`time`. (bron: MB-T)
 
@@ -678,15 +678,15 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
-- [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7)
+- [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7) — **Deels afgehandeld (D8, 2026-12-10):** de eenmalige miniboss wacht op Vredig (besluit gebruiker); gewone encounters nog niet.
 
 ### dungeons (INT-E-review, 2026-12-10)
-- [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
-- [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
+- [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik). — *opgelost (preplan, 2026-12-10): plannen bij `LevelEvent.Load`, en de guard wacht via `DungeonPlans.awaitNear` op een plan in de maak binnen bereik*
+- [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen. — *opgelost (preplan, 2026-12-10): `WardenSites.Known` per draaiende wereld (zaad bij `ServerAboutToStartEvent`), een ander zaad ongecachet; `GeneratorProbe.of` deelt alleen voor de draaiende wereld*
 - [infra] `ChunkIndex.LAST` (één index per soort) wordt door de dev-commando's (`map`, studio, `build here`) overschreven en nooit geleegd bij server-stop: alleen kosten (worldgen bouwt de index opnieuw) en het plan van een gesloten wereld blijft in het geheugen.
 - [structures] `PlanChecks` negeert sloten bij het lopen van de graaf: een op slot gezette tweerichtings-shortcut laat de hoofdpad-randen als "shortcut zonder slot" melden, en een soft-lock door een slot (val in X vóór de hendel, X–doel op slot) wordt niet gezien. De checks waarschuwen alleen; de sample voldoet.
 - [structures] Latente validatie: `Rooms` met `bay < 1` (deling door 0 in worldgen) en `Weighted` met gewicht ≤ 0 (`nextInt(0)`). Niets gebruikt dat nu.
@@ -703,6 +703,18 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 ### dungeons (D6)
 - [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
 
+### dungeons (trappen, teststop 2026-12-10)
+- [structures] `StairAudit` telt `KEEP` (tempel, wereld) als vrij: kopruimte onder tempelmetselwerk en zijwaartse opstap (vanaf
+  een bordes naast een trap) worden niet gecontroleerd. Geef de audit een predicaat voor de tempelblokken. (bron: f4-stairs)
+- [structures] Deuren in ronde kamers: een helper (`SpiralStair.door(wedge)`) die een `GateOpening` zo plaatst dat het
+  binnenkozijn in de muurring valt, voor D9–D11. Nu met de hand (voorbeeld). (bron: f4-stairs)
+- [infra] De testlopers (`VoxelWalkerTest`, `VeilPlans.World`) rekenen slabs als volle blokken en stappen alleen hele blokken;
+  een halve-blok-loper zou slab-trappen preciezer meten. (bron: f4-stairs)
+- [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
+- [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
+  2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
+  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
+
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
   `TempleShield` tegen de schil beschermt, tellen als `cave` (seed 20260930: 277 blokken in 19 groepen vóór D8, 6 hoog met dak,
@@ -713,7 +725,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   niet). Op een af chunk (`/ca dungeon build`, studio, GameTests) is de vloer onbekend en hangt de oude plaat rots weer tegen de
   torengevel; daardoor test ook geen GameTest het nieuwe pad. (bron: review D8)
 - [structures] Eerste plan van De Onderkerk 1,1–1,25 s op de serverthread (budget 250 ms; gemeten in D8 op 3 werelden): vooraf
-  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5)
+  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5) — *opgelost (preplan, 2026-12-10):
+  `DungeonPreparation`; het plan is klaar vóór de spawnchunks (bestaande wereld ~1,6 s na het laden, op de achtergrond)*
 - [structures] `VeilDungeonWalkTest` loopt de uitgang alleen op vlak land; de fallback-boog tegen een klif (rug −8 gezien) is
   niet op begaanbaarheid getest. Op `cliff`/`slope` draaien of in de teststop meenemen. (bron: review D8)
 - [structures] `lamp.<id>` is transient (D5 §2), dus na de miniboss zijn er altijd vijf vlaggen aan en geeft `needsReset()` altijd
@@ -721,7 +734,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   saves). Vlaggen die een systeem uit de wereld afleidt buiten `needsReset` houden. (bron: review D8)
 - [structures] Het zielvlamspoor van de lantaarn loopt vanaf de kapitteldeur in een rechte lijn door de muur en de zuilen;
   tussenpunten door de deuropening en het middenschip. (bron: review D8)
-- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`, `maxActiveDisplays`) of een tank bouwen,
+- [infra] GameTests die een globale config zetten (`maxPerRun`, `emptyResetSeconds`) of een tank bouwen,
   ruimen alleen op het succespad op; faalt er één, dan falen latere batches als gevolgschade. `@AfterBatch` gebruiken. De
   watertank-test van de Onderkerk forceert ook geen chunks, dus water buiten de teststructuur stroomt daar niet. (bron: review D8)
 - [mobs] Encounters: `run.held` raakt uit de pas met de echte tickets (na `releaseAll` of een `hold` zonder spelers), dan houdt
@@ -735,9 +748,11 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   NONE met `area=true` en boort zo een gat in een grotere mistregio; de fogstaat blijft na uitloggen of levelwissel nog ~1 s
   hangen; `DungeonFxCommand.TABLES` wordt nooit geleegd. De pluim (`PLUME_RANGE` 256) is nooit verder te zien dan
   `syncRange` (128) buiten de bounds. (bron: review D8)
-- [infra] Displays: een display die midden in een track met zijn chunk ontlaadt en terugkomt, blijft bevroren tot het eind van de
-  track; de settle van een sluitende track laadt chunks synchroon; `DungeonInstance.close()` stopt lopende tracks niet;
-  `DungeonAnimCommand` gaat buiten `DungeonInstance.apply` om (javadoc: alleen reload herstelt). (bron: review D8)
+- [infra] Displays: de settle van een sluitende track laadt de chunks van de poort synchroon als ze intussen ontladen zijn
+  (laatste speler weg binnen ≤ 10 s); bewust gelaten en gedocumenteerd in `SwapMechanism`: overslaan laat de poort open terwijl
+  de dungeon hem dicht heeft staan. Alleen relevant voor poorten die met anim sluiten (De Onderkerk heeft er geen). Beter later:
+  bij ontbrekende chunks de `applied`-entry laten vervallen, zodat de volgende actieve tick hem instant zet. `DungeonAnimCommand`
+  gaat buiten `DungeonInstance.apply` om (geen chunkcheck, geen capture; dev-only). (bron: review D8)
 - [infra] De controllermeting (`dungeon controller:`) telt `MechanismAnimator`, de mob-goals en de client niet mee; onder
   `/tick freeze` op een veelvoud van 1200 logt hij elke tick. (bron: review D8)
 - [infra] Geen tooling voor kunstmatige latency bij de 2-clienttest (D8 stap 3). (bron: D8)
@@ -800,3 +815,11 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Sluier: de schaduw (`shadowRadius` 2,2) blijft zichtbaar als hij gesluierd is; `getShadowRadius` × alpha in de renderer. Bestond al. (bron: INT-M review)
 - [mobs] Asgezworene: besluipen zonder padvinding (`WardenMoveControl` recht op de wantedPosition, vroeger `navigation.moveTo`). Een prooi ver achter een van de acht zuilen terwijl de greep afkoelt: hij drukt tegen de zuil. Twijfel: vanilla-botsing laat hem meestal langs de zijkant glijden; bekijken bij de teststop. (bron: INT-M review)
 - [infra] Flaky GameTest `SealWardenGameTests.whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (batch `warden_give_up`): één keer in INT-M `warden` null direct na `arena.wake` (de nieuw gespawnde wachter nog niet te vinden via `level.getEntity`, vermoedelijk een entity-sectie die nog niet zichtbaar is), de run erna groen. Wachten tot `arena.warden(level)` er is, of de wachter uit `spawnWarden` teruggeven. (bron: INT-M)
+
+### dungeons (preplan, 2026-12-10)
+- [structures] Een nieuwe wereld wacht nog op de tempelplekken: elke chunk vraagt in `WardenSitePlacement.isPlacementChunk` (en bomen
+  in `keptClear`) alle vier de plekken, dus de eerste spawnchunk wacht ~3,5 s op de zoektocht van het Sluierklooster (Done 12–13 s
+  i.p.v. ~9–10). Een zuiver geometrische voorcheck per ontwerp (de plek ligt altijd in een band rond de grens: `onBoundary` ±
+  `boundaryNoise` + 8, voor de sluier ± halve zone) laat chunks ver van elke grens zonder plek antwoorden. (bron: preplan)
+- [infra] `DungeonPlans.awaitNear` gebruikt `TempleLayout.MAX_REACH` + schil als bereik; `PlanChecks` waarschuwt alleen als een
+  plan verder reikt. Een blueprint die dat breekt, krijgt aan zijn rand geen wachtende guard. (bron: preplan)

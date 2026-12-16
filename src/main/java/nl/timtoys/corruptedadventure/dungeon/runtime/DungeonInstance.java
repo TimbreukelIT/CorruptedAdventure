@@ -20,6 +20,7 @@ import nl.timtoys.corruptedadventure.dungeon.plan.HearthSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.SectionSpec;
 import nl.timtoys.corruptedadventure.dungeon.protect.LightPlacing;
+import nl.timtoys.corruptedadventure.dungeon.runtime.anim.MechanismAnimator;
 import nl.timtoys.corruptedadventure.dungeon.runtime.mech.CrumbleMechanism;
 import nl.timtoys.corruptedadventure.dungeon.runtime.mech.ZoneTrigger;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -674,8 +675,12 @@ public final class DungeonInstance {
         return copy;
     }
 
-    /** Lets go of everything held (the dungeon is forgotten); its blocks stay as they are. */
+    /**
+     * Lets go of everything held (the dungeon is forgotten); its blocks stay as they are. A gate still moving stops there,
+     * without its settle: a closing one stays open until a reloaded copy applies its flags.
+     */
     void close() {
+        MechanismAnimator.stopAll(level, plan.site());
         DungeonTickets.releaseAll(this);
         DungeonSync.forget(this);
         // dungeons (D7): the systems' own close (boss bars).

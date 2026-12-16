@@ -79,12 +79,49 @@ Kanttekeningen bij de metingen:
 - **Valhek (structures):** schoof 5 omhoog bij een poort van 6, de onderste rij verdween aan het eind ineens.
 - **Druppels (atmosphere):** speelden achter het pauzemenu.
 - **Debugregel boog (structures):** miste de fallback tegen een klif.
+- **Displays (infra, review runtime-anim):** een display die met zijn chunk ontlaadt en terugkomt, joint niet meer (was: bevroren
+  tot het eind van de track, soms achtergebleven); `DungeonInstance.close()` stopt de tracks van zijn dungeon
+  (`MechanismAnimator.stopAll`); de budget-GameTest zet `maxActiveDisplays` terug in een `@AfterBatch`, ook na een fout;
+  javadoc `/ca dungeon anim` (alleen reload herstelt). Synchroon laden bij een late settle: gedocumenteerd, backlog.
+- **Besluit gebruiker (punt 3):** tijdens een sluitanimatie mag je door de poort glippen (D4b §9, teststop 6.5).
 - Eerder in de ronde: GameTest `theMinibossBar…` pakte soms een opgeroepen broeder i.p.v. de Lantaarndrager (`rig.bearer`).
 - Review: 7 reviewers (`build/test/review/d8-*.txt`); de rest staat in `docs/backlog.md` § dungeons (D8).
+
+## 4b. Besluiten na D8 (gebruiker, 2026-12-10)
+- **Determinisme rond het Sluierklooster:** eerst mergen (gedaan, `d48c24fc`), dan zoeken. De worldgen-agent vond vanilla-gedrag
+  (features over chunkgrenzen hangen van de laadvolgorde af), geen modfout (`9adfa2f0`, beslissingenlog).
+- **Plantijd:** vóór D9–D11 komt vooraf plannen buiten de serverthread (aparte agent).
+- **Vredig:** de eenmalige miniboss telt op Vredig niet als verslagen. Zijn encounter gaat terug naar wachten, de mistpoort
+  blijft dicht en hij staat er weer zodra de moeilijkheid hoger is (`EncounterSystem.waitsOutPeace`, GameTest
+  `onPeacefulTheMinibossWaitsAndIsNeverLost`). Gewone encounters ruimen zich op Vredig nog steeds zelf op.
 
 ## 5. Lijst voor D9–D11 (engine)
 1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een
    haperende eerste aankomst. Bij het starten van de wereld of bij de structure-start plannen, en de chunk wachten laten.
+   **Gedaan (preplan, branch `f4/dungeon-preplan`, besluit 2026-12-10):** `DungeonPreparation` start bij `LevelEvent.Load` van de
+   overworld (vóór `setInitialSpawn` en `prepareLevels`) per soort de plekzoektocht en daarna het plan op eigen threads;
+   `DungeonPlans.plan`, `DungeonPiece` en `WardenTempleStructure` wachten op dat future, de feature-guard (`awaitNear`) alleen
+   binnen bereik van een plan in de maak (dekt nu ook spawn-/forceload-chunks bij het laden). `WardenSites` (plekken + hoogtes)
+   is zaadgebonden. De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
+   Gemeten op main `bae6f2d3` (met vflip-zoeker en trappen) tegen deze branch, dedicated server, 20260930 / 20260936:
+
+   | | vóór (main) | na (preplan) |
+   |---|---|---|
+   | plan op de serverthread na `Done` | 764 / 1192 (herstart) / 1213 ms | 0 (geen `waited`-regel) |
+   | plan klaar | pas na `Done` | 2,75 / 2,97 s na het laden (nieuw, vóór `Done`), 1,16 s (herstart, op de achtergrond) |
+   | zoektocht Sluierklooster | 2670 / 2890 ms | 1977 / 1792 ms (prefetch) |
+   | `Done` nieuwe wereld | 10,3 / 11,1 s | 9,4 / 9,2 s |
+   | `Done` herstart | 0,97 s | 0,99 s |
+
+   Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na (17/17 bestanden), op
+   beide zaden en na een herstart, ook op main `bae6f2d3`; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
+   forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
+   gewone route (verschillen alleen in vanilla blobs/geode/bron uit buurchunks die in de proef niet opnieuw genereerden).
+   **Stand bij stoppen (2026-12-10, WIP, gebruiker sloot af):** main `bae6f2d3` is in de branch gemerged en het
+   byte-bewijs hierboven is op die stand gedaan. Nog open vóór merge naar main: unit tests (`dungeon.*`, `worldgen.dungeon.*`,
+   `temple.*`, `ClientIsolationTest`, `CommonMixinsTest`) en de dungeon-GameTests opnieuw op de merge (laatst groen op de
+   `d48c24fc`-basis: 111 unit tests; 36 dungeon/sluier-GameTests, bekende flakes `nextToBigWater…`, `underARoof…`);
+   `runServer`-smoke met een client na de merges; worktree `wt/f4-preplan-base` opruimen.
 2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
    punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
 3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een

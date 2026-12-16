@@ -36,6 +36,28 @@ class RoleBufferTest {
     }
 
     @Test
+    void aStepOutlastsAirAndAPlainFloorWhateverTheirPriorityButNotAWall() {
+        RoleBuffer b = new RoleBuffer(new BoundingBox(0, 0, 0, 15, 15, 15));
+        Voxel step = Voxel.of(Role.STAIR, Form.STAIR, net.minecraft.core.Direction.EAST);
+        b.put(1, 1, 1, step, 3);
+        b.put(1, 1, 1, AIR, 30);
+        b.put(1, 1, 1, Voxel.of(Role.FLOOR_ACCENT), 30);
+        assertEquals(step, b.get(1, 1, 1), "a doorway's threshold or a room's rock reaching over a flight");
+        b.put(2, 1, 1, Voxel.of(Role.FLOOR), 30);
+        b.put(2, 1, 1, step, 3);
+        assertEquals(step, b.get(2, 1, 1), "a landing laid first");
+        Voxel slab = Voxel.of(Role.STAIR, Form.SLAB, net.minecraft.core.Direction.UP);
+        b.put(3, 1, 1, slab, 3);
+        b.put(3, 1, 1, AIR, 30);
+        assertEquals(slab, b.get(3, 1, 1));
+        b.put(1, 1, 1, WALL, 30);
+        assertEquals(WALL, b.get(1, 1, 1), "a wall still wins by priority");
+        b.put(4, 1, 1, Voxel.of(Role.STAIR), 3);
+        b.put(4, 1, 1, AIR, 30);
+        assertEquals(AIR, b.get(4, 1, 1), "the masonry under a flight is no step");
+    }
+
+    @Test
     void theMarginIsKeptAndNothingBeyondIt() {
         RoleBuffer b = new RoleBuffer(new BoundingBox(0, 0, 0, 15, 15, 15));
         assertEquals(new BoundingBox(-4, 0, -4, 19, 15, 19), b.area());

@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -49,6 +50,7 @@ import java.util.UUID;
  * Reset (decision 34, the section was empty long enough): its mobs are removed and it is idle again, except a cleared
  * {@code once} encounter (the miniboss: once per world). Mobs of an earlier run that were in an unloaded chunk at the
  * reset are removed when they come back into a ticking dungeon. A mob that leaves the dungeon is called back to its post.
+ * On Peaceful a {@code once} encounter that is not cleared waits, idle, for a higher difficulty.
  * <p>
  * Values for other systems and the state command: {@code encounter.<id>.state} (0 idle, 1 running, 2 cleared),
  * {@code .alive} and {@code .spawned}; they also mark the dungeon's saved data dirty whenever the run changes.
@@ -139,6 +141,9 @@ public final class EncounterSystem implements DungeonSystem {
                 continue;
             }
             EncounterRun run = run(spec.id());
+            if (waitsOutPeace(c, spec, run)) {
+                continue;
+            }
             switch (run.status) {
                 case IDLE -> {
                     if (roster.get().dormant()) {
@@ -195,6 +200,21 @@ public final class EncounterSystem implements DungeonSystem {
             }
             publish(c, spec, run);
         }
+    }
+
+    /**
+     * On Peaceful vanilla takes every monster away at once, which a fight would read as won. A {@code once} encounter (the
+     * miniboss) is never lost to a setting (decision D8): it goes back to waiting, no statues, no start, until the
+     * difficulty is higher. Other encounters still clear themselves there (D7).
+     */
+    private boolean waitsOutPeace(DungeonContext c, EncounterSpec spec, EncounterRun run) {
+        if (!spec.once() || run.status == EncounterRun.Status.CLEARED || c.level().getDifficulty() != Difficulty.PEACEFUL) {
+            return false;
+        }
+        if (run.status == EncounterRun.Status.ACTIVE || !run.alive.isEmpty()) {
+            idle(c, spec, run);
+        }
+        return true;
     }
 
     private static boolean triggered(DungeonContext c, EncounterSpec spec) {
@@ -663,14 +683,19 @@ public final class EncounterSystem implements DungeonSystem {
             if (run == null || spec.once() && run.status == EncounterRun.Status.CLEARED) {
                 continue;
             }
-            discard(c.level(), run);
-            if (run.held) {
-                hold(c, spec, run, false);
-            }
-            closeBar(spec.id());
-            run.clear();
-            publish(c, spec, run);
+            idle(c, spec, run);
         }
+    }
+
+    /** Back to waiting: its mobs go, so do its tickets and its bar; nothing counted. */
+    private void idle(DungeonContext c, EncounterSpec spec, EncounterRun run) {
+        discard(c.level(), run);
+        if (run.held) {
+            hold(c, spec, run, false);
+        }
+        closeBar(spec.id());
+        run.clear();
+        publish(c, spec, run);
     }
 
     // ------------------------------------------------------------------------------------------------ boss bar

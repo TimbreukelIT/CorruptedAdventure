@@ -63,7 +63,9 @@ final class SwapMechanism implements Mechanism {
         MechanismAnimator.stop(level, box);
         boolean changed;
         if (motion != null && !open) {
-            // Closing: the displays come first, the real blocks when they are in place.
+            // Closing: the displays come first, the real blocks when they are in place. If the chunks went meanwhile (the
+            // last player left), place loads them again, a hitch at most once: skipping would leave the gate open while the
+            // dungeon has it applied closed.
             Map<BlockPos, BlockState> shown = closedShapes(level, box, local, plan.site().rotation());
             changed = !shown.isEmpty();
             if (changed && !MechanismAnimator.play(level, plan.site(), box, shown, motion, false,

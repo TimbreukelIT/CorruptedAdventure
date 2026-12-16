@@ -113,26 +113,22 @@ final class DisplayTrack {
             done.run();
         }
         if (age > end) {
-            discard(level);
+            discard();
             return true;
         }
         return false;
     }
 
     /** Ends it now without its settle: the displays go. */
-    void stop(ServerLevel level) {
+    void stop() {
         settle = null;
-        discard(level);
+        discard();
     }
 
-    /** Its displays, also those that came back with their chunk as new objects (unloaded and loaded again meanwhile). */
-    private void discard(ServerLevel level) {
+    /** Its displays; one that unloaded with its chunk meanwhile never joined again ({@link MechanismAnimator}). */
+    private void discard() {
         displays.forEach(Display.BlockDisplay::discard);
         displays.clear();
-        if (level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
-            level.getEntitiesOfClass(Display.BlockDisplay.class, area(box), display -> ids.contains(display.getUUID()))
-                    .forEach(Display.BlockDisplay::discard);
-        }
     }
 
     /** Round the box's blocks: a display is a point on its block's corner, which a box search would miss on the low sides. */

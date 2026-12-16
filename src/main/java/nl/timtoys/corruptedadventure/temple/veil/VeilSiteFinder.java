@@ -38,6 +38,13 @@ final class VeilSiteFinder {
      * the ring 2 side: enough that the boundary's noise between them does not tip it.
      */
     static final double LEAN = 6.0;
+    /**
+     * The first samples of each candidate (the middle and the corners) are asked all at once for this many candidates
+     * before they are scored: most rough candidates are out after these, and nearly all of the search's time is noise
+     * columns (~30 ms each at a boundary). The answers are the same, so the scoring finds the same spot.
+     */
+    private static final int PREFETCHED = 5;
+    private static final int BATCH = 24;
 
     private VeilSiteFinder() {
     }
@@ -57,6 +64,9 @@ final class VeilSiteFinder {
         long started = System.nanoTime();
         int bestScore = Integer.MAX_VALUE;
         for (int i = 0; i < candidates.size() && bestScore > GOOD_ENOUGH; i++) {
+            if (i % BATCH == 0) {
+                prefetch(context, candidates.subList(i, Math.min(i + BATCH, candidates.size())));
+            }
             int[] at = candidates.get(i);
             int score = score(context, at[0], at[1], bestScore);
             if (score < bestScore) {
@@ -85,6 +95,17 @@ final class VeilSiteFinder {
             }
         }
         return candidates;
+    }
+
+    /** The first {@link #PREFETCHED} surfaces of these candidates, at once. */
+    private static void prefetch(SpotContext context, List<int[]> candidates) {
+        List<int[]> columns = new ArrayList<>(candidates.size() * PREFETCHED);
+        for (int[] at : candidates) {
+            for (int k = 0; k < PREFETCHED; k++) {
+                columns.add(new int[]{at[0] + ORDER[k][0] * SPACING, at[1] + ORDER[k][1] * SPACING});
+            }
+        }
+        context.prefetchSurfaces(columns);
     }
 
     /** The way the front (local +Z) faces: along the border, the gully follows the boundary. */

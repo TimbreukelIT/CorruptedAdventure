@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Moving dungeon mechanisms (decision 37: block swap + display animation, never a platform that carries anyone). The state
@@ -28,7 +29,8 @@ import java.util.UUID;
  * displays, interpolated by the client between keyframes; light changes only with the real blocks, at the start or the end.
  * <p>
  * A restart in the middle loses the running tracks: their displays are orphans, which never join a level again (on chunk
- * load) and are swept when the mechanism is applied again after loading ({@link #stop}). Server thread.
+ * load) and are swept when the mechanism is applied again after loading ({@link #stop}). A display that unloads with its
+ * chunk mid-way comes back as a new object no track drives, so it never joins either. Server thread.
  */
 public final class MechanismAnimator {
     /** Every animation display carries this tag. */
@@ -91,20 +93,29 @@ public final class MechanismAnimator {
      * without its settle, and orphaned displays in it (from before a restart) go.
      */
     public static void stop(ServerLevel level, BoundingBox box) {
+        end(level, track -> track.box.intersects(box));
+        if (level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
+            level.getEntitiesOfClass(Display.BlockDisplay.class, DisplayTrack.area(box), MechanismAnimator::isOrphan)
+                    .forEach(Display.BlockDisplay::discard);
+        }
+    }
+
+    /** Every track of {@code owner} ends without its settle: its dungeon is forgotten or loaded again. */
+    public static void stopAll(ServerLevel level, Object owner) {
+        end(level, track -> track.owner.equals(owner));
+    }
+
+    private static void end(ServerLevel level, Predicate<DisplayTrack> which) {
         List<DisplayTrack> tracks = TRACKS.get(level.dimension());
         if (tracks != null) {
             tracks.removeIf(track -> {
-                if (track.box.intersects(box)) {
-                    track.stop(level);
+                if (which.test(track)) {
+                    track.stop();
                     LIVE.removeAll(track.ids());
                     return true;
                 }
                 return false;
             });
-        }
-        if (level.hasChunksAt(box.minX(), box.minZ(), box.maxX(), box.maxZ())) {
-            level.getEntitiesOfClass(Display.BlockDisplay.class, DisplayTrack.area(box), MechanismAnimator::isOrphan)
-                    .forEach(Display.BlockDisplay::discard);
         }
     }
 
@@ -150,9 +161,13 @@ public final class MechanismAnimator {
         }
     }
 
-    /** An orphan (saved with its chunk mid-way, or left by a crash) never comes back. */
+    /**
+     * An orphan (saved with its chunk mid-way, or left by a crash) never comes back; nor does a live one loaded from disk (its
+     * chunk unloaded and loaded again mid-way): that is a new object, and its track only drives the old one.
+     */
     private static void onJoin(EntityJoinLevelEvent event) {
-        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Display.BlockDisplay display && isOrphan(display)) {
+        if (!event.getLevel().isClientSide() && event.getEntity() instanceof Display.BlockDisplay display
+                && (isOrphan(display) || event.loadedFromDisk() && display.getTags().contains(DisplayTrack.TAG))) {
             event.setCanceled(true);
         }
     }

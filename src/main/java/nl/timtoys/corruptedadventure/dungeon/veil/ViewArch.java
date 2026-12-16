@@ -7,6 +7,7 @@ import nl.timtoys.corruptedadventure.dungeon.module.FrameSink;
 import nl.timtoys.corruptedadventure.dungeon.module.ModuleContext;
 import nl.timtoys.corruptedadventure.dungeon.module.SurfaceModule;
 import nl.timtoys.corruptedadventure.dungeon.module.Transform;
+import nl.timtoys.corruptedadventure.dungeon.module.Treads;
 import nl.timtoys.corruptedadventure.dungeon.plan.Shape;
 import nl.timtoys.corruptedadventure.dungeon.style.Form;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
@@ -90,8 +91,11 @@ public record ViewArch(int x, int z, int base) implements SurfaceModule {
                 }
                 // The ridge's core: masonry down into the land, so nothing of it hangs.
                 s.fill(px, base - 3, pz, px, f - 2, pz, Voxel.of(Role.WALL), 0);
-                Voxel top = crest ? Voxel.of(Math.abs(pz - z) <= INNER_HALF ? Role.FLOOR : Role.FLOOR_ACCENT)
-                        : Voxel.of(Role.STAIR, Form.STAIR, px > x ? Direction.WEST : Direction.EAST);
+                Voxel flat = crest ? Voxel.of(Math.abs(pz - z) <= INNER_HALF ? Role.FLOOR : Role.FLOOR_ACCENT)
+                        : Voxel.of(Role.STAIR);
+                // Up the east ramp is west: the step is the column higher than its east neighbour (and down the west
+                // ramp, higher than its west one); off the path the crest is level.
+                Voxel top = path ? Treads.at(feet(px + 1), f, feet(px - 1), Direction.WEST, flat) : flat;
                 s.put(px, f - 1, pz, top);
                 s.fill(px, f, pz, px, f + 3, pz, Voxel.AIR, 0);
             }
