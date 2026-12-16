@@ -21,7 +21,8 @@ import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
  * @param newel  the newel's column at the gatehouse floor (the first step's block lies at its y)
  * @param steps  cells up; the last one is the landing, level with the step before it (a flight's top step lies in
  *               the layer of the floor it reaches)
- * @param first  the cell of the first step: 0 east, then clockwise seen from above
+ * @param first  the cell of the first step: 0 east, then clockwise seen from above; beside the newel (even) it is
+ *               stepped onto from outside the shaft
  * @param window the window's lower block in the tower's face, beside the landing
  */
 public record TowerClimb(BlockPos newel, int steps, int first, BlockPos window) implements Module {
@@ -88,11 +89,15 @@ public record TowerClimb(BlockPos newel, int steps, int first, BlockPos window) 
 
     /**
      * Up the stair: the way one comes in from the cell before. Whoever rounds a corner arrives on its low half and turns
-     * on its high one, so no step is ever met from the side of its high half.
+     * on its high one, so no step is ever met from the side of its high half. The first step, in a cell beside the
+     * newel, is met from outside the shaft: it faces the newel (the cell before it is masonry, a turn higher).
      */
     private Direction ascent(int i) {
-        int[] a = cell(i - 1);
         int[] b = cell(i);
+        if (i == 0 && (b[0] == 0 || b[1] == 0)) {
+            return Direction.fromDelta(-b[0], 0, -b[1]);
+        }
+        int[] a = cell(i - 1);
         int dx = b[0] - a[0];
         int dz = b[1] - a[1];
         if (dx != 0) {

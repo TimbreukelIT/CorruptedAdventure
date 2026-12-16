@@ -17,6 +17,7 @@ public final class DungeonCommand {
         DungeonBuildCommand.attach(root);
         DungeonMapCommand.attach(root);
         DungeonScanCommand.attach(root);
+        DungeonStairsCommand.attach(root);
         DungeonStateCommand.attach(root);
         DungeonAnimCommand.attach(root);
         DungeonEncounterCommand.attach(root);

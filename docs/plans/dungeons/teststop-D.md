@@ -129,6 +129,13 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   ronde toren komt het niet echt goed." Oorzaken en fix in `D5.md` "Teststop: trappen" (branch `f4/dungeon-stairs`).
   Opnieuw bekijken bij de volgende ronde: torenvoet (slabs, bordes + 3 treden het poorthuis in), mist-trap, oevertrap,
   boogramp, duikertrap, platformtreden (5.2), torenklim (6.2), put in het knekelhuis.
+  **Vraag (brondeur × NO-verhoging, `f4/stair-headroom`):** de brondeur loopt dwars door de noordoostelijke verhoging van de
+  mistbron; er blijft een stomp met twee loze treden in de deurbaan (foto: `build/test/shots/headroom/after-20260930/`
+  `font_door_from_font.png`, `ne_platform.png`). Opties: (a, aanbevolen) de vier verhogingen een achtste slag draaien of de
+  NO-verhoging laten vervallen (kleine wijziging, de kamer wordt iets anders); (b) de brondeur verplaatsen (raakt de open
+  keuze 16/17 van de mist-trap); (c) alleen de twee loze treden weghalen (de stomp blijft). Details in `D5.md` "Open punt".
+  **Vraag 2 (uitzichtboog):** op seed 20260941 zweeft de westvoet van de boog boven wegvallend land; opties in `D5.md`
+  "Open punt 2".
 
 - **Looprichting (2026-12-10, gebruiker):** "de dungeon moet andersom, hij loopt nu van ring 2 naar ring 1." Opgelost op main
   (`2b7cd0ff`, zie `D5.md` "Teststop: looprichting"); de wereld `teststop-d` houdt de oude plek (`warden_sites.json`),
@@ -166,8 +173,9 @@ duiker (`f4/culvert-lamp`) is pas ná de shots gebouwd; shots 10 en 11 tonen het
 - **Plannen buiten de serverthread:** de dungeons worden bij het laden van de wereld vooraf gepland; de eerste aankomst bij
   de tempel hoort niet meer te haperen.
 - **De mantel van de Sluierwachter animeert** sinds `f6d506d3` (mcmeta-fix): hij ziet er anders uit dan in ronde 1.
-- **Nog niet op main** (`f4/stair-headroom`): de duikermond hangt in deze wereld 3 blokken boven de geulbodem, en in de
-  deuropening van de mistbron staat een stomp van een verhoging. Komt die fix op main, dan wordt de testwereld opnieuw gemaakt.
+- **Nog niet op main** (`f4/stair-headroom`): de duikermond hangt in deze wereld 3 blokken boven de geulbodem. Komt die fix
+  op main, dan wordt de testwereld opnieuw gemaakt. De stomp van een verhoging in de deuropening van de mistbron blijft: dat
+  is een open ontwerppunt (`D5.md`, "Open punt", opties a–c), niet gebouwd.
 
 ### Start
 - Wereld **`teststop-d2-prep`** (seed 20260930, moeilijkheid Makkelijk), nu in `P:/Projecten/Java/wt/f4-d5/run/`; een nieuwe

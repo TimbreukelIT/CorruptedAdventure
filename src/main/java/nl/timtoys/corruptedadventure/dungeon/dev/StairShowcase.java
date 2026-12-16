@@ -90,7 +90,7 @@ public final class StairShowcase implements DungeonBlueprint {
         // The narrow climb round a one-block newel to a window landing.
         TowerClimb climb = new TowerClimb(new BlockPos(40, 0, 8), 13, 0, new BlockPos(38, 13, 8));
         add(elements, "tower_climb", climb.shape(), climb);
-        plate(elements, "tower_climb_foot", 38, -1, 3, 42, -1, 6);
+        plate(elements, "tower_climb_foot", 42, -1, 6, 45, -1, 10);
         // A straight flight between two landings.
         Stair flight = new Stair(Transform.at(new BlockPos(50, 0, 3), Direction.SOUTH), 12, 3, 8, 4);
         add(elements, "flight", flight.shape(), flight);
@@ -116,7 +116,7 @@ public final class StairShowcase implements DungeonBlueprint {
         add(elements, "view_arch", arch.shape(), arch);
         plate(elements, "arch_land", arch.westFoot() - 2, -1, 1, arch.eastFoot() + 2, -1, 15);
         // The culvert: an open flight down out of a bed, through a portal, to a landing.
-        Culvert culvert = new Culvert(142, 14, 9, 4, 10, new BoundingBox(138, 1, 2, 146, 4, 4));
+        Culvert culvert = new Culvert(142, 14, 9, 9, 4, 10, new BoundingBox(138, 1, 2, 146, 4, 4));
         add(elements, "culvert", culvert.shape(), culvert);
         plate(elements, "culvert_bed", 137, 9, 15, 147, 9, 18);
         // A dais of two with its step.

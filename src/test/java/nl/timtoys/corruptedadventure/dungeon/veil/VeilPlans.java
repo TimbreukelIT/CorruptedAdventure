@@ -6,7 +6,9 @@ import net.minecraft.world.level.block.IronBarsBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import nl.timtoys.corruptedadventure.dungeon.SamplePlans;
+import nl.timtoys.corruptedadventure.dungeon.gen.BlockSite;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
+import nl.timtoys.corruptedadventure.dungeon.gen.StairAudit;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonSite;
 import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
@@ -47,6 +49,31 @@ final class VeilPlans {
 
     static DungeonPlan plan() {
         return plan(SamplePlans.flat(LAND));
+    }
+
+    /**
+     * What the cloister and the land put where the dungeon's elements put nothing, for the stair audit: the temple's own
+     * block, else rock under the land's surface and air over it.
+     */
+    static StairAudit.Around around(TerrainProbe terrain) {
+        return p -> {
+            BlockState temple = VeilCloisterBlocks.stateAt(p.getX(), p.getY(), p.getZ());
+            if (temple != null) {
+                return BlockSite.voxel(temple);
+            }
+            return p.getY() < land(terrain, p.getX(), p.getZ()) ? Voxel.of(Role.STRATA) : Voxel.AIR;
+        };
+    }
+
+    /**
+     * The gully's bed in it and round the cloister, the land beyond. The bed as {@code VeilCloisterDesign} lays it: no
+     * higher than the land, never under the court's level.
+     */
+    static int land(TerrainProbe terrain, int x, int z) {
+        if (VeilGully.bed().distance(x, z) <= 0.0 || Math.max(Math.abs(x), Math.abs(z)) <= 26 && Math.abs(x) <= 4) {
+            return Math.min(VeilGully.height(z), Math.max(0, terrain.floor(x, z)));
+        }
+        return terrain.surface(x, z);
     }
 
     /** What stands at a local position once everything is built: the dungeon's roles, else the temple, else the land. */
@@ -109,12 +136,8 @@ final class VeilPlans {
             return solid(feet.below()) && free(feet) && free(feet.above());
         }
 
-        /** The gully's bed in it and round the cloister, the land beyond. */
         int land(int x, int z) {
-            if (VeilGully.bed().distance(x, z) <= 0.0 || Math.max(Math.abs(x), Math.abs(z)) <= 26 && Math.abs(x) <= 4) {
-                return VeilGully.height(z);
-            }
-            return terrain.surface(x, z);
+            return VeilPlans.land(terrain, x, z);
         }
 
         private MechanismSpec gateAt(BlockPos p) {

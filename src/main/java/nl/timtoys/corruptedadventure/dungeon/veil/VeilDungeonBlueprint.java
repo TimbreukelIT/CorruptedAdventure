@@ -125,7 +125,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
     @Override
     public DungeonPlan embed(DungeonSite site, TerrainProbe terrain, long seed) {
         Parts parts = new Parts();
-        culvert(parts);
+        Culvert culvert = VeilDungeonEmbed.culvert(terrain);
+        culvert(parts, culvert);
         crypt(parts);
         chapter(parts);
         ossuary(parts);
@@ -138,8 +139,10 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         parts.add("temple_shield", "arena", shield.shape(), shield, SHIELD, false);
 
         Map<String, BlockPos> marks = new HashMap<>();
-        int mouth = mouthFeet();
-        marks.put("node.geul", new BlockPos(MOUTH_X, mouth, MOUTH_Z));
+        // On the culvert's step in the gully: the top one, or the one at the bed's level below the riser it takes.
+        int mouthZ = Math.min(MOUTH_Z, culvert.mouthZ());
+        BlockPos mouth = new BlockPos(MOUTH_X, culvert.step(mouthZ) + 1, mouthZ);
+        marks.put("node.geul", mouth);
         marks.put("node.voorpoort", new BlockPos(0, 0, PORTCULLIS_Z + 2));
         marks.put("node.duiker", new BlockPos(-5, LANDING.minY(), 33));
         marks.put("node.onderkerk", new BlockPos(0, LOWER, 7));
@@ -167,14 +170,14 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         marks.put("statue.tower", TOWER_NICHE);
         marks.put(VeilBell.MARK, BELL);
 
-        return new DungeonPlan(VERSION, site.kind(), site.anchor(), parts.bounds(regions()), parts.elements, sections(bank),
-                mechanisms(), encounters(), regions(), hearths(), parts.protect(), List.of(), marks);
+        List<RegionSpec> regions = regions(mouth);
+        return new DungeonPlan(VERSION, site.kind(), site.anchor(), parts.bounds(regions), parts.elements, sections(bank),
+                mechanisms(), encounters(), regions, hearths(), parts.protect(), List.of(), marks);
     }
 
     // ------------------------------------------------------------------ the parts
 
-    private static void culvert(Parts parts) {
-        Culvert culvert = new Culvert(MOUTH_X, MOUTH_Z, mouthFeet() - 1, CULVERT_OPEN, CULVERT_STEPS, LANDING);
+    private static void culvert(Parts parts, Culvert culvert) {
         parts.add("culvert", "duiker", culvert.shape(), culvert, PASSAGE, true);
         LampNiche niche = new LampNiche(CULVERT_LAMP);
         parts.add("culvert_lamp", "duiker", niche.shape(), niche, DETAIL, false);
@@ -229,7 +232,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         SpiralStair down = new SpiralStair(new Transform(MIST_STAIR, Rotation.NONE, false), 5, MIST_STAIR_RISE,
                 MIST_STAIR_TURN, MIST_STAIR_FIRST, 4, SpiralStair.Tread.SLAB, SpiralStair.Core.NEWEL, 0, 2);
         parts.add("mist_stair", "bron", down.shape(), down, STAIRS, false);
-        parts.gate("font_door", "bron", MIST_STAIR.getX() - 4, FONT_FLOOR, MIST_STAIR.getZ(), Direction.WEST, 6, 3, false);
+        parts.gate("font_door", "bron", MIST_STAIR.getX() - 4, FONT_FLOOR, MIST_STAIR.getZ(), Direction.WEST, 6, 4, false);
         // Turned half round: its head's landing (the last three wedges before step 0) lies south-east under the gatehouse.
         SpiralStair up = new SpiralStair(new Transform(TOWER_STAIR, Rotation.CLOCKWISE_180, false), TOWER_RADIUS,
                 TOWER_RISE, 16, 0, 3, SpiralStair.Tread.SLAB, SpiralStair.Core.WELL, 1, 3);
@@ -300,7 +303,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
                         false));
     }
 
-    private static List<RegionSpec> regions() {
+    private static List<RegionSpec> regions(BlockPos mouth) {
         return List.of(
                 new RegionSpec("geul", new BoundingBox(-12, 0, PORTCULLIS_Z + 1, 8, 14, MOUTH_Z + 4), "veil_low", 0.5F, null),
                 new RegionSpec("duiker", new BoundingBox(-13, -22, 14, 2, 4, MOUTH_Z), "veil_mist", 0.2F, null),
@@ -317,8 +320,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
                 new RegionSpec("poorthuis", GATEHOUSE, "veil_mist", 0.2F, null),
                 // For the client (D6): mist seeping out under the shut portcullis, and the white plume over the culvert.
                 new RegionSpec("valhek", PORTCULLIS, "veil_seep", 0.0F, null),
-                new RegionSpec("pluim", new BoundingBox(MOUTH_X - 1, mouthFeet(), MOUTH_Z - 1, MOUTH_X + 1, mouthFeet() + PLUME,
-                        MOUTH_Z + 1), "veil_plume", 0.0F, null));
+                new RegionSpec("pluim", new BoundingBox(mouth.getX() - 1, mouth.getY(), mouth.getZ() - 1, mouth.getX() + 1,
+                        mouth.getY() + PLUME, mouth.getZ() + 1), "veil_plume", 0.0F, null));
     }
 
     private static List<HearthSpec> hearths() {

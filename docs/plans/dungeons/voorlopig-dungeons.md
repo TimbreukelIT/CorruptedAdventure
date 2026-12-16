@@ -199,3 +199,7 @@ Voorlopig (bevestigen bij de teststop):
 - Sluierpoort beweegt (D4b): `slide:0,6,0:50`, de tralies schuiven in 2,5 s helemaal omhoog de muur in. Valhek (ook 6
   hoog) na de D8-review `slide:0,6,0:40` in plaats van D5's `0,5,0`: anders bleef de onderste rij tralies in de opening
   staan en verdween die aan het eind in één keer. `VeilDungeonBlueprint.mechanisms`.
+- **Trappen, kopruimte en opstap (`f4/stair-headroom`, 2026-12-16):** de duiker volgt de geulbodem (op laag land staat het
+  portaal vrij in de geul met één trede omlaag ervoor, op hoog land neemt een vijfde open trede de eerstvolgende bodemtrede);
+  de borstwering bij de torenvoet loopt door tot aan de poorthuis-trap; de brondeur is 4 hoog. Open keuze: de brondeur loopt
+  door de NO-verhoging van de mistbron. Details: `D5.md` "Teststop: trappen", vervolg.

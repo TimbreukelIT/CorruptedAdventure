@@ -249,7 +249,7 @@ staat in de backlog onder `progression`. Voor de teststop: `/ca warden wake the_
 |---|---|---|---|---|
 | 1 | **De dungeon is over te slaan.** De aardverschuiving aan de ring 2-kant is een helling van het land (lokaal y +3…+7) tot op de bovengalerij (y +6) en hoger; van de galerij is het 6 blokken omlaag het hof in (3 schade). In het hof staat de binnenpoort open naar het poorthuis met hendel en haard. Hoogteprofiel gemeten langs lokaal z −18: 3, 6, 6, 7, 9, 10, 11, 13, 13, 13, 13, 12, 9, 6, hof 0 (x −46 → −18, per 2 blokken). Niet fysiek gelopen (de client kan niet lopen via de tooling), wel uit profiel en beeld; `31-concepten` §0 noemt het als feit. | 334 99 −1491 → 334 99 −1465 → hof | 47–49 | **open**, ontwerpkeuze: (a, aanbevolen) de aardverschuiving binnen de muur weg en de muurkroon daar ≥ 4 boven de helling; (b) laten als sluiproute; (c) binnenpoort dicht tot de haard brandt (risico: opgesloten in het hof) |
 | 2 | Duikermond hangt 3 blokken boven de geulbodem: van voren een muur, alleen via het dak van de duiker te bereiken | 272 96 −1447 | 06–08 | fix onderweg (`f4/stair-headroom`, nog niet op main) |
-| 3 | De brondeur loopt door de noordoostelijke verhoging van de mistbron: een stomp van 2 hoog in de deuropening | ~297 58 −1440 | 30 | fix onderweg (`f4/stair-headroom`) |
+| 3 | De brondeur loopt door de noordoostelijke verhoging van de mistbron: een stomp van 2 hoog in de deuropening | ~297 58 −1440 | 30 | open ontwerppunt, niet gebouwd: opties a–c in `D5.md` ("Open punt"); `f4/stair-headroom` maakt alleen de brondeur 4 hoog |
 | 4 | Geen sluierlamp in de duiker (afwijking van concept A6); zie B2 | 283 87 −1454 | 10, 11 | open, sparring |
 
 ## 7. Niet gedaan of anders gedaan
