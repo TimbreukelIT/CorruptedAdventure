@@ -726,7 +726,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   te laat laden is in 3 meetruns niet gevangen (telkens geladen op tick 0). Niet onderzocht: of de `warden is null`- en
   littekentests die in dezelfde runs faalden dezelfde wortel hebben (een test die op tick 0 een pas geladen chunk
   gebruikt terwijl de server inhaalt).
-- [infra] GameTest `aDispenserShootsThem` (`ArrowGameTests`, `defaultBatch`) faalde 1 van 4 volle runs op "Expected
+- [infra] GameTest `aDispenserShootsThem` (`ArrowGameTests`, `defaultBatch`) faalde 1 van 5 volle runs op "Expected
   poison_arrow to exist": time-out van 100 ticks binnen één seconde na de start van de batch van 50 tests (de server
   haalde in). Vermoedelijk dezelfde wortel als de sluierlamp hierboven: de dispenser schiet op een scheduled tick, en die
   wacht tot de entities van de chunk geladen zijn. Niet onderzocht. Remedie zoals bij de lamp (eerst wachten op
