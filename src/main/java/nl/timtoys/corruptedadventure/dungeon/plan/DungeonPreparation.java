@@ -68,7 +68,11 @@ public final class DungeonPreparation {
             CompletableFuture<SiteSpot> spot = WardenSites.prepare(kind, level, EXECUTOR);
             CompletableFuture<Optional<DungeonPlan>> plan = DungeonPlans.prepare(kind, level, spot, EXECUTOR);
             String name = kind.getSerializedName();
-            all.add(spot.whenComplete((found, error) -> ready.put(name + " spot", since(start))));
+            all.add(spot.whenComplete((found, error) -> {
+                if (error == null) {
+                    ready.put(name + " spot", since(start));
+                }
+            }));
             all.add(plan.whenComplete((made, error) -> {
                 if (made != null && made.isPresent()) {
                     ready.put(name + " plan", since(start));
