@@ -45,7 +45,7 @@ import java.util.List;
 public final class RisenArrivalGameTests {
     /** Its own batch: no player of another test is near enough to count in its fight (the two in it look up their own). */
     private static final String BATCH = "risen_arrival";
-    /** Ticks for the light to settle after the test built its roof, or for forced chunks to start ticking. */
+    /** Ticks for forced chunks to start ticking. */
     private static final int LIGHT_TICKS = 20;
     /**
      * Chunks round the arena kept ticking for the pass: no real player holds them in the test world, and outside them
@@ -104,7 +104,20 @@ public final class RisenArrivalGameTests {
         // In the corner, looking to the middle: 6 blocks in front is the middle of the arena.
         ServerPlayer player = playerAt(helper, 0.5, 2.0, 0.5, -45.0F);
         helper.startSequence()
-                .thenExecuteAfter(LIGHT_TICKS, () -> {
+                // Where it rises and what turns to lava follow the sky light, and the light engine works beside the
+                // server thread: a number of ticks says nothing on a test server, which never waits between its ticks.
+                .thenWaitUntil(() -> {
+                    for (int x = 0; x < 9; x++) {
+                        for (int z = 0; z < 9; z++) {
+                            boolean hole = x == skyCell.getX() && z == skyCell.getZ();
+                            boolean sky = helper.getLevel().canSeeSky(helper.absolutePos(new BlockPos(x, 2, z)));
+                            // Anything built high above this test, by another one, closes the hole as well.
+                            helper.assertTrue(sky == hole, hole ? "the test needs open sky over the hole"
+                                    : "the test needs a roof over " + x + ", " + z);
+                        }
+                    }
+                })
+                .thenExecute(() -> {
                     helper.assertFalse(RisenArrival.underOpenSky(helper.getLevel(), player), "the test needs a roof");
                     TheRisen risen = arrive(helper, player);
                     helper.assertTrue(risen.state() == RisenState.RISING, "it rises: " + risen.state());

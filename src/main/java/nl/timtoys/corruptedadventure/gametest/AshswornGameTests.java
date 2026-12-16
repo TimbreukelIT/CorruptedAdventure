@@ -37,6 +37,7 @@ import nl.timtoys.corruptedadventure.temple.TempleLayout;
 import nl.timtoys.corruptedadventure.temple.WardenSite;
 import nl.timtoys.corruptedadventure.temple.ashsworn.AshswornTemple;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntPredicate;
 
@@ -130,7 +131,7 @@ public final class AshswornGameTests {
                 helper.assertTrue(left.getHealth() < full, "his left is hit on the last tick");
             } else if (t < 0) {
                 helper.assertTrue(under.getHealth() == full, "under the blade nobody is hit");
-                court.done(under, right, left);
+                court.done();
                 return true;
             }
             return false;
@@ -178,7 +179,7 @@ public final class AshswornGameTests {
                 helper.assertTrue(far.getHealth() < full, "far out on the last tick");
             } else if (t < 0) {
                 helper.assertTrue(aloft.getHealth() == full, "off the floor nobody is hit");
-                court.done(near, far, aloft);
+                court.done();
                 return true;
             }
             return false;
@@ -212,7 +213,7 @@ public final class AshswornGameTests {
                     helper.assertValueEqual(warden.attackRunner().ticks(), 0, "the slam's first tick");
                 })
                 .thenWaitUntil(() -> helper.assertFalse(warden.attackRunner().isRunning(), "the string ends"))
-                .thenExecute(() -> court.done(player))
+                .thenExecute(court::done)
                 .thenSucceed();
     }
 
@@ -263,7 +264,7 @@ public final class AshswornGameTests {
                 .thenExecute(() -> {
                     long waited = helper.getTick() - at[0];
                     helper.assertTrue(waited <= 20, "the channels waited " + waited + " ticks after the load");
-                    temple.done(player);
+                    temple.done();
                 })
                 .thenSucceed();
     }
@@ -306,7 +307,7 @@ public final class AshswornGameTests {
                     helper.assertTrue(warden.mayStrike(), "it may strike at once");
                     helper.assertFalse(warden.isSealOpen(), "the seal is shut");
                     helper.assertValueEqual(warden.phase(), 1, "phase");
-                    temple.done(player);
+                    temple.done();
                 })
                 .thenSucceed();
     }
@@ -363,7 +364,7 @@ public final class AshswornGameTests {
             }
             if (parities[0] >= 2 && parities[1] >= 2) {
                 state[1] = true;
-                temple.done(player);
+                temple.done();
                 helper.succeed();
                 return;
             }
@@ -418,7 +419,7 @@ public final class AshswornGameTests {
                 before[0] = Float.NaN;
                 if (++done[0] == distances.length) {
                     finished[0] = true;
-                    temple.done(player);
+                    temple.done();
                     helper.succeed();
                     return;
                 }
@@ -430,12 +431,13 @@ public final class AshswornGameTests {
     }
 
     /** A stone court of its own, high above the test position, with a woken Ashsworn in the middle facing +z. */
-    private record Court(GameTestHelper helper, ServerLevel level, BlockPos middle) {
+    private record Court(GameTestHelper helper, ServerLevel level, BlockPos middle, List<ServerPlayer> players) {
         static Court create(GameTestHelper helper) {
             ServerLevel level = helper.getLevel();
             BlockPos middle = helper.absolutePos(new BlockPos(1, HEIGHT, 1));
-            Court court = new Court(helper, level, middle);
-            court.force(true);
+            Court court = new Court(helper, level, middle, new ArrayList<>());
+            GameTestStage.onFailure(helper, court::done);
+            GameTestStage.force(level, middle, 1);
             court.fill(Blocks.AIR.defaultBlockState(), 0, HEADROOM);
             court.fill(Blocks.SMOOTH_STONE.defaultBlockState(), -1, -1);
             return court;
@@ -444,14 +446,6 @@ public final class AshswornGameTests {
         private void fill(BlockState state, int fromY, int toY) {
             for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-COURT, fromY, -COURT), middle.offset(COURT, toY, COURT))) {
                 level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-            }
-        }
-
-        private void force(boolean forced) {
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
-                }
             }
         }
 
@@ -474,6 +468,7 @@ public final class AshswornGameTests {
             }
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
             player.setHealth(400.0F);
+            players.add(player);
             return player;
         }
 
@@ -513,15 +508,14 @@ public final class AshswornGameTests {
             });
         }
 
-        void done(ServerPlayer... players) {
+        /** Also runs when the test fails, and then perhaps a second time: a test can fail after it. */
+        void done() {
             level.getEntitiesOfClass(AshswornWarden.class, new net.minecraft.world.phys.AABB(middle).inflate(COURT))
                     .forEach(AshswornWarden::discard);
-            for (ServerPlayer player : players) {
-                GameTestPlayers.remove(helper, player);
-            }
+            players.forEach(player -> GameTestPlayers.remove(helper, player));
+            players.clear();
             // The court must not stay as a roof over the tests beside it.
             fill(Blocks.AIR.defaultBlockState(), -1, HEADROOM);
-            force(false);
         }
     }
 
@@ -538,26 +532,18 @@ public final class AshswornGameTests {
     }
 
     /** A registered arena on the stage, high above the test position, with the warden as its statue. */
-    private record Temple(GameTestHelper helper, ServerLevel level, WardenArena arena) {
+    private record Temple(GameTestHelper helper, ServerLevel level, WardenArena arena, List<ServerPlayer> players) {
         static Temple create(GameTestHelper helper, String name) {
             ServerLevel level = helper.getLevel();
             WardenSite site = new WardenSite(helper.absolutePos(new BlockPos(1, HEIGHT, 1)), Direction.SOUTH);
             STAGE.build(new TempleCanvas(level, site, STAGE.layout(), site.world(STAGE.layout().bounds()),
                     level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.ASH, DEFINITION, site);
-            Temple temple = new Temple(helper, level, arena);
-            // The arena reaches past the test's own chunks; without a ticket the warden there may not tick for a while.
-            temple.force(true);
+            Temple temple = new Temple(helper, level, arena, new ArrayList<>());
+            GameTestStage.onFailure(helper, temple::done);
+            // The arena reaches past the test's own chunks: the statue itself can stand in the next one.
+            GameTestStage.force(level, site.origin(), 2);
             return temple;
-        }
-
-        private void force(boolean forced) {
-            BlockPos middle = arena.site().origin();
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
-                }
-            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -570,6 +556,7 @@ public final class AshswornGameTests {
             }
             player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(400.0);
             player.setHealth(400.0F);
+            players.add(player);
             return player;
         }
 
@@ -582,19 +569,21 @@ public final class AshswornGameTests {
             helper.assertTrue(warden.state() == WardenState.ACTIVE, "not awake: " + warden.state());
         }
 
-        void done(ServerPlayer... players) {
+        /** Also runs when the test fails, and then perhaps a second time: a test can fail after it. */
+        void done() {
+            if (WardenArenas.of(level).get(arena.id()) != arena) {
+                return;
+            }
             arena.reset(level);
             var warden = arena.warden(level);
             WardenArenas.of(level).remove(level, arena.id());
             if (warden != null) {
                 warden.discard();
             }
-            for (ServerPlayer player : players) {
-                GameTestPlayers.remove(helper, player);
-            }
+            players.forEach(player -> GameTestPlayers.remove(helper, player));
+            players.clear();
             // The stage must not stay as a roof over the tests beside it.
             clear(level, arena.site().world(STAGE.layout().bounds()));
-            force(false);
         }
     }
 

@@ -726,13 +726,51 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   tot de chunk scheduled ticks uitvoert en steekt dan pas aan; daarna exact (tick 19 nog aan, tick 21 flakkert). Vanzelf
   te laat laden is in 3 meetruns niet gevangen (telkens geladen op tick 0). Niet onderzocht: of de `warden is null`- en
   littekentests die in dezelfde runs faalden dezelfde wortel hebben (een test die op tick 0 een pas geladen chunk
-  gebruikt terwijl de server inhaalt).
+  gebruikt terwijl de server inhaalt). — **Onderzocht (2026-12-16, `f4/gametest-flakes-2`):** zie de regel over
+  `theFightGoalDoesNotTurnHimDuringHisBackhand` hieronder. Correctie op "loopt de server achter": de testserver wacht
+  nooit tussen ticks (`GameTestServer.waitUntilNextTick` doet alleen `runAllTasks`), dus dit speelt altijd, niet alleen
+  na een zware batch.
 - [infra] GameTest `aDispenserShootsThem` (`ArrowGameTests`, `defaultBatch`) faalde 1 van 5 volle runs op "Expected
   poison_arrow to exist": time-out van 100 ticks binnen één seconde na de start van de batch van 50 tests (de server
   haalde in). Vermoedelijk dezelfde wortel als de sluierlamp hierboven: de dispenser schiet op een scheduled tick, en die
   wacht tot de entities van de chunk geladen zijn. Niet onderzocht. Remedie zoals bij de lamp (eerst wachten op
   `areEntitiesLoaded` + `isPositionTicking`), eventueel als gedeelde helper voor tests die op scheduled ticks leunen.
   (bron: f4/small-fixes)
+- [infra] GameTests `theFightGoalDoesNotTurnHimDuringHisBackhand` (`motion_ash_goal`, "`warden` is null") en
+  `underARoofTheGroundMeltsItRisesAndThePoolSetsToAScar` (`risen_arrival_roof`, "Expected Magma Block, got Lava …
+  6,1,4") faalden samen in 1 van 5 volle runs. (bron: f4/small-fixes) — **Afgehandeld (2026-12-16,
+  `f4/gametest-flakes-2`):** drie fouten in de testhulpen, geen fout in de mobs. Gemeenschappelijke grond: de testserver
+  wacht nooit tussen ticks (~250 per seconde gemeten), dus chunks, licht en tickets, die naast de serverthread lopen,
+  lopen in ticks geteld achter. (1) Het framework wacht alleen tot de chunks van de eigen structuur entities ticken. Het
+  podium van `Temple` staat op +1/+1 van het structuurblok; staat dat blok op x of z = 15 van zijn chunk, dan staat het
+  beeld in de buurchunk, en die kan voor de entity-manager nog verborgen zijn: `addFreshEntity` slaagt,
+  `level.getEntity(uuid)` geeft null. De drie natuurlijke fouten hadden alle drie zo'n blok (x of z = 15), de vier
+  nagerekende groene runs niet. Met het beeld vastgezet in de oostelijke buurchunk en de oude hulp faalt de test in zijn
+  echte batch (na `dungeon_d5_build`) met precies deze melding (chunk bij de start zonder zichtbaarheid), en de daktest
+  in dezelfde run mee; met de nieuwe hulp 2 runs groen (de chunk was daar bij de start wel al zichtbaar). Rechtstreeks
+  nagebootst (chunk verborgen gemaakt): oud 5/5 rood, nieuw 5/5 groen (4 daarvan met de uiteindelijke `GameTestStage`).
+  (2) Een falende podiumtest bouwde niet af: podium (7446 blokken op y+50), arena, speler en bewaker bleven de rest van
+  de run staan, en het podium nam het hemellicht weg boven de tests eronder. De daktest lag in de rode run onder het
+  podium van de backhandtest; nagebootst 4/4 rood met exact de melding. (3) De afbouw liet de geforceerde chunks los;
+  een chunk heeft één forced-ticket, dus daarmee ook die van de buurtests in dezelfde batch: na het loslaten tickt de
+  chunk van een buurtest binnen de 5×5 geen entities meer (8 van 8 gemeten) en die test faalt (8 van 8; in de twee
+  metingen waarin hij al op het licht wachtte, bleef zijn Risen stilstaan). Het framework laat aan het eind van de batch
+  zelf alles los. Nieuw: `gametest/GameTestStage` (`force` wacht tot elke chunk entities tickt en laat niet los;
+  `onFailure` bouwt ook bij falen af), gebruikt door `Court` en `Temple` in `AshswornGameTests`. Bij het nabootsen bleek
+  ook de daktest zelf te gokken: 20 ticks na het bouwen van zijn dak stond het licht nog niet als vlak ernaast een
+  podium was afgebroken (4 van 6 rood, zonder loslaten). Hij wacht nu tot het licht staat zoals hij het bouwde (dak
+  overal, gat open): daarna 6 van 6 groen. Een afgesloten gat faalt met "the test needs open sky over the hole". Niet
+  verklaard: waarom de buurchunk juist na `dungeon_d5_build` zo vaak nog verborgen is (natuurlijk 3 van 3 fouten,
+  vastgezet in 1 van 3 runs; op verse chunks nagebootst 1 tot 3 van 40 starts, en bij 156 echte teststarts hadden er 3
+  een verborgen buurchunk).
+- [infra] Dezelfde eigen force-hulp (forceren zonder wachten, loslaten in de afbouw, geen afbouw bij falen) staat nog in
+  `SealWardenGameTests`, `SunWardenGameTests`, `UnboundWardenGameTests`, `VeilWardenGameTests`, `WardenMotionGameTests`,
+  `VeilDungeonGameTests`, `DungeonDisplayGameTests`, `DungeonEncounterGameTests` en `DungeonRuntimeGameTests`: omzetten
+  naar `GameTestStage`. Niet per class nagegaan welke van de drie fouten er echt kan optreden. (bron:
+  f4/gametest-flakes-2)
+- [infra] `underTheOpenSkyItPassesHighOverItsTargetAndDives` (`RisenArrivalGameTests`) wacht nog een vast aantal ticks
+  (`LIGHT_TICKS` = 20) op zijn geforceerde chunks. Niet zien falen; zelfde soort gok als bij de daktest.
+  (bron: f4/gametest-flakes-2)
 
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
