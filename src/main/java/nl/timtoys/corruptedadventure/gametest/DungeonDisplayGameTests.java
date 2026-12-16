@@ -9,7 +9,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -175,7 +174,7 @@ public final class DungeonDisplayGameTests {
                     List.of(bounds), List.of(), Map.of());
             String id = "gametest_d4b_" + name;
             Dungeons.of(level).add(id, plan, null, List.of());
-            force(level, site, true);
+            GameTestChunks.hold(level, site.origin(), 1);
             ServerPlayer player = GameTestPlayers.survival(helper);
             Vec3 at = Vec3.atBottomCenterOf(site.world(0, 0, -2));
             player.teleportTo(at.x, at.y, at.z);
@@ -192,19 +191,6 @@ public final class DungeonDisplayGameTests {
             BoundingBox box = site.world(new BoundingBox(x0, y0, z0, x1, y1, z1));
             BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
                     .forEach(pos -> level.setBlock(pos, state, 2));
-        }
-
-        /**
-         * Entities tick only with the chunks round them loaded; forced chunks are loaded at once. Counted
-         * ({@link ForcedChunks}): the halls of the batch stand in the same chunks.
-         */
-        private static void force(ServerLevel level, WardenSite site, boolean forced) {
-            ChunkPos middle = new ChunkPos(site.origin());
-            if (forced) {
-                ForcedChunks.hold(level, middle, 1);
-            } else {
-                ForcedChunks.release(level, middle, 1);
-            }
         }
 
         DungeonInstance dungeon() {
@@ -250,7 +236,6 @@ public final class DungeonDisplayGameTests {
 
         void done() {
             Dungeons.of(level).remove(id);
-            force(level, site, false);
             GameTestPlayers.remove(helper, player);
         }
     }

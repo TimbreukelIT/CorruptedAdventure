@@ -113,6 +113,10 @@ Kanttekeningen bij de metingen:
    | `Done` nieuwe wereld | 10,3 / 11,1 s | 9,4 / 9,2 s |
    | `Done` herstart | 0,97 s | 0,99 s |
 
+   Deze tabel is met 48 hoeken gemeten. Met de strengere zoeker (96 hoeken, `f4/veil-flip`, 2026-12-16) op een belaste machine:
+   zoektocht 3303 / 2559 ms, `Done` 11,5 / 11,9 s; 48 in dezelfde sessie 2476 / 3470 ms en 10,6 / 13,2 s. Plek en plan byte-gelijk aan de
+   directe berekening op 6 zaden (`D5.md` "Strengere zoeker op de preplan").
+
    Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na (17/17 bestanden), op
    beide zaden en na een herstart, ook op main `bae6f2d3`; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
    forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
@@ -195,11 +199,13 @@ Kanttekeningen bij de metingen:
     van een batch staan boven elkaar in dezelfde chunks, de runner zet de batch elke run op een andere plek, en `Rig.done`
     liet met `setChunkForced(false)` de chunks los onder de tests die nog liepen: lag de vloerbox (+ marge) in een chunk die
     alleen de rig vasthield, dan werd het mechanisme overgeslagen en viel de vloer nooit. In de gefaalde run lag de box op
-    z 13–15 van zijn chunk, met marge dus net over de rand. Opgelost met geteld vasthouden (`gametest/ForcedChunks`, zoals
-    D7 al deed) in `DungeonRuntimeGameTests`, `DungeonDisplayGameTests` en `DungeonEncounterGameTests`; daarna 4 volle runs
-    219/220 (rood alleen `nextToBigWaterItRisesOutOfIt`).
+    z 13–15 van zijn chunk, met marge dus net over de rand. Tegelijk en los hiervan vond `f4/gametest-flakes` dezelfde
+    oorzaak en loste hem op main op (`gametest/GameTestChunks`: een test laat zijn chunks nooit los, de runner doet dat aan
+    het eind van de batch). Mijn eigen getelde variant (4 volle runs 219/220) is bij de merge met main vervallen.
     **Eindstand:** `build` 1818 unit tests groen; rooktest server + 1 client op een nieuwe wereld (`/ca warden tp`, daarna 9
     knopen, alle 7 secties betreden): langste controller-tick 22,9 ms, geen WARN/ERROR van de mod in server- of clientlog.
+    Op de merge met main `32dcf55a`: `build` 1820 unit tests, `runGameTestServer` 220/220, dezelfde rooktest: langste
+    controller-tick 56 ms (de eerste tick na de teleport: opzoeken 24 ms, mechanismen 31 ms), geen WARN/ERROR van de mod.
     **Wat blijft, en niet van de dungeon-runtime is:** (a) de teleport zelf wacht 4–6 s op de doelchunk
     (`Entity.setPosRaw` → `getChunk`, NeoForge; elke `/tp` naar nieuw terrein); (b) een vanilla `VaultBlockEntity` (de mod
     plaatst er geen: vermoedelijk een trial chamber onder de route) wacht bij zijn eerste tick ~1,2 s op een buurchunk
@@ -219,7 +225,8 @@ glimp door het torenvenster (na de schilfix), 16 plankaarten van 3 seeds.
   boog +39 (`/ca ring`, seed 20260930). Oorzaak: de voorkant van het klooster volgt de grens maar op een kwartslag; op de helft
   van de grens helt de geul daardoor naar buiten. Fix: de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant
   ligt en de boog in ring 2 (`VeilSiteFinder.runsOutward`). Na de fix in een nieuwe wereld: geul −38, arena −18, boog +24
-  (ring 1 → ring 2). Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
+  (ring 1 → ring 2); over 12 seeds overal ring 1 → ring 2, zoektijd 3,1–5,8 s (vóór 2,5–6,1). Besluit gebruiker: optie 1.
+  Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
   het centrum (Zon en Ontbonden via `defaultSpot`, Asgezworene van de kloof af, die radiaal naar buiten ligt): geen fout daar.
   **Lijst voor D9–D11:** een dungeon die van ring n naar ring n+1 loopt, legt dat vast met een test op het plan (`node.*` in
   effectieve afstand) op de plek die `locate` kiest, over meerdere seeds.

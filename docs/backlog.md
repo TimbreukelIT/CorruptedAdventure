@@ -662,7 +662,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Tempelbescherming dekt geen van buiten vallend zand/grind. (bron: W0)
 
 - `structures` (W4): laat `TempleDesign.locate` op reliëf kiezen (`HeightContext`), zodat De Geketende Put niet met een ravijn voor de poort in `sundered_reach` kan belanden.
-- [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Sinds 2026-12-10 faalt `it starts in the water` in elke volledige run (d8-int, 219 GameTests), dus niet meer flaky maar stuk. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09)
+- [mobs] GameTest `nextToBigWaterItRisesOutOfIt` (De Verloren Hoeder) is flaky: in de gedeelde batch komt de Hoeder soms op in het zwembad van de buurtest (`in the pool` faalt); in een eigen batch faalt `it starts in the water` juist altijd, dus de test leunt op twee zwembaden. Sinds 2026-12-10 faalt `it starts in the water` in elke volledige run (d8-int, 219 GameTests), dus niet meer flaky maar stuk. Komst-zoektocht of testopzet nakijken. (bron: WINT 2026-12-09) — **Afgehandeld 2026-12-16 (testopzet, geen regressie in de mob):** `KeeperArrival.bigWater` zoekt via de heightmap (`MOTION_BLOCKING`) naar water binnen 32 blokken rond het doelwit en 24 omhoog/omlaag, en `runGameTestServer` zet alle tests van een run in één raster dat nooit wordt leeggemaakt, met de batches in hash-volgorde van hun namen. In de batchvolgorde sinds 2026-12-10 ligt de vloer van het Sluierklooster uit `VeilWardenGameTests` (y +79) over het zwembad: de heightmap ziet het water niet, de Hoeder komt door de lucht (gemeten op main `dcc28854`: alle zwembadkolommen hadden tempelsteen als top). De oudere flake (`in the pool`) is dezelfde afhankelijkheid van de buren: een kolom in het zwembad van de wisps-test ligt dichter bij de voorkeursafstand van 12 (16,5 → score 4,5) dan de beste eigen kolom (7,2 → score 4,8); met een proefzwembad op +14 rees hij 5 van 5 keer daarin op. Nu staan zwembad en speler van de drie `KeeperArrivalGameTests` in een eigen hemel 40 blokken onder de bouwgrens (niets erboven, alles eronder buiten het zoekbereik), controleert de test dat het zwembad open ligt voor de heightmap, en ruimt elke test zwembad, speler en Hoeder weer op, ook als hij faalt.
+- [mobs] VRAAG De Verloren Hoeder: de komst uit water telt alleen water onder open hemel (heightmap `MOTION_BLOCKING`); groot water onder een bladerdak, overhang of in een grot ziet hij niet, dan verschijnt hij in de lucht. Gewenst, of moet hij ook uit overdekt water kunnen oprijzen? (bron: keeper-water-test 2026-12-16)
 - [structures] Het Sluierklooster kost bij generatie ~9 s meer dan een controlegebied van 121 chunks (de andere tempels +1–3 s); kandidaat voor een perf-sessie. (bron: WINT 2026-12-09)
 - [infra] `anim_lint.py`: voet-op-de-grond-check in stance-vensters (oude MB-T-lijst) vraagt geometrie + pose-evaluatie; nu alleen visueel via `WardenBB.screenshot` met `clip`/`time`. (bron: MB-T)
 
@@ -670,7 +671,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
 - [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
 - [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
-- [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10) — *opgelost (first-resolve, 2026-12-16): `Rig.done` liet de geforceerde chunks los onder de andere tests van de batch (zelfde chunks, plek per run anders), waarna het mechanisme werd overgeslagen; nu geteld via `gametest/ForcedChunks`. 4 volle runs groen.*
+- [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10) — **Afgehandeld 2026-12-16 (`f4/gametest-flakes`, testopzet):** de vijf tests van `dungeon_d4` staan in dezelfde chunks en elke `Rig.done` deed `setChunkForced(…, false)` over 5×5 chunks. Geforceerde chunks zijn één gewone verzameling per level (geen telling), dus de test die het eerst klaar is (protect/respawn/catch na 3–4 ticks) haalde de chunks weg onder de tests die nog liepen, ook de chunk van de teststructuur zelf; een mockspeler houdt geen chunks vast. Daarna stopt `DungeonInstance.apply` op `!level.hasChunksAt(box)`: de vlag `crumble.floor` staat, de vloer blijft liggen (gemeten: `transient=[crumble.floor]` naast `applied={floor=false}`, `getForcedChunks()` leeg). De test laadde met zijn eigen `getBlockState` per tick alleen de chunk van het middelste vloerblok opnieuw: hij slaagde als de 3×3-vloer in één chunk lag en faalde als die over een chunkgrens lag, dus bij oorsprong x mod 16 ∈ {14, 15} of z mod 16 ∈ {12, 13} (≈23 % van de willekeurige startposities van een run; alle 7 rode runs voldoen eraan, de nagemeten groene niet). De waarneming van eerder die dag (3 van 7 rood, 0 van 5 met één test minder in de batch ervoor) was dus toeval per run, geen invloed van de batch ervoor. Nu houden alle GameTests hun chunks vast via `gametest/GameTestChunks.hold` en laat geen test ze meer los (de runner doet dat aan het eind van de batch); `GameTestChunksUseTest` weigert een losse `setChunkForced` in `gametest/`. Proef zonder eigen blokuitlezing per tick: vóór de wijziging viel de vloer 2 van 2 keer niet, erna (vloer bewust over een chunkgrens gelegd) 3 van 3 keer wel. De fout in de runtime zelf (wissel wordt niet ingehaald) staat hieronder als aparte regel.
+- [structures] Dungeon-runtime (D4): een mechanismewissel die `DungeonInstance.apply` overslaat omdat de chunks van zijn box niet geladen zijn (`!level.hasChunksAt`), wordt niet ingehaald als het mechanisme al eens is toegepast. De herkansing in `tick()` kijkt alleen naar `applied.size() < plan.mechanisms().size()` (nog nooit toegepast), terwijl het commentaar erboven „whenever a mechanism's chunks were not there yet” zegt. Bewijs: trace 2026-12-16 in de GameTest, 250 ticks lang `transient=[crumble.floor]` naast `applied={floor=false}` en een vloer die blijft liggen. In het spel niet gezien; afgeleid: een vlag die omgaat terwijl een deel van de dungeon niet geladen is (deur of vloer ver van de speler die de vlag zet) laat de blokken in de oude stand, vermoedelijk tot de instantie opnieuw laadt. `D4.md` legt alleen „idempotent; na laden alles instant opnieuw toepassen” vast, dus niet gebouwd. Voorstel: herkansen zolang de gewenste stand ≠ `applied`. (bron: gametest-flakes 2026-12-16) — *opgelost (first-resolve, 2026-12-16): `DungeonInstance.awaitingChunks` onthoudt een overgeslagen mechanisme en de herkansing in `tick()` (elke 20 ticks, instant) past het toe zodra de chunks in het geheugen zijn (`LoadedChunks`).*
+- [infra] Een GameTest die faalt, bereikt zijn eigen opruiming niet en laat zijn bouwsel staan; dat geeft volgfouten in latere batches van dezelfde run. Gezien 2026-12-16: `AshswornGameTests.theFightGoalDoesNotTurnHimDuringHisBackhand` faalde (wachter null, zie de regel over `whenItsFightersDie…`), zijn podium van 61×61 basalt bleef 48 blokken boven de testplek staan en lag over de hemelcel van `RisenArrivalGameTests.underARoofTheGroundMeltsItRisesAndThePoolSetsToAScar` (11 en 18 blokken verderop): „Expected Magma Block, got Lava” op (6,1,4), omdat de cel geen open hemel meer had. Mogelijk verklaart dit ook eerdere losse „Risen-lava”-reds; niet nagegaan. Spelers verlaten de server nu vanzelf aan het eind van hun test (`GameTestPlayers`, via een `GameTestListener`); hetzelfde voor bouwsels en arena's (opruimen in `testFailed`) is niet gebouwd: elke testklasse heeft een eigen `done`. (bron: gametest-flakes 2026-12-16)
 - [infra] `/ca dungeon sweep <kind> <n>` klopt alleen voor het zaad van de draaiende wereld: `SpotContext.surface/floor` lezen de hoogtes van de draaiende overworld (`WardenSites.sampled`) en `RingLayout.current()` is die van de wereld, dus de plek (x/z) is voor elk geveegd zaad dezelfde en de oorsprong-Y een mengsel. Gemeten 2026-12-10: sweep zei 20260936 → [1174, 52, −991], de echte wereld van 20260936 heeft [1295, 74, 781]. Ook de ring-afhankelijke dichtheidsfuncties lezen `RingLayout.current()`. Een echte sweep vraagt een `SpotContext` met eigen hoogtebron + eigen `RingLayout` per zaad, of per zaad een wereld (`dungeon-scan.sh` doet dat al). (bron: INT-E)
 
 ### dungeons (D5)
@@ -678,7 +681,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan)); met de strengere zoeker (96 hoeken, vflip 2026-12-16) 2,2–4,2 s op een belaste machine, ~0,6 s meer dan 48 (`D5.md` "Strengere zoeker op de preplan")*
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
@@ -713,7 +716,25 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
 - [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
   2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
-  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
+  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs) —
+  **Afgehandeld (2026-12-16, `f4/small-fixes`):** de lamp is in orde, de test stak hem te vroeg aan. De klok is een
+  scheduled tick, en `LevelTicks` voert die pas uit als de chunk `areEntitiesLoaded && isPositionTicking` is (vanilla,
+  geldt voor elke scheduled tick); een GameTest start al bij `isPositionEntityTicking`, vóór de entities van de chunk van
+  schijf gelezen zijn (asynchroon, wandkloktijd). Loopt de server achter, dan haalt hij in met ticks van ~0,5 ms (gemeten:
+  80 ticks in 43 ms) en zijn 21 ticks voorbij vóór het lezen klaar is. In de drie rode logs start `dungeon_d5b` in dezelfde
+  seconde als de twee batches ervoor, direct nadat `aResetDuringAStringLeavesNothingForTheNextFight` op tick 0 faalde.
+  Nagebootst door de entity-status van de chunk 40 ticks op `PENDING` te houden: de oude test faalt 3/3 met precies deze
+  melding (tick 21: `LIT`, entities niet geladen, timer staat nog klaar), de nieuwe volgorde slaagt 3/3. De test wacht nu
+  tot de chunk scheduled ticks uitvoert en steekt dan pas aan; daarna exact (tick 19 nog aan, tick 21 flakkert). Vanzelf
+  te laat laden is in 3 meetruns niet gevangen (telkens geladen op tick 0). Niet onderzocht: of de `warden is null`- en
+  littekentests die in dezelfde runs faalden dezelfde wortel hebben (een test die op tick 0 een pas geladen chunk
+  gebruikt terwijl de server inhaalt).
+- [infra] GameTest `aDispenserShootsThem` (`ArrowGameTests`, `defaultBatch`) faalde 1 van 5 volle runs op "Expected
+  poison_arrow to exist": time-out van 100 ticks binnen één seconde na de start van de batch van 50 tests (de server
+  haalde in). Vermoedelijk dezelfde wortel als de sluierlamp hierboven: de dispenser schiet op een scheduled tick, en die
+  wacht tot de entities van de chunk geladen zijn. Niet onderzocht. Remedie zoals bij de lamp (eerst wachten op
+  `areEntitiesLoaded` + `isPositionTicking`), eventueel als gedeelde helper voor tests die op scheduled ticks leunen.
+  (bron: f4/small-fixes)
 
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
@@ -775,6 +796,16 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   `perftest:vanilla` (f4/det-veil deed dat met een server met `--perf` en een extra dimensie in `areas.DIMS`, regio's in
   `dimensions/perftest/vanilla/region`). (bron: f4/det-veil)
 
+### dungeons (vflip, teststop 2026-12-10)
+- [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging (lo = seed ^ zout, hi vast per soort):
+  de eerste double hangt bijna alleen van `hi` af zolang de hoge bits van de seed alle 0 of alle 1 zijn. Elke getypte kleine
+  seed (12345, de testseeds 20260930–41, ook negatief) en seeds rond ±2^63 starten zo op dezelfde hoek of precies tegenover
+  (review vflip: 342,35° of 162,35° op alle 12 testseeds van `VeilSiteDirectionTest`, ook `Long.MAX_VALUE`/`MIN_VALUE`).
+  Zon en Ontbonden (`defaultSpot`) staan daardoor op alle D8-seeds op dezelfde plek (Zon 2819…2901, −1997…−2054; Ontbonden
+  2641…2679, −7499…−7607), en het Sluierklooster begint zijn zoektocht overal daar. Tests over meerdere seeds meten zo één plek.
+  Oplossing: een mengende seed (`XoroshiroRandomSource(long)` of `RandomSupport.upgradeSeedTo128bit`); verschuift alle
+  tempelplekken (alleen nieuwe werelden). (bron: vflip)
+
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
 - [atmosphere] `client/weather/CameraShake` (ring 3) en `client/entity/warden/fx/WardenShake` samenvoegen tot één camera-shake. (bron: MOTION §5, MB-C)
@@ -800,11 +831,11 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Ontbonden: de platforms kantelen nog niet vóór ze vallen (BlockDisplay-kanteling, §5b "later"); nu brokkelt de rand 20 t eerder af. (bron: M4)
 
 ## Uit de integratie van fase 4 motion (INT-M, 2026-12-10)
-- [textures] `the_veil_warden_veil.png` (512 × 3200: 8 frames van 512 × 400) heeft een `.mcmeta` zonder `width`/`height`; GeckoLib verwacht dan vierkante frames en logt op elke client "size 512,3200 is not multiple of frame size 512,512". `"height": 400` (en `"width": 512`) in de `.mcmeta` zetten en de sluieranimatie van fase 2 controleren. Sinds W1 (`b5c0946f`). (bron: INT-M)
+- [textures] `the_veil_warden_veil.png` (512 × 3200: 8 frames van 512 × 400) heeft een `.mcmeta` zonder `width`/`height`; GeckoLib verwacht dan vierkante frames en logt op elke client "size 512,3200 is not multiple of frame size 512,512". `"height": 400` (en `"width": 512`) in de `.mcmeta` zetten en de sluieranimatie van fase 2 controleren. Sinds W1 (`b5c0946f`). (bron: INT-M) — **Afgehandeld (2026-12-16, `f4/small-fixes`):** `"width": 512, "height": 400` in de `.mcmeta` en in de generator `tools/textures/veil_warden_model.py` (die schreef hem zonder maten; opnieuw draaien geeft dezelfde PNG's en geo). 3200 / 400 = 8 frames. De andere 63 `.png.mcmeta`'s nagerekend: de drie andere entity-overlays hadden hun maten al, bij de blok- en itemtextures gaat het beeld op in de framemaat. Client met een wakkere Sluierwachter: geen `ERROR` meer in de log, en bij `/tick freeze` verschillen twee shots alleen in de zoom van de mantel (de sluier beweegt). Let op bij de teststop: vóór de fix wees GeckoLib de animatie af; het blad van 8 frames bleef dan vermoedelijk één stilstaande texture over UV's voor één frame (afgeleid uit GeckoLib's code en de INT-M-shot `veil-sweep-dev1.png`, niet zelf vóór en na vergeleken), dus de mantel ziet er nu anders uit (een dichte grijze mantel met rafelzoom, zoals de generator hem schildert).
 - [infra] Een 2-clienttest met kunstmatige latency (`MOTION.md` §4 INT-M) kan niet: `tools/test/client.sh` heeft geen vertraagde verbinding. Een kleine proxy of een `-Dnetty`-vertraging in de dev-client zou het mogelijk maken. (bron: INT-M)
 - [mobs] Sluier: de schaduw (`shadowRadius` 2,2) blijft zichtbaar als hij gesluierd is; `getShadowRadius` × alpha in de renderer. Bestond al. (bron: INT-M review)
 - [mobs] Asgezworene: besluipen zonder padvinding (`WardenMoveControl` recht op de wantedPosition, vroeger `navigation.moveTo`). Een prooi ver achter een van de acht zuilen terwijl de greep afkoelt: hij drukt tegen de zuil. Twijfel: vanilla-botsing laat hem meestal langs de zijkant glijden; bekijken bij de teststop. (bron: INT-M review)
-- [infra] Flaky GameTest `SealWardenGameTests.whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (batch `warden_give_up`): één keer in INT-M `warden` null direct na `arena.wake` (de nieuw gespawnde wachter nog niet te vinden via `level.getEntity`, vermoedelijk een entity-sectie die nog niet zichtbaar is), de run erna groen. Wachten tot `arena.warden(level)` er is, of de wachter uit `spawnWarden` teruggeven. (bron: INT-M)
+- [infra] Flaky GameTest `SealWardenGameTests.whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (batch `warden_give_up`): één keer in INT-M `warden` null direct na `arena.wake` (de nieuw gespawnde wachter nog niet te vinden via `level.getEntity`, vermoedelijk een entity-sectie die nog niet zichtbaar is), de run erna groen. Wachten tot `arena.warden(level)` er is, of de wachter uit `spawnWarden` teruggeven. (bron: INT-M) — **Vermoedelijk afgehandeld 2026-12-16 (`f4/gametest-flakes`):** dezelfde fout die dag één keer in `AshswornGameTests.theFightGoalDoesNotTurnHimDuringHisBackhand` (`warden` null na `wake`; testplek x mod 16 = 15, de arena ligt dan in de buurchunk van de teststructuur). De rode test zelf is niet opnieuw gezien, het mechanisme wel gemeten: direct na `setChunkForced` is een chunk nog niet zichtbaar voor entities (de testserver tickt door zonder de chunktaken af te wachten) en een entity die er dan in komt, vindt `level.getEntity` niet. In 3 volle runs gold dat bij 17, 18 en 23 van de 78 keer vasthouden voor minstens één chunk. `GameTestChunks.hold` draait nu de chunktaken tot in alle vastgehouden chunks entities ticken (langste wachttijd 216 ms; daarna 0 van 78 niet-tickend), vóórdat de test zijn wachter wekt. De wachter uit `spawnWarden` teruggeven is niet gebouwd.
 
 ### dungeons (preplan, 2026-12-10)
 - [structures] Een nieuwe wereld wacht nog op de tempelplekken: elke chunk vraagt in `WardenSitePlacement.isPlacementChunk` (en bomen
@@ -829,6 +860,28 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
   (bron: preplan-review)
 
+### dungeons (teststop-D ronde 2, fotowandeling 2026-12-16)
+Details, plekken en shots: `docs/plans/dungeons/onderkerk-routegids.md` §5–§6.
+- [structures] De Onderkerk is over te slaan: de aardverschuiving aan de ring 2-kant loopt als helling tot op de bovengalerij
+  van het klooster (lokaal y +6), vandaar 6 omlaag het hof in; de binnenpoort staat open naar het poorthuis met hendel en haard.
+  Seed 20260930: 334 99 −1491 → 334 99 −1465. Uit hoogteprofiel en beeld, niet fysiek gelopen. Ontwerpkeuze (dicht of
+  sluiproute). (bron: teststop-d2)
+- [structures] Geen sluierlamp in de duiker, anders dan concept A6 ("leren: één lamp in een bocht"): de broeder in de duiker is
+  nooit te raken en de regel "licht maakt vast" wordt niet geleerd vóór de onderkerk. Ook mistbron en torenvoet hebben geen
+  lamp. Ontwerpkeuze. (bron: teststop-d2)
+- [structures] Vindbaarheid van De Onderkerk: de duiker leest niet als ingang, lampen die uit zijn vallen niet op, twee lampen
+  en de kapitteldeur hebben geen zichtbaar verband, na de miniboss wijst niets naar de mistpoort, de voet van de torentrap ligt
+  in de mistbron aan de overkant van de deur. Voorstellen B1–B6 in de routegids, voor een sparring. (bron: teststop-d2)
+- [structures] Op seed 20260930 hangt de duikermond 3 blokken boven de geulbodem en loopt de brondeur door de noordoostelijke
+  verhoging van de mistbron. Fix onderweg op `f4/stair-headroom`; hier alleen genoteerd omdat de shots van ronde 2 het nog tonen.
+  (bron: headroom, teststop-d2)
+- [progression] Niets in de dungeon of het hof vertelt dat de vier sokkels een zielkristal uit de Nether van ring 1 vragen; wie
+  zonder kristallen het hof bereikt, loopt vast. Fase 5 (quests, lore). (bron: teststop-d2)
+- [infra] `tools/test/py/walk.py` zet de speler in spectator, en spectators krijgen geen dungeonmist: een fotowandeling door een
+  dungeon vraagt een creative-modus (teleport op voethoogte, één F2 per pose; een bewegende mist wordt nooit "stabiel"). Bij het
+  valhek van het Sluierklooster bleven twee F2-screenshots 3 minuten uit terwijl de client doorrenderde; oorzaak onbekend.
+  (bron: teststop-d2)
+
 ### dungeons (first-resolve, 2026-12-16)
 - [structures] `SectionSnapshot.capture` (`ArenaSnapshot.capture` over de restore-boxen van een sectie) en `SwapMechanism` bij het
   einde van een sluit-animatie lezen nog blokken zonder te vragen of de chunks in het geheugen zijn. Bewust (een sectie moet
@@ -840,11 +893,6 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Een mechanisme waarvan de box tegen de rand van het geladen gebied ligt (buurchunk zonder FULL-ticket) wordt pas
   toegepast als de speler één chunk dichterbij is; vroeger laadde het die buurchunk synchroon. Op ≥ 160 blokken, niet te
   zien; bekijken als een dungeon ooit groter wordt dan de kijkafstand. (bron: first-resolve)
-- [mobs] De GameTest-rigs van de wachters (`AshswornGameTests`, `SunWardenGameTests`, `SealWardenGameTests`,
-  `UnboundWardenGameTests`, `VeilWardenGameTests`, `WardenMotionGameTests`, `RisenArrivalGameTests`) en `VeilDungeonGameTests`
-  laten hun geforceerde chunks nog ongeteld los (`setChunkForced(false)` in `done`): tests in dezelfde batch kunnen elkaars
-  chunks ontladen. Overzetten op `gametest/ForcedChunks`; mogelijk de oorzaak van de zeldzame flake
-  `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (niet onderzocht). (bron: first-resolve)
 - [infra] Teleport naar nieuw terrein blokkeert de server 4–6 s: `Entity.setPosRaw` laadt de doelchunk synchroon (NeoForge),
   ook bij `/ca warden tp`, `/ca dungeon tp` en `/tp`. Voor dev-commando's kan een ticket + wachten tot de chunk er is; een
   haardteleport gaat naar al gegenereerd terrein. (bron: first-resolve)

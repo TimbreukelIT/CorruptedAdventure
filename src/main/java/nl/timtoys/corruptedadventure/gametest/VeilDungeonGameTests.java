@@ -36,6 +36,7 @@ import nl.timtoys.corruptedadventure.dungeon.runtime.anim.MechanismAnimator;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonBlueprint;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout;
 import nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonSystem;
+import nl.timtoys.corruptedadventure.entity.dungeon.Mistborn;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
 import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import nl.timtoys.corruptedadventure.temple.TempleCanvas;
@@ -91,6 +92,7 @@ public final class VeilDungeonGameTests {
         for (BlockPos lamp : VeilDungeonLayout.CRYPT_LAMPS) {
             helper.assertTrue(level.getBlockState(site.world(lamp)).getBlock() instanceof VeilLampBlock, "a lamp at " + lamp);
         }
+        theCulvertLampMakesItsBrotherFast(helper, level, site);
         helper.startSequence()
                 .thenIdle(TICKS)
                 .thenExecute(() -> {
@@ -107,6 +109,24 @@ public final class VeilDungeonGameTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The lesson in the culvert (31 A6), in the dungeon as built: the lamp stands in its niche on the landing, and the
+     * spot where the one brother rises is in a burning lamp's circle only while this lamp burns.
+     */
+    private static void theCulvertLampMakesItsBrotherFast(GameTestHelper helper, ServerLevel level, WardenSite site) {
+        BlockPos lamp = site.world(VeilDungeonLayout.CULVERT_LAMP);
+        BlockState off = level.getBlockState(lamp);
+        helper.assertTrue(off.getBlock() instanceof VeilLampBlock && !VeilLampBlock.isLit(off), "the culvert's lamp, unlit: " + off);
+        BlockPos front = site.world(VeilDungeonLayout.CULVERT_LAMP.south());
+        helper.assertTrue(level.getBlockState(front).getCollisionShape(level, front).isEmpty(), "the niche opens on the landing");
+        Vec3 brother = Vec3.atBottomCenterOf(site.world(VeilDungeonLayout.CULVERT_BROTHER));
+        helper.assertFalse(Mistborn.inLight(level, brother), "mist while the lamp is out");
+        level.setBlock(lamp, off.setValue(VeilLampBlock.PHASE, VeilLampBlock.Phase.LIT), FLAGS);
+        helper.assertTrue(Mistborn.inLight(level, brother), "fast in the lamp's light");
+        level.setBlock(lamp, off, FLAGS);
+        helper.assertFalse(Mistborn.inLight(level, brother), "mist again once it is out");
     }
 
     /** Without a player near: the lamps speak to the dungeon by their signal, flags apply the mechanisms at once. */
@@ -270,19 +290,11 @@ public final class VeilDungeonGameTests {
             WardenSite site = VeilDungeonGameTests.site(helper);
             DungeonPlan plan = VeilDungeonGameTests.plan(level, site);
             String id = "gametest_d5_" + name;
-            force(level, site.world(plan.bounds()), true);
+            GameTestChunks.hold(level, site.world(plan.bounds()));
             List<DungeonSystem> systems = new ArrayList<>(List.of(new VeilDungeonSystem()));
             systems.addAll(List.of(others));
             Dungeons.of(level).add(id, plan, null, systems);
             return new Onderkerk(helper, level, id, site, plan, new ArrayList<>());
-        }
-
-        private static void force(ServerLevel level, BoundingBox box, boolean forced) {
-            for (int cx = SectionPos.blockToSectionCoord(box.minX()); cx <= SectionPos.blockToSectionCoord(box.maxX()); cx++) {
-                for (int cz = SectionPos.blockToSectionCoord(box.minZ()); cz <= SectionPos.blockToSectionCoord(box.maxZ()); cz++) {
-                    level.setChunkForced(cx, cz, forced);
-                }
-            }
         }
 
         DungeonInstance dungeon() {
@@ -348,7 +360,6 @@ public final class VeilDungeonGameTests {
             for (BlockPos pos : placed) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), FLAGS);
             }
-            force(level, site.world(plan.bounds()), false);
         }
     }
 }

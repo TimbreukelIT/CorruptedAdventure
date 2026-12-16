@@ -60,7 +60,7 @@ public final class RisenArrivalGameTests {
     public static void underTheOpenSkyItPassesHighOverItsTargetAndDives(GameTestHelper helper) {
         floor(helper, Blocks.GRASS_BLOCK);
         ServerPlayer player = playerAt(helper, 4.5, 1.0, 4.5, 0.0F);
-        forceChunks(helper, true);
+        GameTestChunks.hold(helper.getLevel(), helper.absolutePos(new BlockPos(4, 0, 4)), PASS_CHUNKS);
         helper.startSequence()
                 .thenExecuteAfter(LIGHT_TICKS, () -> {
                     helper.assertTrue(RisenArrival.underOpenSky(helper.getLevel(), player), "the test needs open sky");
@@ -79,7 +79,6 @@ public final class RisenArrivalGameTests {
                 .thenExecute(() -> {
                     risen(helper, player).discard();
                     GameTestPlayers.remove(helper, player);
-                    forceChunks(helper, false);
                 })
                 .thenSucceed();
     }
@@ -249,17 +248,6 @@ public final class RisenArrivalGameTests {
         player.moveTo(at.x, at.y, at.z, yaw, 0.0F);
         player.setYHeadRot(yaw);
         return player;
-    }
-
-    private static void forceChunks(GameTestHelper helper, boolean forced) {
-        BlockPos middle = helper.absolutePos(new BlockPos(4, 0, 4));
-        int cx = middle.getX() >> 4;
-        int cz = middle.getZ() >> 4;
-        for (int x = cx - PASS_CHUNKS; x <= cx + PASS_CHUNKS; x++) {
-            for (int z = cz - PASS_CHUNKS; z <= cz + PASS_CHUNKS; z++) {
-                helper.getLevel().setChunkForced(x, z, forced);
-            }
-        }
     }
 
     private static void floor(GameTestHelper helper, Block block) {
