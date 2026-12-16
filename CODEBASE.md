@@ -1841,10 +1841,13 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   2026-12-10):** `VeilSiteFinder.runsOutward` laat alleen plekken door waar de dungeon van ring 1 naar ring 2 loopt: duikermond
   (`MOUTH_X/Z`) ≥ `LEAN` (6) effectieve afstand binnen grens én arena, de dichtstbije boogplek
   (`VeilDungeonLayout.ARCH_NEAREST_X`, −41; `ARCH_GAP` deelt de embed) ≥ 6 erbuiten. De voorkant (`front` = `inward.getClockWise()`)
-  volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 48 hoeken per offset en filtert vóór het scoren.
+  volgt de grens maar op een kwartslag, en het klooster is niet symmetrisch. Daarom monstert de zoeker 96 hoeken per offset (één constante `ANGLES`; 24 vóór de check, 48 tussendoor op main: ruwere plekken) en filtert vóór het scoren; ~50–65 plekken blijven over.
   Preplan (2026-12-10): vóór elke 24 kandidaten eerst hun eerste 5 monsters (midden + hoeken) tegelijk
   (`SpotContext.prefetchSurfaces`), dan ongewijzigd sequentieel scoren: zelfde plek (een ruiskolom kost ~30 ms aan de grens);
-  de zoektocht loopt in `DungeonPreparation`. Gemeten op main `bae6f2d3`: 2,7–2,9 s → 1,8–2,0 s.
+  de zoektocht loopt in `DungeonPreparation`. Voorbereiding en structure-plaatsing delen die ene zoektocht (`WardenSites.prepare`/`spot` →
+  `locate` → `find`); de prefetch vult alleen de hoogtecache. Gemeten (2026-12-16, 12 seeds, belaste machine): 2,2–4,2 s met 96 hoeken
+  (48 in dezelfde sessie ~0,6 s korter, met 48 op main `bae6f2d3` 2,7–2,9 s → 1,8–2,0 s); plek en plan byte-gelijk aan de directe
+  berekening en tussen twee runs (`D5.md` "Strengere zoeker op de preplan").
 - **trappen (teststop 2026-12-10, `f4/dungeon-stairs`):** `BankStair`, `ViewArch`, `Culvert` via `Treads` (stootbordregel); `BonePit`
   bovenste tree in de knekelvloer (rand +x); `FontPlatforms` een tree per niveau (2 voor een verhoging van 2). Onderzoek
   `docs/research/dungeons/40-trappen.md`.
@@ -1857,8 +1860,8 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   beeld in de torennis, val van de Lantaarndrager → mistpoort lost op met displays, licht op de middenzuil)); de koppeling
   rosters/anims in `VeilDungeonBlueprintTest`, fogprofielen in `client/dungeon/VeilRegionProfilesTest`. Testnamen zonder klasseprefix: in een gewone server
   `/test run <methodenaam in kleine letters>`. Looprichting (vflip): unit `temple/veil/VeilSiteDirectionTest` (12 seeds: op
-  de plek van `locate` liggen `node.geul` < `node.arena` < `node.uitgang` in effectieve afstand, geul in ring 1, boog in ring 2;
-  de check van de zoeker klopt met het plan; de teststopplek van 20260930 valt af) en
+  de plek van `locate` liggen `node.geul` < arenamidden (oorsprong) < `node.uitgang` in effectieve afstand, geul in ring 1, boog in ring 2;
+  de check van de zoeker klopt met het plan, rondom en op de drie offsets, 3 seeds; de teststopplek van 20260930 valt af) en
   `VeilDungeonBlueprintTest.theArchNeverStandsNearerThanTheSiteFinderAssumes`.
 
 #### Encounters (D7, `mobs`)

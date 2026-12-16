@@ -679,7 +679,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan)); met de strengere zoeker (96 hoeken, vflip 2026-12-16) 2,2–4,2 s op een belaste machine, ~0,6 s meer dan 48 (`D5.md` "Strengere zoeker op de preplan")*
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
@@ -793,6 +793,16 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   basislijn in hetzelfde script (wereld c opnieuw vooruit, a/b afzetten tegen a/c), of een vanilla-controle in
   `perftest:vanilla` (f4/det-veil deed dat met een server met `--perf` en een extra dimensie in `areas.DIMS`, regio's in
   `dimensions/perftest/vanilla/region`). (bron: f4/det-veil)
+
+### dungeons (vflip, teststop 2026-12-10)
+- [structures] `SpotContext.random()` seedt `XoroshiroRandomSource(lo, hi)` zonder menging (lo = seed ^ zout, hi vast per soort):
+  de eerste double hangt bijna alleen van `hi` af zolang de hoge bits van de seed alle 0 of alle 1 zijn. Elke getypte kleine
+  seed (12345, de testseeds 20260930–41, ook negatief) en seeds rond ±2^63 starten zo op dezelfde hoek of precies tegenover
+  (review vflip: 342,35° of 162,35° op alle 12 testseeds van `VeilSiteDirectionTest`, ook `Long.MAX_VALUE`/`MIN_VALUE`).
+  Zon en Ontbonden (`defaultSpot`) staan daardoor op alle D8-seeds op dezelfde plek (Zon 2819…2901, −1997…−2054; Ontbonden
+  2641…2679, −7499…−7607), en het Sluierklooster begint zijn zoektocht overal daar. Tests over meerdere seeds meten zo één plek.
+  Oplossing: een mengende seed (`XoroshiroRandomSource(long)` of `RandomSupport.upgradeSeedTo128bit`); verschuift alle
+  tempelplekken (alleen nieuwe werelden). (bron: vflip)
 
 ## Uit fase 4 motion, client (MB-C, 2026-12-09)
 - [mobs] Keyframe-events van de wachters (shake, stof, voetstappen) vuren alleen als het model getekend wordt (GeckoLib verwerkt controllers alleen bij renderen): een slam achter je schudt niet. Oplossing: een klein server-event op het contact, of de body-controller van nabije wachters buiten beeld laten doorlopen. (bron: MB-C)
