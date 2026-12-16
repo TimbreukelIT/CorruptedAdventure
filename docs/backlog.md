@@ -713,7 +713,19 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
 - [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
   2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
-  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
+  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs) —
+  **Afgehandeld (2026-12-16, `f4/small-fixes`):** de lamp is in orde, de test stak hem te vroeg aan. De klok is een
+  scheduled tick, en `LevelTicks` voert die pas uit als de chunk `areEntitiesLoaded && isPositionTicking` is (vanilla,
+  geldt voor elke scheduled tick); een GameTest start al bij `isPositionEntityTicking`, vóór de entities van de chunk van
+  schijf gelezen zijn (asynchroon, wandkloktijd). Loopt de server achter, dan haalt hij in met ticks van ~0,5 ms (gemeten:
+  80 ticks in 43 ms) en zijn 21 ticks voorbij vóór het lezen klaar is. In de drie rode logs start `dungeon_d5b` in dezelfde
+  seconde als de twee batches ervoor, direct nadat `aResetDuringAStringLeavesNothingForTheNextFight` op tick 0 faalde.
+  Nagebootst door de entity-status van de chunk 40 ticks op `PENDING` te houden: de oude test faalt 3/3 met precies deze
+  melding (tick 21: `LIT`, entities niet geladen, timer staat nog klaar), de nieuwe volgorde slaagt 3/3. De test wacht nu
+  tot de chunk scheduled ticks uitvoert en steekt dan pas aan; daarna exact (tick 19 nog aan, tick 21 flakkert). Vanzelf
+  te laat laden is in 3 meetruns niet gevangen (telkens geladen op tick 0). Niet onderzocht: of de `warden is null`- en
+  littekentests die in dezelfde runs faalden dezelfde wortel hebben (een test die op tick 0 een pas geladen chunk
+  gebruikt terwijl de server inhaalt).
 
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die

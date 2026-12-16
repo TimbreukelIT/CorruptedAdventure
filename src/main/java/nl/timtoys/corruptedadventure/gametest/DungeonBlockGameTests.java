@@ -11,6 +11,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -80,22 +81,32 @@ public final class DungeonBlockGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "gametest/hollow_arena", batch = BATCH, timeoutTicks = 200)
+    /**
+     * The lamp's clock is a scheduled tick, and a chunk runs none until its entities are read from disk. A test starts
+     * without waiting for that, so a lamp lit at once could burn longer than its 20 game ticks: the read takes wall
+     * time, and a server catching up runs 20 ticks in a few milliseconds. Hence the wait before the lamp is lit, and
+     * a timeout longer than the 80 ticks the lamp needs.
+     */
+    @GameTest(template = "gametest/hollow_arena", batch = BATCH, timeoutTicks = 400)
     public static void aVeilLampGoesOutOnItsOwnClock(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(LAMP);
         helper.setBlock(LAMP, ModDungeonBlocks.VEIL_LAMP.get());
-        int litSeconds = ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.get();
-        ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.set(1);
-        try {
-            helper.useBlock(LAMP, helper.makeMockPlayer(GameType.SURVIVAL));
-        } finally {
-            // The timer is taken when it starts; the flicker steps use the normal length.
-            ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.set(litSeconds);
-        }
-        helper.assertValueEqual(phase(level, pos), Phase.LIT, "lit");
         helper.startSequence()
-                .thenExecuteAfter(21, () -> helper.assertTrue(phase(level, pos).flickering(), "flickers after a second"))
+                .thenWaitUntil(() -> helper.assertTrue(runsScheduledTicks(level, pos), "the chunk runs scheduled ticks"))
+                .thenExecute(() -> {
+                    int litSeconds = ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.get();
+                    ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.set(1);
+                    try {
+                        helper.useBlock(LAMP, helper.makeMockPlayer(GameType.SURVIVAL));
+                    } finally {
+                        // The timer is taken when it starts; the flicker steps use the normal length.
+                        ServerConfig.DUNGEON_BLOCKS.veilLampLitSeconds.set(litSeconds);
+                    }
+                    helper.assertValueEqual(phase(level, pos), Phase.LIT, "lit");
+                })
+                .thenExecuteAfter(19, () -> helper.assertValueEqual(phase(level, pos), Phase.LIT, "burns its whole second"))
+                .thenExecuteAfter(2, () -> helper.assertTrue(phase(level, pos).flickering(), "flickers after a second"))
                 .thenWaitUntil(() -> helper.assertValueEqual(phase(level, pos), Phase.OFF, "goes out"))
                 .thenSucceed();
     }
@@ -205,6 +216,12 @@ public final class DungeonBlockGameTests {
             helper.assertFalse(light.defaultBlockState().is(ModTags.Blocks.DUNGEON_LIGHT_SOURCES), light + ": not");
         }
         helper.succeed();
+    }
+
+    /** What {@code ServerLevel} asks of a chunk before it runs the block ticks scheduled in it. */
+    private static boolean runsScheduledTicks(ServerLevel level, BlockPos pos) {
+        long chunk = ChunkPos.asLong(pos);
+        return level.areEntitiesLoaded(chunk) && level.getChunkSource().isPositionTicking(chunk);
     }
 
     private static Phase phase(ServerLevel level, BlockPos pos) {
