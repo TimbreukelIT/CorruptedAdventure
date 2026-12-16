@@ -98,6 +98,51 @@ Kanttekeningen bij de metingen:
 ## 5. Lijst voor D9–D11 (engine)
 1. **Plannen vóór de eerste chunk, buiten de serverthread.** Eén plan kost 1,1–1,25 s; met vier dungeons per wereld wordt dat een
    haperende eerste aankomst. Bij het starten van de wereld of bij de structure-start plannen, en de chunk wachten laten.
+   **Gedaan (preplan, branch `f4/dungeon-preplan`, besluit 2026-12-10):** `DungeonPreparation` start bij `LevelEvent.Load` van de
+   overworld (vóór `setInitialSpawn` en `prepareLevels`) per soort de plekzoektocht en daarna het plan op eigen threads;
+   `DungeonPlans.plan`, `DungeonPiece` en `WardenTempleStructure` wachten op dat future, de feature-guard (`awaitNear`) alleen
+   binnen bereik van een plan in de maak (dekt nu ook spawn-/forceload-chunks bij het laden). `WardenSites` (plekken + hoogtes)
+   is zaadgebonden. De zoektocht van het Sluierklooster vraagt per lijn de eerste 5 monsters van alle kandidaten tegelijk.
+   Gemeten op main `bae6f2d3` (met vflip-zoeker en trappen) tegen deze branch, dedicated server, 20260930 / 20260936:
+
+   | | vóór (main) | na (preplan) |
+   |---|---|---|
+   | plan op de serverthread na `Done` | 764 / 1192 (herstart) / 1213 ms | 0 (geen `waited`-regel) |
+   | plan klaar | pas na `Done` | 2,75 / 2,97 s na het laden (nieuw, vóór `Done`), 1,16 s (herstart, op de achtergrond) |
+   | zoektocht Sluierklooster | 2670 / 2890 ms | 1977 / 1792 ms (prefetch) |
+   | `Done` nieuwe wereld | 10,3 / 11,1 s | 9,4 / 9,2 s |
+   | `Done` herstart | 0,97 s | 0,99 s |
+
+   Deze tabel is met 48 hoeken gemeten. Met de strengere zoeker (96 hoeken, `f4/veil-flip`, 2026-12-16) op een belaste machine:
+   zoektocht 3303 / 2559 ms, `Done` 11,5 / 11,9 s; 48 in dezelfde sessie 2476 / 3470 ms en 10,6 / 13,2 s. Plek en plan byte-gelijk aan de
+   directe berekening op 6 zaden (`D5.md` "Strengere zoeker op de preplan").
+
+   Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na (17/17 bestanden), op
+   beide zaden en na een herstart, ook op main `bae6f2d3`; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
+   forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
+   gewone route (verschillen alleen in vanilla blobs/geode/bron uit buurchunks die in de proef niet opnieuw genereerden).
+   **Afgerond (2026-12-16), op de merge met main `dcc28854`** (het byte-bewijs hierboven is op `bae6f2d3` gedaan en niet
+   herhaald; het verschil met `dcc28854` is alleen docs):
+   - `build`: 1818 unit tests in 327 klassen, 0 fouten (1 overgeslagen); `runData` zonder diff in `src/generated`.
+   - `runGameTestServer` (volle suite, 1 run): 220 tests, 219 groen; rood alleen de bekende `nextToBigWaterItRisesOutOfIt`.
+     De GameTest-wereld heeft geen `RingChunkGenerator`, dus `DungeonPreparation` loopt daar niet: het wachtpad is alleen op de
+     dedicated server bewezen (hierboven), niet door een GameTest of unit test.
+   - Rooktest dedicated server + 1 client, nieuwe wereld `smoke161`, 20260930 (andere stromen draaiden tegelijk JVM's): plan
+     klaar 3,8 s na het laden van de overworld (plek 3,0 s, plan 782 ms op `ca-dungeon-plan-3`), 3 s vóór
+     `Preparing start region` en 8 s vóór `Done` (12,7 s); geen `waited`-regel, geen client-class-fout; client joint,
+     `/ca warden tp` + `/ca dungeon tp` door 8 knopen (alle 7 secties betreden), geen WARN/ERROR van de mod in server- of
+     clientlog; nette stop.
+   - **Wat de rooktest wél liet zien (niet van de preplan):** de eerste tick ná de teleport naar de tempel duurde 6,1 s
+     (`dungeon controller: … max 6086137 us`, `Can't keep up … 5992ms`). Dat is niet het plan (geen `waited`) maar de eerste
+     `Dungeons.resolve` van de runtime in nog niet gegenereerd terrein; dezelfde piek staat in de logs van D8 en de trappen op
+     main zonder preplan (3,7 / 4,6 / 4,9 s). Oorzaak niet uitgezocht: backlog §dungeons (preplan).
+   - Review van `origin/main...HEAD` (zelf nagelopen: wachten/publiceren tussen threads, determinisme, server-stop,
+     client-classes): geen fout gevonden die het gedrag raakt. Aangepast: een mislukte plekzoektocht telde in de logregel van
+     `DungeonPreparation` als "klaar". Vastgelegd in de backlog: geen test op het wachtpad; een wereldwissel binnen dezelfde JVM
+     terwijl een zoektocht nog loopt.
+   - Worktree `wt/f4-preplan-base` verwijderd.
+   - **Open (niet beslist, gebruiker):** een nieuwe wereld wacht ~3,5 s op de tempelplek-zoektocht vóór de eerste chunk; het
+     bereik van `awaitNear` leunt op waarschuwingen van `PlanChecks`. Beide in de backlog §dungeons (preplan).
 2. **Spawnpunten = golfgrootte.** D7 maakt per golf zoveel mobs als er spawnpunten zijn (+1 per extra speler). Een spec met 4
    punten voor "2 per golf" geeft er 4. In elke blueprint de punten tellen, niet de wens.
 3. **Strings tussen stromen zijn het contract.** Roster-id's, fogprofielen, emitters, vlagnamen en `anim`-args: per dungeon een
@@ -128,7 +173,8 @@ glimp door het torenvenster (na de schilfix), 16 plankaarten van 3 seeds.
   boog +39 (`/ca ring`, seed 20260930). Oorzaak: de voorkant van het klooster volgt de grens maar op een kwartslag; op de helft
   van de grens helt de geul daardoor naar buiten. Fix: de plekzoeker neemt alleen plekken waar de duikermond aan de ring 1-kant
   ligt en de boog in ring 2 (`VeilSiteFinder.runsOutward`). Na de fix in een nieuwe wereld: geul −38, arena −18, boog +24
-  (ring 1 → ring 2). Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
+  (ring 1 → ring 2); over 12 seeds overal ring 1 → ring 2, zoektijd 3,1–5,8 s (vóór 2,5–6,1). Besluit gebruiker: optie 1.
+  Details en opties: `D5.md` "Teststop: looprichting". De andere drie tempels kijken met de voorkant naar
   het centrum (Zon en Ontbonden via `defaultSpot`, Asgezworene van de kloof af, die radiaal naar buiten ligt): geen fout daar.
   **Lijst voor D9–D11:** een dungeon die van ring n naar ring n+1 loopt, legt dat vast met een test op het plan (`node.*` in
   effectieve afstand) op de plek die `locate` kiest, over meerdere seeds.

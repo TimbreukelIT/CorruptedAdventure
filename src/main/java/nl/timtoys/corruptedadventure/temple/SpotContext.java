@@ -15,12 +15,34 @@ import nl.timtoys.corruptedadventure.worldgen.chunk.IslandFields;
 import nl.timtoys.corruptedadventure.worldgen.densityfunction.IslandField;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
 /**
  * What a temple picks its place from: the world seed, the ring layout and the overworld's natural heights. Everything is
  * the same for the same world, so every caller finds the same spot.
+ *
+ * @param level the overworld whose heights are asked, null without a running server; taken when the context is made,
+ *              so a search on another thread never reads the server's level map while the server adds levels to it
  */
-public record SpotContext(WardenKind kind, long seed, RingLayout layout) {
+public record SpotContext(WardenKind kind, long seed, RingLayout layout, @Nullable ServerLevel level) {
     private static final long SALT = 0x5EA13A4DL;
+    private static final AtomicInteger THREADS = new AtomicInteger();
+    /**
+     * Threads of their own for {@link #prefetchSurfaces}: they only ask the generator for heights and never wait for
+     * anything, so a search on any thread can wait for them. They end when idle.
+     */
+    private static final ThreadPoolExecutor PREFETCH = prefetchPool();
+
+    /** With the running server's overworld, if any. */
+    public SpotContext(WardenKind kind, long seed, RingLayout layout) {
+        this(kind, seed, layout, overworld());
+    }
 
     /** A seeded random of this kind; a new one with the same sequence every call. */
     public RandomSource random() {
@@ -70,7 +92,7 @@ public record SpotContext(WardenKind kind, long seed, RingLayout layout) {
      * default spot then.
      */
     public boolean hasHeights() {
-        return overworld() != null;
+        return level != null;
     }
 
     /**
@@ -86,13 +108,43 @@ public record SpotContext(WardenKind kind, long seed, RingLayout layout) {
         return height(x, z, Heightmap.Types.OCEAN_FLOOR_WG);
     }
 
+    /**
+     * Asks the surfaces of these columns all at once and returns when every one is known: a search that will ask most
+     * of them then waits about as many times less as there are threads (one noise column costs ~30 ms at a boundary).
+     * Each answer is what {@link #surface} gives for that column, so the search finds what it would have found asking
+     * one by one. Only for the running world, whose heights are remembered.
+     */
+    public void prefetchSurfaces(List<int[]> columns) {
+        if (level == null || !WardenSites.isCurrent(level.getSeed())) {
+            return;
+        }
+        List<CompletableFuture<Void>> asked = new ArrayList<>(columns.size());
+        for (int[] column : columns) {
+            // A failure here is the search's own to meet: it asks the column again itself.
+            asked.add(CompletableFuture.runAsync(() -> surface(column[0], column[1]), PREFETCH).exceptionally(error -> null));
+        }
+        CompletableFuture.allOf(asked.toArray(CompletableFuture[]::new)).join();
+    }
+
+    private static ThreadPoolExecutor prefetchPool() {
+        int threads = Math.max(1, Math.min(8, Runtime.getRuntime().availableProcessors() - 1));
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(threads, threads, 30, TimeUnit.SECONDS, new LinkedBlockingQueue<>(),
+                task -> {
+                    Thread thread = new Thread(task, "ca-temple-heights-" + THREADS.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                });
+        pool.allowCoreThreadTimeOut(true);
+        return pool;
+    }
+
     public int seaLevel() {
-        return overworld().getChunkSource().getGenerator().getSeaLevel();
+        return level.getChunkSource().getGenerator().getSeaLevel();
     }
 
     private int height(int x, int z, Heightmap.Types type) {
-        ServerLevel level = overworld();
-        return WardenSites.sampled(type, x, z, () -> level.getChunkSource().getGenerator()
+        // Keyed by the level's seed, not this context's: a sweep asks the running world's terrain for other seeds.
+        return WardenSites.sampled(level.getSeed(), type, x, z, () -> level.getChunkSource().getGenerator()
                 .getBaseHeight(x, z, type, level, level.getChunkSource().randomState()));
     }
 
