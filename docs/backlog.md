@@ -843,7 +843,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   i.p.v. ~9–10). Een zuiver geometrische voorcheck per ontwerp (de plek ligt altijd in een band rond de grens: `onBoundary` ±
   `boundaryNoise` + 8, voor de sluier ± halve zone) laat chunks ver van elke grens zonder plek antwoorden. (bron: preplan)
 - [infra] `DungeonPlans.awaitNear` gebruikt `TempleLayout.MAX_REACH` + schil als bereik; `PlanChecks` waarschuwt alleen als een
-  plan verder reikt. Een blueprint die dat breekt, krijgt aan zijn rand geen wachtende guard. (bron: preplan)
+  plan verder reikt. Een blueprint die dat breekt, krijgt aan zijn rand geen wachtende guard. (bron: preplan) — *opgelost
+  (preplan-review, 2026-12-16): de guard wacht op elk plan in de maak, waar de feature ook staat (`DungeonPlans.awaitPlans`)*
 - [structures] Eerste aankomst per teleport hapert nog 4–6 s, los van het plan: de eerste `Dungeons.resolve` (via
   `resolveNear`, o.a. `DungeonPresence.isGenerated` met een synchrone `getChunk(…, STRUCTURE_STARTS)`) op de serverthread in
   nog niet gegenereerd terrein. Gemeten: `dungeon controller … max` 6,1 s (preplan-rooktest 2026-12-16), 5,1 s (2026-12-10) en
@@ -854,11 +855,15 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] Het wachtpad van de preplan (`DungeonPlans.claim`/`make`/`awaitNear`, `WardenSites.search`) heeft geen unit test en
   geen GameTest (de GameTest-wereld heeft geen `RingChunkGenerator`); bewezen is het alleen op de dedicated server (kunstmatig laat
   plan, byte-gelijke plannen). Een test vraagt een naad om `WardenSites.world` zonder server te zetten. (bron: preplan-review)
+  — *deels opgelost (2026-12-16): `DungeonPlansTest` (`claim`/`start`/`make`/`awaitPlans`, ook zonder thread en met een mislukte
+  zoektocht) en `WardenSitesTest` (naden `started`/`overworldLoaded`/`stopped`, zoektocht zonder thread). Het hele pad met een
+  echte `RingChunkGenerator` (`DungeonPreparation` tot en met de wachtende worldgen-worker) heeft nog geen test.*
 - [structures] Wereldwissel in dezelfde JVM (singleplayer) terwijl een zoektocht of plan van de vorige wereld nog loopt: die
   threads lezen statische wereldstaat (`IslandFields.current` via `SpotContext.islands()`) van de nieuwe wereld. Het resultaat gaat naar het record van
   de oude wereld en wordt nergens meer gelezen; alleen `WardenSiteStore.put` zou bij een nieuwe wereld met hetzelfde zaad maar een
   andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
-  (bron: preplan-review)
+  (bron: preplan-review) — *opgelost voor bestand en hoogtes (2026-12-16, zie §dungeons (preplan-review) punt 1). Wat blijft: de
+  oude zoektocht leest `IslandFields.current` van de nieuwe wereld; zijn uitkomst wordt nergens meer gelezen.*
 
 ### dungeons (teststop-D ronde 2, fotowandeling 2026-12-16)
 Details, plekken en shots: `docs/plans/dungeons/onderkerk-routegids.md` §5–§6.
@@ -901,25 +906,39 @@ Details, plekken en shots: `docs/plans/dungeons/onderkerk-routegids.md` §5–§
   blokken vóór het Sluierklooster op 20260930 (vóór en na de fix). Vanilla-gedrag; nagaan of trial chambers in deze wereld
   horen. Welke structure het is, is niet met `/locate` bevestigd. (bron: first-resolve)
 
-### dungeons (preplan-review, 2026-12-16; onafhankelijke review van dcc28854..d5640487, nog niet opgelost)
+### dungeons (preplan-review, 2026-12-16; onafhankelijke review van dcc28854..d5640487)
+De eerste drie zijn opgelost op `f4/dungeon-preplan-review-fixes` (2026-12-16, `D8-uitkomst.md` §5 punt 1); het vierde staat open.
 - [structures] Een oude achtergrondtaak wordt op zaad gefilterd, niet op wereld (`temple/WardenSites.java` `WardenSiteStore.get/put(kind,
   known.seed, …)` en `sampled`, `temple/SpotContext.java` `prefetchSurfaces` en `height`). Scenario: integrated server, wereld A
   (zaad S) crasht tijdens het laden terwijl de zoektocht nog loopt; de speler opent wereld B met hetzelfde zaad maar andere
   ringinstellingen; A's taak schrijft A-hoogtes in B's cache en A's plek in B's `warden_sites.json`, en B neemt die plek blijvend
   over. Voorstel: in de taak `if (world == known)` vóór `WardenSiteStore.put`, en `sampled`/`prefetchSurfaces` op de identiteit
-  van `Known` laten vergelijken in plaats van op zaad. (bron: preplan-review)
+  van `Known` laten vergelijken in plaats van op zaad. (bron: preplan-review) — *opgelost (2026-12-16), klopte met de code. Anders
+  dan het voorstel: `WardenSiteStore` is nu één object per wereld dat de zoektocht zelf vasthoudt en dat bij `ServerStopped`
+  sluit (daarna leest en schrijft het niets), dus er is geen moment meer tussen controleren en schrijven. Hoogtes worden onthouden
+  per terrein (de `RandomState` van de overworld van de draaiende wereld) in plaats van per zaad; dat dekt ook de plan-thread
+  (`GeneratorProbe`) en `TempleCanvas`, die dezelfde cache op zaad vulden, en een andere dimensie met hetzelfde zaad (studio).
+  Unit test `WardenSitesTest`.*
 - [structures] `DungeonPlans.awaitNear` leunt op een regel die alleen waarschuwt (venster `REACH + margin` tegenover `PlanChecks`).
   Scenario: een plan reikt op een zaad buiten 112 blokken; een worldgen-worker plaatst daar een feature terwijl het plan nog
   gemaakt wordt, wacht niet en ziet het guard-volume niet; na een herstart wordt dezelfde feature wél geblokkeerd: de uitkomst
   hangt van timing af (determinisme is een harde regel). Voorstel: de afstandstest laten vallen zolang het plan niet klaar is
   (kost alleen wachttijd in de eerste seconden), of een plan dat de reach-regel breekt hard weigeren; meten dat `Done` niet
-  merkbaar later komt. (bron: preplan-review; was open punt 2 van de preplan)
+  merkbaar later komt. (bron: preplan-review; was open punt 2 van de preplan) — *opgelost (2026-12-16), klopte met de code: de
+  afstandstest is weg (`awaitPlans(seed)`), elke feature wacht zolang een plan van die wereld in de maak is. Hard weigeren zou
+  een wereld zonder dungeon geven en is een ontwerpkeuze; dit niet. `Done` op een nieuwe wereld 10,9 s tegen 11,3 s ervoor (één
+  run elk): het plan is klaar vóór `Preparing start region`, er wacht in die route geen enkele feature.*
 - [structures] Geen thread kunnen starten geeft eeuwig wachten (`DungeonPlans.prepare`, `spot.whenCompleteAsync(…, executor)`): faalt
   `executor.execute` wanneer de plek-future klaar komt, dan vangt `CompletableFuture` dat op in de weggegooide vervolg-stage;
   `make` draait nooit, `known.plan` komt nooit klaar, `PENDING` blijft > 0, en workers, serverthread en `stopServer` wachten
   voor altijd. Beredeneerd uit JDK-code, niet uitgeprobeerd. Voorstel: de future van `whenCompleteAsync` bewaren en in
   `exceptionally` `known.plan.completeExceptionally(…)`, `PLANS.remove(kind, known)` en `PENDING.decrementAndGet()`.
-  (bron: preplan-review)
+  (bron: preplan-review) — *opgelost (2026-12-16), nu wel uitgeprobeerd: `DungeonPlansTest.withoutAThreadThePlanFailsInsteadOfWaitingForEver`
+  faalt zonder de fix en slaagt ermee (plek al bekend én plek later bekend). Het opruimen gebeurt alleen als `make` het plan niet
+  al afsloot (dezelfde stage faalt ook na een mislukte zoektocht), dus `PENDING` telt nooit dubbel af. Dezelfde fout zat in
+  `WardenSites.search` (`executor.execute` na `putIfAbsent`): ook opgelost en getest.*
 - [infra] Niet beoordeeld door de reviewer: thread-veiligheid van alle eigen density functions onder de hogere parallelliteit
   (tot 8 prefetch-threads naast worldgen; steekproef in orde), en of een zoektocht die na `ServerStopped` nog loopt een WARN
-  geeft via `RingLayout.current()` (hooguit logruis). (bron: preplan-review)
+  geeft via `RingLayout.current()` (hooguit logruis). (bron: preplan-review) — *het tweede nagelezen (2026-12-16), niet
+  uitgeprobeerd: een lopende zoektocht roept `RingLayout.current()` niet aan (de indeling zit in zijn `SpotContext`), en
+  `AshswornTemple.locate` vangt een ontbrekend `IslandFields.current` op. De density functions zijn niet nagelopen: open.*
