@@ -113,6 +113,10 @@ Kanttekeningen bij de metingen:
    | `Done` nieuwe wereld | 10,3 / 11,1 s | 9,4 / 9,2 s |
    | `Done` herstart | 0,97 s | 0,99 s |
 
+   Deze tabel is met 48 hoeken gemeten. Met de strengere zoeker (96 hoeken, `f4/veil-flip`, 2026-12-16) op een belaste machine:
+   zoektocht 3303 / 2559 ms, `Done` 11,5 / 11,9 s; 48 in dezelfde sessie 2476 / 3470 ms en 10,6 / 13,2 s. Plek en plan byte-gelijk aan de
+   directe berekening op 6 zaden (`D5.md` "Strengere zoeker op de preplan").
+
    Plannen gelijk: `/ca dungeon export` + `/ca dungeon map` (JSON + 7 verdiepingen png/txt + graaf) byte-gelijk vóór en na (17/17 bestanden), op
    beide zaden en na een herstart, ook op main `bae6f2d3`; `warden_sites.json` gelijk. Wachtpad getest met een kunstmatig laat plan (25 s) en
    forceload-chunks naast de tempelstart: worldgen wachtte 23 s, geen deadlock, alle modblokken van de 9 chunks gelijk aan de
