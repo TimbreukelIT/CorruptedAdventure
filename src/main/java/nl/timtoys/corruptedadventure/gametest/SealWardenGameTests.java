@@ -8,7 +8,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -207,21 +206,8 @@ public final class SealWardenGameTests {
                     level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, kind, DEFINITION, site);
             Setup setup = new Setup(helper, level, arena);
-            setup.force(true);
+            GameTestChunks.hold(level, site.origin(), 2);
             return setup;
-        }
-
-        /**
-         * Entities tick only once the chunks two around theirs are loaded, which the test server's flat-out ticks do not
-         * wait for: each forced chunk is loaded at once.
-         */
-        private void force(boolean forced) {
-            ChunkPos middle = new ChunkPos(arena.site().origin());
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    level.setChunkForced(middle.x + x, middle.z + z, forced);
-                }
-            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -241,7 +227,6 @@ public final class SealWardenGameTests {
             if (warden != null) {
                 warden.discard();
             }
-            force(false);
             GameTestPlayers.remove(helper, player);
         }
     }

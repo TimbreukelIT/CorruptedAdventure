@@ -35,6 +35,13 @@ public final class VeilDungeonLayout {
     public static final int CULVERT_STEPS = 10;
     /** The landing (bordes) under the forecourt where the culvert turns west. */
     public static final BoundingBox LANDING = new BoundingBox(-11, -6, 32, 0, -3, 34);
+    /** Where the culvert's one brother rises: at the west end of the landing, by the head of the long flight. */
+    public static final BlockPos CULVERT_BROTHER = new BlockPos(-9, LANDING.minY(), 33);
+    /**
+     * The one lamp that teaches "light makes fast" (31 A6), in the bend: a niche in the landing's far wall, nearly
+     * straight ahead of whoever comes down the culvert (its steps lie on x -4..0), its circle over the brother's spot.
+     */
+    public static final BlockPos CULVERT_LAMP = new BlockPos(-5, LANDING.minY() + 1, LANDING.minZ() - 1);
     /** The long flight south under the forecourt and the front wall, into the crypt. */
     public static final int FLIGHT_X = -10;
     public static final int FLIGHT_TOP_Z = 31;

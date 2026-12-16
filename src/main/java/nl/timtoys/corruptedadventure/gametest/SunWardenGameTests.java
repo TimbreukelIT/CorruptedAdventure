@@ -436,17 +436,8 @@ public final class SunWardenGameTests {
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.SUN, DEFINITION, site);
             Setup setup = new Setup(helper, level, arena);
             // The arena reaches past the test's own chunks; without a ticket the warden there may not tick for a while.
-            setup.force(true);
+            GameTestChunks.hold(level, site.origin(), 1);
             return setup;
-        }
-
-        private void force(boolean forced) {
-            BlockPos middle = arena.site().origin();
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    level.setChunkForced((middle.getX() >> 4) + x, (middle.getZ() >> 4) + z, forced);
-                }
-            }
         }
 
         ServerPlayer player(double x, double z) {
@@ -533,7 +524,6 @@ public final class SunWardenGameTests {
             }
             // The stage must not stay as a roof over the tests beside it.
             clear(level, arena.site().world(STAGE.layout().bounds()));
-            force(false);
         }
     }
 

@@ -56,6 +56,8 @@ import static nl.timtoys.corruptedadventure.dungeon.veil.VeilDungeonLayout.*;
 public final class VeilDungeonBlueprint implements DungeonBlueprint {
     public static final VeilDungeonBlueprint INSTANCE = new VeilDungeonBlueprint();
     public static final int VERSION = 1;
+    /** The lamp of the culvert's lesson; outside the lamp flags and the fog values of {@link VeilDungeonSystem}. */
+    public static final String CULVERT_LAMP_MARK = "culvert.lamp";
 
     private static final int ROOM = 10;
     private static final int PASSAGE = 12;
@@ -162,6 +164,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
             marks.put("lamp.chapter_" + i, CHAPTER_LAMPS.get(i));
         }
         marks.put("lamp.middle", MIDDLE_LAMP);
+        // Not a "lamp." mark: the tower foot's mist box reaches over this wall, and that mist must not thin with this lamp.
+        marks.put(CULVERT_LAMP_MARK, CULVERT_LAMP);
         marks.put("font", new BlockPos(FONT_X, FONT_FLOOR + 1, FONT_Z));
         marks.put("statue.tower", TOWER_NICHE);
         marks.put(VeilBell.MARK, BELL);
@@ -175,6 +179,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
 
     private static void culvert(Parts parts, Culvert culvert) {
         parts.add("culvert", "duiker", culvert.shape(), culvert, PASSAGE, true);
+        LampNiche niche = new LampNiche(CULVERT_LAMP);
+        parts.add("culvert_lamp", "duiker", niche.shape(), niche, DETAIL, false);
         Stair flight = new Stair(Transform.at(new BlockPos(FLIGHT_X, flightStep(0), FLIGHT_TOP_Z), Direction.NORTH),
                 FLIGHT_STEPS, 3, LOWER - LANDING.minY(), 4);
         parts.add("flight", "duiker", flight.shape(), flight, STAIRS, false);
@@ -285,8 +291,7 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         BoundingBox tower = new BoundingBox(FONT_X - 5, -16, FONT_Z - 5, FONT_X + 5, -6, FONT_Z + 5);
         BoundingBox chapter = new BoundingBox(CHAPTER.minX(), LOWER, CHAPTER.minZ(), CHAPTER.maxX(), LOWER + 3, CHAPTER.maxZ());
         return List.of(
-                new EncounterSpec("duiker", "duiker", LANDING, List.of(new BlockPos(-9, LANDING.minY(), 33)), "veil_brother",
-                        1, null, false),
+                new EncounterSpec("duiker", "duiker", LANDING, List.of(CULVERT_BROTHER), "veil_brother", 1, null, false),
                 // A wave is as many brothers as spawn points (D7), so two corners for 2 + 2: away from the flight's foot.
                 new EncounterSpec("onderkerk", "onderkerk", crypt, List.of(new BlockPos(-11, LOWER, -9),
                         new BlockPos(11, LOWER, 9)), "veil_brother", 2, null, false),
@@ -350,6 +355,8 @@ public final class VeilDungeonBlueprint implements DungeonBlueprint {
         for (BlockPos lamp : CHAPTER_LAMPS) {
             canvas.set(lamp.getX(), lamp.getY(), lamp.getZ(), ModDungeonBlocks.VEIL_LAMP.get().defaultBlockState());
         }
+        canvas.set(CULVERT_LAMP.getX(), CULVERT_LAMP.getY(), CULVERT_LAMP.getZ(),
+                ModDungeonBlocks.VEIL_LAMP.get().defaultBlockState());
         canvas.set(HEARTH.getX(), HEARTH.getY(), HEARTH.getZ(), ModDungeonBlocks.SEAL_HEARTH.get().defaultBlockState());
         canvas.set(LEVER.getX(), LEVER.getY(), LEVER.getZ(), Blocks.LEVER.defaultBlockState()
                 .setValue(LeverBlock.FACE, AttachFace.WALL).setValue(LeverBlock.FACING, Direction.NORTH));

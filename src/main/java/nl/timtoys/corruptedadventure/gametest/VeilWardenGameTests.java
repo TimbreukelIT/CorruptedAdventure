@@ -8,7 +8,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -65,7 +64,7 @@ public final class VeilWardenGameTests {
         helper.assertTrue(level.getBlockState(pillar).is(Blocks.QUARTZ_PILLAR), "the pillar stands");
 
         // The courtyard is far wider than what a test keeps ticking: without this the warden freezes at the edge.
-        force(level, site, true);
+        GameTestChunks.hold(level, site.origin(), 2);
         ServerPlayer player = GameTestPlayers.survival(helper);
         player.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000.0);
         player.setHealth(1000.0F);
@@ -120,7 +119,6 @@ public final class VeilWardenGameTests {
                     WardenArenas.of(level).remove(level, arena.id());
                     awake[0].discard();
                     GameTestPlayers.remove(helper, player);
-                    force(level, site, false);
                 })
                 .thenSucceed();
     }
@@ -478,7 +476,7 @@ public final class VeilWardenGameTests {
             temple.build(new TempleCanvas(level, site, temple.layout(), site.world(temple.layout().protect().get(0)),
                     level.getChunkSource().getGenerator(), level.getChunkSource().randomState()));
             WardenArena arena = WardenArenas.of(level).add(level, "gametest_" + name, WardenKind.VEIL, site);
-            force(level, site, true);
+            GameTestChunks.hold(level, site.origin(), 2);
             return new Setup(helper, level, site, arena);
         }
 
@@ -532,7 +530,6 @@ public final class VeilWardenGameTests {
             for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             }
-            force(level, site, false);
         }
     }
 
@@ -545,23 +542,6 @@ public final class VeilWardenGameTests {
             }
         }
         return true;
-    }
-
-    private static void force(ServerLevel level, WardenSite site, boolean forced) {
-        ChunkPos centre = new ChunkPos(site.origin());
-        if (forced) {
-            // Load the ring round them now: a chunk only ticks entities once its neighbours are there.
-            for (int x = -4; x <= 4; x++) {
-                for (int z = -4; z <= 4; z++) {
-                    level.getChunk(centre.x + x, centre.z + z);
-                }
-            }
-        }
-        for (int x = -2; x <= 2; x++) {
-            for (int z = -2; z <= 2; z++) {
-                level.setChunkForced(centre.x + x, centre.z + z, forced);
-            }
-        }
     }
 
     private static boolean hit(ServerLevel level, ServerPlayer player, TheVeilWarden warden, WardenSite site,

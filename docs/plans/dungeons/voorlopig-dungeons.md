@@ -100,6 +100,9 @@ Na de teststop gaan de bevestigde punten naar `docs/design/fase-4-zegelwachters-
 - Mistregio's op D6's schaal: duiker/poorthuis 0,2, onderkerk/kapittel/knekelhuis 0,5, torenvoet 0,6, bron 0,8, geul `veil_low` 0,5; plus `valhek` (`veil_seep`, box = valhek) en `pluim` (`veil_plume`, 3 × 3 × 33 boven de duikermond).
 - Adem van de bron: elke 20 s, 3 s waarschuwing, golf 2 hoog, blindheid 3 s + traagheid II 2 s (`[dungeons.veil]`).
 - Lantaarn van de miniboss: deeltjesspoor kapittel → middenzuil (3 s), dan een vaste lamp; na een reset meteen terug.
+- **Leerlamp in de duiker (2026-12-16, `f4/culvert-lamp`):** de lamp uit A6 staat in de achterwand van het bordes; hij dooft na
+  30 s zoals de andere (A6: "zonder tijdsdruk"), dunt geen mist en zet geen vlag. Open vraag: lampen bij mistbron en
+  torenvoet. Details: `D5.md` "Teststop: de les in de duiker".
 - **Looprichting (vflip, teststop 2026-12-10), besloten (gebruiker, optie 1):** de plekzoeker neemt alleen plekken waar de
   duikermond aan de ring 1-kant ligt en de boog in ring 2 (beslissingenlog). Details: `D5.md` "Teststop: looprichting".
 

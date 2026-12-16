@@ -9,7 +9,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -389,7 +388,7 @@ public final class WardenMotionGameTests {
 
         static Court create(GameTestHelper helper) {
             lay(helper, true);
-            force(helper, true);
+            GameTestChunks.hold(helper.getLevel(), helper.absolutePos(BlockPos.ZERO), 2);
             DummyWarden warden = helper.spawn(ModWardens.DUMMY_WARDEN.get(), new BlockPos(0, HEIGHT + 1, 0));
             warden.setYRot(0.0F);
             warden.setYBodyRot(0.0F);
@@ -408,16 +407,6 @@ public final class WardenMotionGameTests {
                     for (int y = HEIGHT + 1; y <= HEIGHT + HEADROOM; y++) {
                         helper.setBlock(x, y, z, Blocks.AIR);
                     }
-                }
-            }
-        }
-
-        /** Entities tick only once the chunks two around theirs are loaded; the test server does not wait for that. */
-        private static void force(GameTestHelper helper, boolean forced) {
-            ChunkPos middle = new ChunkPos(helper.absolutePos(BlockPos.ZERO));
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    helper.getLevel().setChunkForced(middle.x + x, middle.z + z, forced);
                 }
             }
         }
@@ -510,7 +499,6 @@ public final class WardenMotionGameTests {
             marks.forEach(LivingEntity::discard);
             players.forEach(player -> GameTestPlayers.remove(helper, player));
             lay(helper, false);
-            force(helper, false);
         }
     }
 }
