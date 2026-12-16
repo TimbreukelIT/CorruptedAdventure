@@ -900,3 +900,26 @@ Details, plekken en shots: `docs/plans/dungeons/onderkerk-routegids.md` §5–§
   buurchunk in de maak (`setChanged` → `updateNeighbourForOutputSignal` → `getBlockState`), gemeten lopend en vliegend ~167
   blokken vóór het Sluierklooster op 20260930 (vóór en na de fix). Vanilla-gedrag; nagaan of trial chambers in deze wereld
   horen. Welke structure het is, is niet met `/locate` bevestigd. (bron: first-resolve)
+
+### dungeons (preplan-review, 2026-12-16; onafhankelijke review van dcc28854..d5640487, nog niet opgelost)
+- [structures] Een oude achtergrondtaak wordt op zaad gefilterd, niet op wereld (`temple/WardenSites.java` `WardenSiteStore.get/put(kind,
+  known.seed, …)` en `sampled`, `temple/SpotContext.java` `prefetchSurfaces` en `height`). Scenario: integrated server, wereld A
+  (zaad S) crasht tijdens het laden terwijl de zoektocht nog loopt; de speler opent wereld B met hetzelfde zaad maar andere
+  ringinstellingen; A's taak schrijft A-hoogtes in B's cache en A's plek in B's `warden_sites.json`, en B neemt die plek blijvend
+  over. Voorstel: in de taak `if (world == known)` vóór `WardenSiteStore.put`, en `sampled`/`prefetchSurfaces` op de identiteit
+  van `Known` laten vergelijken in plaats van op zaad. (bron: preplan-review)
+- [structures] `DungeonPlans.awaitNear` leunt op een regel die alleen waarschuwt (venster `REACH + margin` tegenover `PlanChecks`).
+  Scenario: een plan reikt op een zaad buiten 112 blokken; een worldgen-worker plaatst daar een feature terwijl het plan nog
+  gemaakt wordt, wacht niet en ziet het guard-volume niet; na een herstart wordt dezelfde feature wél geblokkeerd: de uitkomst
+  hangt van timing af (determinisme is een harde regel). Voorstel: de afstandstest laten vallen zolang het plan niet klaar is
+  (kost alleen wachttijd in de eerste seconden), of een plan dat de reach-regel breekt hard weigeren; meten dat `Done` niet
+  merkbaar later komt. (bron: preplan-review; was open punt 2 van de preplan)
+- [structures] Geen thread kunnen starten geeft eeuwig wachten (`DungeonPlans.prepare`, `spot.whenCompleteAsync(…, executor)`): faalt
+  `executor.execute` wanneer de plek-future klaar komt, dan vangt `CompletableFuture` dat op in de weggegooide vervolg-stage;
+  `make` draait nooit, `known.plan` komt nooit klaar, `PENDING` blijft > 0, en workers, serverthread en `stopServer` wachten
+  voor altijd. Beredeneerd uit JDK-code, niet uitgeprobeerd. Voorstel: de future van `whenCompleteAsync` bewaren en in
+  `exceptionally` `known.plan.completeExceptionally(…)`, `PLANS.remove(kind, known)` en `PENDING.decrementAndGet()`.
+  (bron: preplan-review)
+- [infra] Niet beoordeeld door de reviewer: thread-veiligheid van alle eigen density functions onder de hogere parallelliteit
+  (tot 8 prefetch-threads naast worldgen; steekproef in orde), en of een zoektocht die na `ServerStopped` nog loopt een WARN
+  geeft via `RingLayout.current()` (hooguit logruis). (bron: preplan-review)
