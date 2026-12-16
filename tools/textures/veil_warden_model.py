@@ -596,7 +596,8 @@ def main():
                           ("_cracks2", cracks2), ("_cracks3", cracks3)):
         Image.fromarray(image, "RGBA").save(f"{TEX}{suffix}.png", optimize=True)
     with open(f"{TEX}_veil.png.mcmeta", "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"animation": {"frametime": 4, "interpolate": True}}, f, indent=2)
+        # The frames are not square: give their size, or GeckoLib takes square ones and rejects the animation.
+        json.dump({"animation": {"frametime": 4, "interpolate": True, "width": ATLAS_W, "height": atlas_h}}, f, indent=2)
         f.write("\n")
     write_geo(b, faces, atlas_h)
     n_cubes = sum(len(g.elements) for g in b.groups)

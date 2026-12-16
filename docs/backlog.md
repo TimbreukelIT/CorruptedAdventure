@@ -714,7 +714,25 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
 - [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
   2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
-  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
+  ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs) —
+  **Afgehandeld (2026-12-16, `f4/small-fixes`):** de lamp is in orde, de test stak hem te vroeg aan. De klok is een
+  scheduled tick, en `LevelTicks` voert die pas uit als de chunk `areEntitiesLoaded && isPositionTicking` is (vanilla,
+  geldt voor elke scheduled tick); een GameTest start al bij `isPositionEntityTicking`, vóór de entities van de chunk van
+  schijf gelezen zijn (asynchroon, wandkloktijd). Loopt de server achter, dan haalt hij in met ticks van ~0,5 ms (gemeten:
+  80 ticks in 43 ms) en zijn 21 ticks voorbij vóór het lezen klaar is. In de drie rode logs start `dungeon_d5b` in dezelfde
+  seconde als de twee batches ervoor, direct nadat `aResetDuringAStringLeavesNothingForTheNextFight` op tick 0 faalde.
+  Nagebootst door de entity-status van de chunk 40 ticks op `PENDING` te houden: de oude test faalt 3/3 met precies deze
+  melding (tick 21: `LIT`, entities niet geladen, timer staat nog klaar), de nieuwe volgorde slaagt 3/3. De test wacht nu
+  tot de chunk scheduled ticks uitvoert en steekt dan pas aan; daarna exact (tick 19 nog aan, tick 21 flakkert). Vanzelf
+  te laat laden is in 3 meetruns niet gevangen (telkens geladen op tick 0). Niet onderzocht: of de `warden is null`- en
+  littekentests die in dezelfde runs faalden dezelfde wortel hebben (een test die op tick 0 een pas geladen chunk
+  gebruikt terwijl de server inhaalt).
+- [infra] GameTest `aDispenserShootsThem` (`ArrowGameTests`, `defaultBatch`) faalde 1 van 4 volle runs op "Expected
+  poison_arrow to exist": time-out van 100 ticks binnen één seconde na de start van de batch van 50 tests (de server
+  haalde in). Vermoedelijk dezelfde wortel als de sluierlamp hierboven: de dispenser schiet op een scheduled tick, en die
+  wacht tot de entities van de chunk geladen zijn. Niet onderzocht. Remedie zoals bij de lamp (eerst wachten op
+  `areEntitiesLoaded` + `isPositionTicking`), eventueel als gedeelde helper voor tests die op scheduled ticks leunen.
+  (bron: f4/small-fixes)
 
 ### dungeons (D8, integratie + review 2026-12-10)
 - [infra] `dungeon-scan.sh`/`dungeonscan.py` kent de ruimtes van de tempel niet: de kloostergangen en kamers op hofhoogte die
@@ -801,7 +819,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Ontbonden: de platforms kantelen nog niet vóór ze vallen (BlockDisplay-kanteling, §5b "later"); nu brokkelt de rand 20 t eerder af. (bron: M4)
 
 ## Uit de integratie van fase 4 motion (INT-M, 2026-12-10)
-- [textures] `the_veil_warden_veil.png` (512 × 3200: 8 frames van 512 × 400) heeft een `.mcmeta` zonder `width`/`height`; GeckoLib verwacht dan vierkante frames en logt op elke client "size 512,3200 is not multiple of frame size 512,512". `"height": 400` (en `"width": 512`) in de `.mcmeta` zetten en de sluieranimatie van fase 2 controleren. Sinds W1 (`b5c0946f`). (bron: INT-M)
+- [textures] `the_veil_warden_veil.png` (512 × 3200: 8 frames van 512 × 400) heeft een `.mcmeta` zonder `width`/`height`; GeckoLib verwacht dan vierkante frames en logt op elke client "size 512,3200 is not multiple of frame size 512,512". `"height": 400` (en `"width": 512`) in de `.mcmeta` zetten en de sluieranimatie van fase 2 controleren. Sinds W1 (`b5c0946f`). (bron: INT-M) — **Afgehandeld (2026-12-16, `f4/small-fixes`):** `"width": 512, "height": 400` in de `.mcmeta` en in de generator `tools/textures/veil_warden_model.py` (die schreef hem zonder maten; opnieuw draaien geeft dezelfde PNG's en geo). 3200 / 400 = 8 frames. De andere 63 `.png.mcmeta`'s nagerekend: de drie andere entity-overlays hadden hun maten al, de blok- en itemtextures hebben vierkante frames. Client met een wakkere Sluierwachter: geen `ERROR` meer in de log, en bij `/tick freeze` verschillen twee shots alleen in de zoom van de mantel (de sluier beweegt). Let op bij de teststop: vóór de fix wees GeckoLib de animatie af en bleef het blad van 8 frames één stilstaande texture over UV's voor één frame, dus de mantel ziet er nu anders uit (een dichte grijze mantel met rafelzoom, zoals de generator hem schildert).
 - [infra] Een 2-clienttest met kunstmatige latency (`MOTION.md` §4 INT-M) kan niet: `tools/test/client.sh` heeft geen vertraagde verbinding. Een kleine proxy of een `-Dnetty`-vertraging in de dev-client zou het mogelijk maken. (bron: INT-M)
 - [mobs] Sluier: de schaduw (`shadowRadius` 2,2) blijft zichtbaar als hij gesluierd is; `getShadowRadius` × alpha in de renderer. Bestond al. (bron: INT-M review)
 - [mobs] Asgezworene: besluipen zonder padvinding (`WardenMoveControl` recht op de wantedPosition, vroeger `navigation.moveTo`). Een prooi ver achter een van de acht zuilen terwijl de greep afkoelt: hij drukt tegen de zuil. Twijfel: vanilla-botsing laat hem meestal langs de zijkant glijden; bekijken bij de teststop. (bron: INT-M review)
