@@ -267,6 +267,7 @@ Fluid and cave contact round a dungeon's underground, per seed in a fresh world 
 
 ```bash
 bash tools/test/dungeon-scan.sh <level> <kind> [--seeds s1,s2,...] [--dev-sample] [--settle 10]   # -> build/test/d3-report/
+bash tools/test/stair-scan.sh <level> <kind> [--seeds s1,s2,...] [--keep]                          # -> build/test/stair-scan/
 python tools/test/py/dungeonscan.py <world> <world>/ca_dungeon_<kind>.json [--list 10] [--json out.json] [--strict]
 python tools/test/py/dungeonscan.py --selftest
 ```
@@ -278,6 +279,12 @@ outside every element and opening within the shell of underground air: 2 blocks 
 local y −6, as D1's `ShellPass`; air with nothing above it counts as `open`, information: D1 writes no shell above the
 natural ground, e.g. at a stair mouth) and `missing` chunks; `lava` under the dungeon is information. `--dev-sample` sets D1's `[dungeons] devSample`
 to the kind for the run (the sample blueprint under that temple).
+
+Stair scan: per seed a fresh `run/<level>-<seed>`, then `/ca dungeon stairs <kind>`: every step of the plan against the
+blocks that stand there (temple masonry, land, furniture; the command loads and generates the chunks it reads), head
+room for whoever steps on or off, and a way on and off without a jump. One line per finding with its world position in
+`build/test/stair-scan/<level>-<seed>.txt`, one per seed in `<level>-summary.txt`; exit 1 on any finding. The worlds
+stay (`--keep` runs the audit again on them), e.g. for a look at a finding with `server.sh start <level>-<seed>`.
 
 ### Determinism and feature index
 
@@ -366,6 +373,7 @@ callees. Shares are of the samples, not of the time `perf.sh` compares: a fresh 
 | `server.sh`, `client.sh`, `win.ps1` | server, client, window helper (own PID only) |
 | `world.sh`, `det.sh`, `perf.sh`, `waterscan.sh`, `jfr-prof.sh` | fresh world + areas, determinism, performance, ring 4 waterscan, hot methods |
 | `dungeon-scan.sh`, `py/dungeonscan.py` | (D3) fluid and cave contact round a dungeon's underground, per seed |
+| `stair-scan.sh` | the stair audit (`/ca dungeon stairs`) on a dungeon as it stands in a fresh world, per seed |
 | `perfpack/` | datapack with the vanilla dimensions for perf |
 | `../structures/studio.sh`, `studio.py`, `studio-datapack/` | photo studio for structures (see Studio) |
 | `areas/` | area files |

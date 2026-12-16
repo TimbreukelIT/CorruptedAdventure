@@ -14,16 +14,10 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import nl.timtoys.corruptedadventure.CorruptedAdventure;
-import net.minecraft.world.level.block.SlabBlock;
-import net.minecraft.world.level.block.StairBlock;
-import net.minecraft.world.level.block.state.properties.Half;
-import net.minecraft.world.level.block.state.properties.SlabType;
-import net.minecraft.world.level.block.state.properties.StairsShape;
 import nl.timtoys.corruptedadventure.dungeon.dev.StairShowcase;
+import nl.timtoys.corruptedadventure.dungeon.gen.BlockSite;
 import nl.timtoys.corruptedadventure.dungeon.gen.DungeonBuilder;
 import nl.timtoys.corruptedadventure.dungeon.gen.StairAudit;
-import nl.timtoys.corruptedadventure.dungeon.style.Form;
-import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonPlan;
 import nl.timtoys.corruptedadventure.dungeon.plan.DungeonSite;
@@ -90,9 +84,10 @@ public final class DungeonGenGameTests {
     }
 
     /**
-     * The stair showcase built turned east, high in the air: every step it means is a bottom stair facing its way up
-     * (turned with the site, straight) or a bottom slab, with two blocks a body can pass over it (a mechanism's block
-     * counts as gone, as for {@code StairAudit}). Own batch: the showcase is 200 blocks long.
+     * The stair showcase built turned east, high in the air, and audited on its blocks ({@link BlockSite}), not on its
+     * roles: every step it means is a bottom stair facing its way up (turned with the site, straight), a bottom slab or
+     * a full block, with room for a body over it and over whoever steps on or off, nothing hanging or standing in the
+     * way, and a way on and off without a jump. Own batch: the showcase is 200 blocks long.
      */
     @GameTest(template = "gametest/empty", batch = "dungeon_stairs", timeoutTicks = 100)
     public static void everyStepOfTheShowcaseIsBuiltAsMeant(GameTestHelper helper) {
@@ -103,30 +98,10 @@ public final class DungeonGenGameTests {
         clear(level, bounds);
         DungeonBuilder.build(plan, new TempleCanvas(level, plan.site(), plan.bounds(), bounds,
                 level.getChunkSource().getGenerator(), level.getChunkSource().randomState()), StairShowcase.INSTANCE.style());
-        List<String> wrong = new ArrayList<>();
-        Map<BlockPos, Voxel> treads = StairAudit.treads(plan);
-        for (Map.Entry<BlockPos, Voxel> tread : treads.entrySet()) {
-            BlockPos local = tread.getKey();
-            Voxel meant = tread.getValue();
-            BlockPos pos = site.world(local);
-            BlockState state = level.getBlockState(pos);
-            boolean right = meant.form() == Form.SLAB
-                    ? state.getBlock() instanceof SlabBlock && state.getValue(SlabBlock.TYPE) == SlabType.BOTTOM
-                    : state.getBlock() instanceof StairBlock && state.getValue(StairBlock.HALF) == Half.BOTTOM
-                    && state.getValue(StairBlock.SHAPE) == StairsShape.STRAIGHT
-                    && state.getValue(StairBlock.FACING) == site.rotation().rotate(meant.facing());
-            for (int up = 1; up <= StairAudit.HEADROOM && right; up++) {
-                BlockPos over = pos.above(up);
-                BlockPos overLocal = local.above(up);
-                right = level.getBlockState(over).getCollisionShape(level, over).isEmpty()
-                        || plan.mechanisms().stream().anyMatch(m -> m.box().isInside(overLocal));
-            }
-            if (!right) {
-                wrong.add(local.toShortString() + " " + meant.form() + "/" + meant.facing() + ": " + state);
-            }
-        }
+        int treads = StairAudit.treads(plan).size();
+        List<StairAudit.Finding> wrong = StairAudit.audit(plan, new BlockSite(level, site));
         clear(level, bounds);
-        helper.assertTrue(treads.size() > 250, "steps: " + treads.size());
+        helper.assertTrue(treads > 250, "steps: " + treads);
         helper.assertTrue(wrong.isEmpty(), wrong.size() + " wrong, e.g. " + wrong.stream().limit(5).toList());
         helper.succeed();
     }

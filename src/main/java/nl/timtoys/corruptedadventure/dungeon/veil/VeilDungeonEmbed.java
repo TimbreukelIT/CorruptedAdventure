@@ -6,19 +6,56 @@ import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
 import nl.timtoys.corruptedadventure.dungeon.plan.Embedder;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
 import nl.timtoys.corruptedadventure.temple.TempleLayout;
+import nl.timtoys.corruptedadventure.temple.veil.VeilGully;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The part of De Onderkerk that follows the land: everything under and in the cloister has fixed measures, only the way
- * out climbs the -x bank as high as the land of ring 2 stands there. Pure: the same terrain gives the same stair.
+ * The part of De Onderkerk that follows the land: everything under and in the cloister has fixed measures, only the
+ * culvert's open steps end where they meet the gully's bed, and the way out climbs the -x bank as high as the land of
+ * ring 2 stands there. Pure: the same terrain gives the same stairs.
  */
 final class VeilDungeonEmbed {
     private static final Logger LOGGER = LogUtils.getLogger();
 
     private VeilDungeonEmbed() {
+    }
+
+    /**
+     * The culvert with its open steps up to the gully's bed as the temple lays it: no higher than the land
+     * ({@link #bed}). From the portal one step up per block until a step's top reaches the bed beyond it: on land as
+     * high as the gully that is one past {@link VeilDungeonLayout#MOUTH_Z}, where the bed's own next riser stands (a
+     * full block, taken by the last step); on lower land sooner, down to a single step out of a bed level with the
+     * forecourt. The portal, the tunnel and the landing never move.
+     */
+    static Culvert culvert(TerrainProbe terrain) {
+        int portalZ = VeilDungeonLayout.MOUTH_Z - VeilDungeonLayout.CULVERT_OPEN;
+        int lastZ = VeilDungeonLayout.MOUTH_Z - VeilDungeonLayout.CULVERT_STEPS + 1;
+        // The block of the step at the portal; a step's top is the walking level of the next one's block.
+        int portalStep = VeilDungeonLayout.mouthFeet() - 1 - VeilDungeonLayout.CULVERT_OPEN;
+        int top = portalZ + 1;
+        while (top <= VeilDungeonLayout.MOUTH_Z && portalStep + (top - portalZ) + 1 < bed(terrain, top + 1)) {
+            top++;
+        }
+        int block = portalStep + (top - portalZ);
+        int kerb = Math.min(block, bed(terrain, top - 1) - 1);
+        return new Culvert(VeilDungeonLayout.MOUTH_X, top, block, kerb, top - portalZ, top - lastZ + 1,
+                VeilDungeonLayout.LANDING);
+    }
+
+    /**
+     * The walking level of the gully's bed across the culvert's steps at {@code z}, its lowest column: as
+     * {@code VeilCloisterDesign} lays it, the gully's own height or the land where that lies lower, never under the
+     * forecourt's level. From the generator's land, so a block or two off where the land is rough.
+     */
+    static int bed(TerrainProbe terrain, int z) {
+        int low = VeilGully.height(z);
+        for (int x = VeilDungeonLayout.MOUTH_X - Culvert.HALF; x <= VeilDungeonLayout.MOUTH_X + Culvert.HALF; x++) {
+            low = Math.min(low, Math.max(0, terrain.floor(x, z)));
+        }
+        return low;
     }
 
     /**

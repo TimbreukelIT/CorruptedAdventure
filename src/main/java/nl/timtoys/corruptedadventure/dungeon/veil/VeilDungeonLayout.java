@@ -20,10 +20,17 @@ public final class VeilDungeonLayout {
     public static final int LOWER = -20;
 
     // ---- the culvert (duiker): out of the gully bed, down under the forecourt and the front wall into the crypt
-    /** The middle of the gully bed where the culvert opens, and its top step (level with the bed). */
+    /**
+     * The middle of the gully bed where the culvert opens, on land as high as the gully: the step there is level with
+     * the bed's floor of {@link #mouthFeet}. Where the land (and so the bed) lies lower the open steps stop sooner, and
+     * where the bed's next riser stands right behind it one step more takes that ({@code VeilDungeonEmbed.culvert}).
+     */
     public static final int MOUTH_X = -2;
     public static final int MOUTH_Z = 44;
-    /** Steps open to the sky before the portal, and all the culvert's steps down to the landing. */
+    /**
+     * Steps open to the sky from the portal up to {@link #MOUTH_Z}, and all the culvert's steps from there down to
+     * the landing: they fix the portal and the tunnel, whatever the land does to the open steps.
+     */
     public static final int CULVERT_OPEN = 4;
     public static final int CULVERT_STEPS = 10;
     /** The landing (bordes) under the forecourt where the culvert turns west. */
@@ -168,7 +175,7 @@ public final class VeilDungeonLayout {
     private VeilDungeonLayout() {
     }
 
-    /** The bed's walking level at the mouth: the culvert follows the gully. */
+    /** The bed's walking level at {@link #MOUTH_Z} where the land does not lie lower: the culvert follows the gully. */
     public static int mouthFeet() {
         return VeilGully.height(MOUTH_Z);
     }

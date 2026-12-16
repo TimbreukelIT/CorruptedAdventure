@@ -21,13 +21,16 @@ import java.util.List;
  * down per block, a step every block of z. Plan coordinates; the gully runs along z, the temple lies to -z.
  *
  * @param middleX  the middle of the five steps across
- * @param mouthZ   the top step, level with the bed
+ * @param mouthZ   the top step, level with the bed beyond it
  * @param bed      the y of the top step's block
+ * @param kerb     the y of the bed's top block beside the open steps: their cheek walls end flush with it under a
+ *                 slab, a step above it has its cheek at its own height
  * @param openSteps how many steps lie open to the sky before the portal
  * @param steps    all steps, the last one level with the landing
  * @param landing  the landing's free room (minY its walking level)
  */
-public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps, BoundingBox landing) implements Module {
+public record Culvert(int middleX, int mouthZ, int bed, int kerb, int openSteps, int steps, BoundingBox landing)
+        implements Module {
     static final int HALF = 2;
     static final int WALL = 2;
     static final int HEADROOM = 4;
@@ -49,7 +52,7 @@ public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps
     public BoundingBox bounds() {
         int x0 = Math.min(middleX - HALF - WALL, landing.minX() - WALL);
         int x1 = Math.max(middleX + HALF + WALL, landing.maxX() + WALL);
-        return new BoundingBox(x0, landing.minY() - 1, landing.minZ() - WALL, x1, bed + 3, mouthZ);
+        return new BoundingBox(x0, landing.minY() - 1, landing.minZ() - WALL, x1, Math.max(bed + 3, portalTop()), mouthZ);
     }
 
     public Shape shape() {
@@ -57,7 +60,7 @@ public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps
         int x1 = middleX + HALF + WALL;
         // The open steps up to the bed and the slab on their walls: what stands above them is the gully's air anyway.
         Shape ramp = new Shape.Prism(new net.minecraft.core.BlockPos(middleX, step(portalZ() + 1), portalZ() + 1),
-                Direction.SOUTH, openSteps, x1 - x0 + 1, bed + 2 - step(portalZ() + 1), openSteps - 1);
+                Direction.SOUTH, openSteps, x1 - x0 + 1, Math.max(HEADROOM, openSteps + 1), openSteps - 1);
         Shape tunnel = new Shape.Prism(new net.minecraft.core.BlockPos(middleX, step(lastZ()), lastZ()), Direction.SOUTH,
                 portalZ() - lastZ() + 1, 2 * (HALF + WALL) + 1, HEADROOM + 2, step(portalZ()) - step(lastZ()));
         Shape hall = new Shape.Box(new BoundingBox(landing.minX() - WALL, landing.minY() - 1, landing.minZ() - WALL,
@@ -79,8 +82,9 @@ public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps
                 boolean wall = Math.abs(x - middleX) > HALF;
                 if (open) {
                     if (wall) {
-                        s.fill(x, y, z, x, bed, z, Voxel.of(Role.WALL), 1);
-                        s.put(x, bed + 1, z, Voxel.of(Role.WALL_TRIM, Form.SLAB, Direction.UP), 1);
+                        int cheek = Math.max(kerb, y);
+                        s.fill(x, y, z, x, cheek, z, Voxel.of(Role.WALL), 1);
+                        s.put(x, cheek + 1, z, Voxel.of(Role.WALL_TRIM, Form.SLAB, Direction.UP), 1);
                     } else {
                         s.put(x, y, z, tread(z), 1);
                     }
@@ -110,11 +114,16 @@ public record Culvert(int middleX, int mouthZ, int bed, int openSteps, int steps
                 Voxel.of(Role.FLOOR_ACCENT));
     }
 
-    /** The portal's face looking up the gully: jambs, a lintel with its corners, masonry above to the bed. */
+    /** The highest block of the portal's face: its opening, the lintel and a course with its slab. */
+    private int portalTop() {
+        return step(portalZ()) + HEADROOM + 2;
+    }
+
+    /** The portal's face looking up the gully: jambs, a lintel with its corners, a course of masonry above. */
     private void portal(FrameSink s) {
         int z = portalZ();
         int y = step(z);
-        int top = bed + 2;
+        int top = portalTop();
         for (int x = middleX - HALF - WALL; x <= middleX + HALF + WALL; x++) {
             int dx = Math.abs(x - middleX);
             for (int h = y; h <= top; h++) {

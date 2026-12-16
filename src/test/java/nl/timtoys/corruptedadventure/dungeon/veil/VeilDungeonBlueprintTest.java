@@ -39,10 +39,14 @@ class VeilDungeonBlueprintTest {
     /** In the checkout's build/test (the test runs in build/minecraft-junit). */
     private static final Path OUT = checkout().resolve("build/test/dungeon-maps");
 
-    /** Level land, land lower than the court, a cliff on the ring 2 bank, a slope rising west. */
+    /**
+     * Level land, land lower than the court, land between the court and the gully's bed at the culvert, a cliff on the
+     * ring 2 bank, a slope rising west.
+     */
     private static final Map<String, TerrainProbe> TERRAINS = Map.of(
             "flat", SamplePlans.flat(VeilPlans.LAND),
             "low", SamplePlans.flat(-2),
+            "mid", SamplePlans.flat(2),
             "cliff", SamplePlans.probe((x, z) -> x < -48 ? VeilPlans.LAND + 22 : VeilPlans.LAND),
             "slope", SamplePlans.probe((x, z) -> x < -26 ? VeilPlans.LAND + (-26 - x) / 3 : VeilPlans.LAND));
 
@@ -54,11 +58,51 @@ class VeilDungeonBlueprintTest {
         }
     }
 
-    /** Every step still a step once all is built, facing its way, straight, with room over it and no full block to climb. */
+    /**
+     * The one step that leads nowhere: the font door runs through the north-east dais of the mist font and leaves its
+     * two steps standing in the doorway. Which of the two gives way is an open design point (D5, "Teststop:
+     * trappen"); until then it is pinned here, so that it is not forgotten and nothing new hides behind it.
+     */
+    private static final List<String> OPEN = List.of("JUMP font_platforms at 3, -34, 20: no way off at the top without a"
+            + " jump: ahead ARCH/STAIR_TOP at y -32");
+
+    /**
+     * Every step still a step once all is built, facing its way, straight, with room over it and a way on and off
+     * without a jump: among the cloister's own blocks and the land, not only among the dungeon's roles.
+     */
     @Test
     void everyStepStandsOnEveryLand() {
         for (Map.Entry<String, TerrainProbe> terrain : TERRAINS.entrySet()) {
-            assertEquals(List.of(), StairAudit.problems(VeilPlans.plan(terrain.getValue())), terrain.getKey());
+            DungeonPlan plan = VeilPlans.plan(terrain.getValue());
+            assertEquals(OPEN, StairAudit.problems(plan), terrain.getKey() + ", the roles alone");
+            assertEquals(OPEN, StairAudit.problems(plan, VeilPlans.around(terrain.getValue())),
+                    terrain.getKey() + ", in the cloister and the land");
+        }
+    }
+
+    /**
+     * The culvert's open steps end at the gully's bed, which the temple lays no higher than the land: one past the
+     * mouth on land as high as the gully (the bed's next riser), a single step out of a bed level with the forecourt.
+     */
+    @Test
+    void theCulvertsOpenStepsEndAtTheBed() {
+        Map<String, BlockPos> tops = Map.of(
+                "flat", new BlockPos(VeilDungeonLayout.MOUTH_X, 3, VeilDungeonLayout.MOUTH_Z + 1),
+                "mid", new BlockPos(VeilDungeonLayout.MOUTH_X, 1, VeilDungeonLayout.MOUTH_Z - 1),
+                "low", new BlockPos(VeilDungeonLayout.MOUTH_X, -1, VeilDungeonLayout.MOUTH_Z - 3));
+        for (Map.Entry<String, BlockPos> top : tops.entrySet()) {
+            TerrainProbe terrain = TERRAINS.get(top.getKey());
+            Culvert culvert = VeilDungeonEmbed.culvert(terrain);
+            assertEquals(top.getValue(), new BlockPos(culvert.middleX(), culvert.bed(), culvert.mouthZ()), top.getKey());
+            // Its top is the bed's level beyond it, and the portal and the landing's step stay where they are.
+            assertEquals(culvert.bed() + 1, VeilDungeonEmbed.bed(terrain, culvert.mouthZ() + 1), top.getKey());
+            assertEquals(VeilDungeonLayout.MOUTH_Z - VeilDungeonLayout.CULVERT_OPEN, culvert.portalZ(), top.getKey());
+            assertEquals(VeilDungeonLayout.MOUTH_Z - VeilDungeonLayout.CULVERT_STEPS + 1, culvert.lastZ(), top.getKey());
+            assertEquals(-2, culvert.step(culvert.portalZ()), top.getKey());
+            // The way in begins on a step of the culvert, never above the bed.
+            BlockPos mouth = VeilPlans.plan(terrain).marks().get("node.geul");
+            assertEquals(new BlockPos(culvert.middleX(), culvert.step(mouth.getZ()) + 1, Math.min(VeilDungeonLayout.MOUTH_Z,
+                    culvert.mouthZ())), mouth, top.getKey());
         }
     }
 

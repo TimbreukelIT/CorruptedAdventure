@@ -14,11 +14,15 @@ import nl.timtoys.corruptedadventure.temple.blend.TempleBlend;
 /**
  * A straight flight in a tunnel of its own slope: step i (at z i) has its block at {@code floorDiv(i * rise,
  * length - 1)}, so the last one is {@code rise} above the first; at most one block up or down per step. Walls of two
- * layers, a stepped ceiling {@code headroom} blocks over the steps, a lantern every five steps. As the first part of
- * a dungeon it opens to the sky: the land round its mouth (the higher end) is blended into it.
+ * layers, a stepped ceiling {@code headroom} blocks over the steps, a light every five steps: a lantern under the ceiling
+ * where four blocks are free (whoever steps up needs the third one over the step below), else a torch on the wall, and
+ * none in a flight of two high. As the first part of a dungeon it opens to the sky: the land round its mouth (the
+ * higher end) is blended into it.
  */
 public record Stair(Transform at, int length, int width, int rise, int headroom) implements SurfaceModule {
     private static final int LIGHT_EVERY = 5;
+    /** Free blocks over the steps from which a lantern hangs clear of the head of whoever steps up under it. */
+    private static final int LANTERN_ROOM = 4;
 
     public Stair {
         if (width % 2 == 0 || length < 2 || Math.abs(rise) > length - 1 || headroom < 2) {
@@ -66,7 +70,12 @@ public record Stair(Transform at, int length, int width, int rise, int headroom)
                 }
             }
             if (z % LIGHT_EVERY == LIGHT_EVERY / 2) {
-                s.put(0, y0 + headroom, z, Voxel.of(Role.LIGHT));
+                if (headroom >= LANTERN_ROOM) {
+                    s.put(0, y0 + headroom, z, Voxel.of(Role.LIGHT));
+                } else if (headroom == LANTERN_ROOM - 1) {
+                    // Against the wall with air over and under it: the light pass makes that a torch.
+                    s.put(inner, y0 + 2, z, Voxel.of(Role.LIGHT));
+                }
             }
         }
     }

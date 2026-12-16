@@ -704,13 +704,21 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [infra] Een speler in spectator krijgt geen regiotabel en dus geen dungeonfog/-geluid (D4 telt spectators niet als "near" in `DungeonInstance`); fotowandelingen in spectator zien de mist niet. Spectators alleen voor de sync meetellen (niet voor reset/encounters). (bron: D6-clientsessie)
 
 ### dungeons (trappen, teststop 2026-12-10)
-- [structures] `StairAudit` telt `KEEP` (tempel, wereld) als vrij: kopruimte onder tempelmetselwerk en zijwaartse opstap (vanaf
+- [x] [structures] `StairAudit` telt `KEEP` (tempel, wereld) als vrij: kopruimte onder tempelmetselwerk en zijwaartse opstap (vanaf
   een bordes naast een trap) worden niet gecontroleerd. Geef de audit een predicaat voor de tempelblokken. (bron: f4-stairs)
+  *Gedaan 2026-12-16 (`f4/stair-headroom`): `StairAudit.Around`/`Site`, `BlockSite`, `/ca dungeon stairs`, `stair-scan.sh`; zie
+  `D5.md` "Teststop: trappen", vervolg.*
+- [structures] Mistbron: de brondeur loopt door de NO-verhoging; haar twee treden leiden naar lucht (open ontwerpkeuze,
+  `D5.md` "Teststop: trappen", vervolg; vastgepind in `VeilDungeonBlueprintTest.OPEN`). (bron: f4-stair-headroom)
+- [structures] De duikermond volgt het land via de `GeneratorProbe` (raster 8), de tempel legt de geulbodem per kolom op het
+  echte land: op land tussen voorplein- en geulhoogte kan de bovenste trede een blok naast de bodem uitkomen. Eén bron voor
+  beide (de tempel de bodem uit dezelfde probe laten nemen, of de duiker een eigen drempel geven). (bron: f4-stair-headroom)
 - [structures] Deuren in ronde kamers: een helper (`SpiralStair.door(wedge)`) die een `GateOpening` zo plaatst dat het
   binnenkozijn in de muurring valt, voor D9–D11. Nu met de hand (voorbeeld). (bron: f4-stairs)
 - [infra] De testlopers (`VoxelWalkerTest`, `VeilPlans.World`) rekenen slabs als volle blokken en stappen alleen hele blokken;
   een halve-blok-loper zou slab-trappen preciezer meten. (bron: f4-stairs)
-- [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests). (bron: f4-stairs)
+- [structures] `/ca dungeon build` kan de `StairAudit`-regels tonen naast de planchecks (nu alleen in unit-tests en apart
+  via `/ca dungeon stairs <kind>` op de echte blokken). (bron: f4-stairs)
 - [infra] GameTest `aVeilLampGoesOutOnItsOwnClock` (`dungeon_d5b`) faalt soms op "flickers after a second" (vaste tick 21):
   2 van 5 volledige runs op `f4/dungeon-stairs`, telkens met andere timingtests (Asgezworene `warden is null`, litteken)
   ernaast; de branch raakt de lamp niet. Ruimer wachten (`thenWaitUntil`) in plaats van een vaste tick. (bron: f4-stairs)
