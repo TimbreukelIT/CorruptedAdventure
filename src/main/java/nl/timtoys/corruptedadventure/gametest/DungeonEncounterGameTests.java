@@ -19,7 +19,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.monster.Zombie;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
@@ -69,8 +68,6 @@ public final class DungeonEncounterGameTests {
     private static final String BATCH = "dungeon_d7";
     /** The hall inside: x and z -6..6, y 0..4. */
     private static final BoundingBox TRIGGER = new BoundingBox(-6, 0, -6, 6, 3, 6);
-    /** Rigs per forced chunk (GameTests run on the server thread). */
-    private static final Map<Long, Integer> FORCED = new HashMap<>();
     /** What the Peaceful test changed, for {@link #afterPeace} (also after a failure or a timeout). */
     @Nullable
     private static Difficulty difficultyBefore;
@@ -561,7 +558,7 @@ public final class DungeonEncounterGameTests {
             rig.fill(-6, 0, -6, 6, 4, 6, Blocks.AIR.defaultBlockState());
             rig.fill(-1, -1, 12, 3, -1, 16, Blocks.STONE.defaultBlockState());
             Dungeons.of(level).add(rig.id, rig.plan, null, List.of(rig.spy));
-            force(level, site, true);
+            GameTestChunks.hold(level, site.origin(), 1);
             return rig;
         }
 
@@ -570,26 +567,6 @@ public final class DungeonEncounterGameTests {
             SectionSpec hall = new SectionSpec("hall", List.of(new BoundingBox(-7, -1, -7, 7, 5, 7)), List.of());
             return new DungeonPlan(1, WardenKind.VEIL, site, bounds, List.of(), List.of(hall), List.of(), encounters,
                     List.of(), List.of(), List.of(bounds), List.of(), Map.of());
-        }
-
-        /**
-         * The halls of a batch stand above each other in the same chunks: a chunk is let go only when the last rig on
-         * it is done, or a test that ends first would stop its neighbours' mobs from ticking.
-         */
-        static void force(ServerLevel level, WardenSite site, boolean forced) {
-            ChunkPos middle = new ChunkPos(site.origin());
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    long chunk = ChunkPos.asLong(middle.x + x, middle.z + z);
-                    int users = FORCED.merge(chunk, forced ? 1 : -1, Integer::sum);
-                    if (users <= 0) {
-                        FORCED.remove(chunk);
-                    }
-                    if (forced ? users == 1 : users <= 0) {
-                        level.setChunkForced(middle.x + x, middle.z + z, forced);
-                    }
-                }
-            }
         }
 
         void fill(int x0, int y0, int z0, int x1, int y1, int z1, BlockState state) {
@@ -696,7 +673,6 @@ public final class DungeonEncounterGameTests {
             level.getEntitiesOfClass(Mob.class, net.minecraft.world.phys.AABB.of(site.world(plan.bounds())),
                     DungeonMob::is).forEach(Entity::discard);
             Dungeons.of(level).remove(id);
-            force(level, site, false);
             for (ServerPlayer player : players) {
                 GameTestPlayers.remove(helper, player);
             }

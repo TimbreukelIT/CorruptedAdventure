@@ -12,7 +12,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ThrownEnderpearl;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
@@ -271,7 +270,7 @@ public final class DungeonRuntimeGameTests {
         Counter won = new Counter("arena.won");
         DungeonPlan plan = new PlanBuilder(site, new BoundingBox(-6, -12, -6, 6, -3, 8)).build();
         DungeonInstance dungeon = Dungeons.of(level).add("gametest_d4_arena", plan, arena.id(), List.of(won));
-        Rig.force(level, site, true);
+        GameTestChunks.hold(level, site.origin(), 2);
         ServerPlayer player = GameTestPlayers.survival(helper);
         Vec3 at = site.world(new Vec3(1.5, 0.0, 1.5));
         player.teleportTo(at.x, at.y, at.z);
@@ -295,7 +294,6 @@ public final class DungeonRuntimeGameTests {
                         statue.discard();
                     }
                     Dungeons.of(level).remove(dungeon.id());
-                    Rig.force(level, site, false);
                     GameTestPlayers.remove(helper, player);
                 })
                 .thenSucceed();
@@ -318,7 +316,7 @@ public final class DungeonRuntimeGameTests {
         WardenArena arena = WardenArenas.of(level).add(level, "gametest_d4_tag", WardenKind.VEIL, ARENA_DEFINITION, site);
         DungeonPlan plan = new PlanBuilder(site, new BoundingBox(-6, -12, -6, 6, -3, 8)).build();
         DungeonInstance dungeon = Dungeons.of(level).add("gametest_d4_tag", plan, arena.id(), List.of());
-        Rig.force(level, site, true);
+        GameTestChunks.hold(level, site.origin(), 2);
         ServerPlayer player = GameTestPlayers.survival(helper);
         Vec3 at = site.world(new Vec3(1.5, 0.0, 1.5));
         player.teleportTo(at.x, at.y, at.z);
@@ -345,7 +343,6 @@ public final class DungeonRuntimeGameTests {
         level.setBlock(ceiling, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         WardenArenas.of(level).remove(level, arena.id());
         Dungeons.of(level).remove(dungeon.id());
-        Rig.force(level, site, false);
         GameTestPlayers.remove(helper, player);
         helper.succeed();
     }
@@ -405,7 +402,7 @@ public final class DungeonRuntimeGameTests {
             DungeonPlan plan = builder.build();
             String id = "gametest_d4_" + name;
             Dungeons.of(level).add(id, plan, null, List.of());
-            force(level, site, true);
+            GameTestChunks.hold(level, site.origin(), 2);
             return new Rig(helper, level, id, site, plan);
         }
 
@@ -413,16 +410,6 @@ public final class DungeonRuntimeGameTests {
             BoundingBox box = site.world(new BoundingBox(x0, y0, z0, x1, y1, z1));
             BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())
                     .forEach(pos -> level.setBlock(pos, state, 2));
-        }
-
-        /** Entities tick only with the chunks round them loaded; forced chunks are loaded at once. */
-        static void force(ServerLevel level, WardenSite site, boolean forced) {
-            ChunkPos middle = new ChunkPos(site.origin());
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    level.setChunkForced(middle.x + x, middle.z + z, forced);
-                }
-            }
         }
 
         DungeonInstance dungeon() {
@@ -460,7 +447,6 @@ public final class DungeonRuntimeGameTests {
         void done(ServerPlayer player) {
             Hearths.forget(player);
             Dungeons.of(level).remove(id);
-            force(level, site, false);
             GameTestPlayers.remove(helper, player);
         }
     }
