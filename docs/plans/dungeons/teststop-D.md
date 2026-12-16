@@ -166,8 +166,9 @@ duiker (`f4/culvert-lamp`) is pas ná de shots gebouwd; shots 10 en 11 tonen het
 - **Plannen buiten de serverthread:** de dungeons worden bij het laden van de wereld vooraf gepland; de eerste aankomst bij
   de tempel hoort niet meer te haperen.
 - **De mantel van de Sluierwachter animeert** sinds `f6d506d3` (mcmeta-fix): hij ziet er anders uit dan in ronde 1.
-- **Nog niet op main** (`f4/stair-headroom`): de duikermond hangt in deze wereld 3 blokken boven de geulbodem, en in de
-  deuropening van de mistbron staat een stomp van een verhoging. Komt die fix op main, dan wordt de testwereld opnieuw gemaakt.
+- **Nog niet op main** (`f4/stair-headroom`): de duikermond hangt in deze wereld 3 blokken boven de geulbodem. Komt die fix
+  op main, dan wordt de testwereld opnieuw gemaakt. De stomp van een verhoging in de deuropening van de mistbron blijft: dat
+  is een open ontwerppunt (`D5.md`, "Open punt", opties a–c), niet gebouwd.
 
 ### Start
 - Wereld **`teststop-d2-prep`** (seed 20260930, moeilijkheid Makkelijk), nu in `P:/Projecten/Java/wt/f4-d5/run/`; een nieuwe

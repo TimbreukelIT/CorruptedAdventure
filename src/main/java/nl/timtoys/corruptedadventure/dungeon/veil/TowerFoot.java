@@ -18,9 +18,10 @@ import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
  * The tower's foot (torenvoet): the engine's winding stair round the font's open well, from the font's floor up to a
  * landing under the gatehouse floor, and from there a short straight flight north into the gatehouse's east end. Nothing
  * of the winding stair is built above {@code cut} (the tower and its passage above stay as the temple made them); the
- * flight comes up through the gatehouse floor (holes over its lower steps, its top step in the floor's own layer), and a
- * grate covers the well. Inside the font ({@code openFrom} to {@code openTo}) the stair's outer wall is left out, so it
- * stands free in the hall. Plan coordinates.
+ * flight comes up through the gatehouse floor (holes over its lower steps, its top step in the floor's own layer; the
+ * landing's corner beside its first step is closed with the parapet), and a grate covers the well. Inside the font
+ * ({@code openFrom} to {@code openTo}) the stair's outer wall is left out, so it stands free in the hall. Plan
+ * coordinates.
  *
  * @param stair     the winding stair; its top floor is the landing the flight starts from
  * @param cut       the highest layer of the winding stair; the gatehouse floor lies on the next one
@@ -112,6 +113,12 @@ public record TowerFoot(SpiralStair stair, int cut, int openFrom, int openTo, in
             s.fill(flightX0, floor, z, flightX1, y - 1, z, Voxel.of(Role.STAIR), 2);
             s.fill(flightX0, y, z, flightX1, y, z, Voxel.of(Role.STAIR, Form.STAIR, Direction.NORTH), 2);
             s.fill(flightX0, y + 1, z, flightX1, cut + 1, z, Voxel.AIR, 2);
+        }
+        // The landing's corner beside the first step lies under the gatehouse floor, with no room to step up from
+        // there: the well's parapet goes on to the flight.
+        int first = foot - 1;
+        if (!s.get(flightX0 - 1, landing(), first).isFullSolid()) {
+            s.put(flightX0 - 1, landing(), first, Voxel.of(Role.RAIL, Form.WALL, Direction.UP), 2);
         }
     }
 }
