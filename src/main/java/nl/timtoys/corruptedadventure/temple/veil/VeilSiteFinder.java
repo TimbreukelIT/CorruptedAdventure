@@ -18,11 +18,11 @@ import java.util.List;
  */
 final class VeilSiteFinder {
     /**
-     * Coarse on purpose (D5, user 2026-12-09): about 3 s once per world instead of ~27 (48 took 6.4 s); the dungeon
-     * under the cloister fits any land. Twice as many angles as are scored: about half run the wrong way and are out
-     * before a height is asked.
+     * Coarse on purpose (D5, user 2026-12-09): a few seconds once per world instead of ~27; the dungeon under the
+     * cloister fits any land. Per offset round the boundary; only the spots that {@link #runsOutward} are scored (about
+     * a fifth), so about as many as before that check (vflip: with 48 the sites got rougher, up to 94 where 96 find 28).
      */
-    private static final int ANGLES = 48;
+    private static final int ANGLES = 96;
     /** Sample points per side and their spacing: about the whole gully with its banks, in a 3 x 3 grid. */
     private static final int SAMPLES = 1;
     private static final int SPACING = 68;
@@ -38,6 +38,13 @@ final class VeilSiteFinder {
      * the ring 2 side: enough that the boundary's noise between them does not tip it.
      */
     static final double LEAN = 6.0;
+    /**
+     * The first samples of each candidate (the middle and the corners) are asked all at once for this many candidates
+     * before they are scored: most rough candidates are out after these, and nearly all of the search's time is noise
+     * columns (~30 ms each at a boundary). The answers are the same, so the scoring finds the same spot.
+     */
+    private static final int PREFETCHED = 5;
+    private static final int BATCH = 24;
 
     private VeilSiteFinder() {
     }
@@ -57,6 +64,9 @@ final class VeilSiteFinder {
         long started = System.nanoTime();
         int bestScore = Integer.MAX_VALUE;
         for (int i = 0; i < candidates.size() && bestScore > GOOD_ENOUGH; i++) {
+            if (i % BATCH == 0) {
+                prefetch(context, candidates.subList(i, Math.min(i + BATCH, candidates.size())));
+            }
             int[] at = candidates.get(i);
             int score = score(context, at[0], at[1], bestScore);
             if (score < bestScore) {
@@ -87,6 +97,17 @@ final class VeilSiteFinder {
         return candidates;
     }
 
+    /** The first {@link #PREFETCHED} surfaces of these candidates, at once. */
+    private static void prefetch(SpotContext context, List<int[]> candidates) {
+        List<int[]> columns = new ArrayList<>(candidates.size() * PREFETCHED);
+        for (int[] at : candidates) {
+            for (int k = 0; k < PREFETCHED; k++) {
+                columns.add(new int[]{at[0] + ORDER[k][0] * SPACING, at[1] + ORDER[k][1] * SPACING});
+            }
+        }
+        context.prefetchSurfaces(columns);
+    }
+
     /** The way the front (local +Z) faces: along the border, the gully follows the boundary. */
     static Direction front(SpotContext context, int x, int z) {
         return context.inward(x, z).getClockWise();
@@ -95,9 +116,10 @@ final class VeilSiteFinder {
     /**
      * Whether De Onderkerk runs from ring 1 to ring 2 with the cloister here: the culvert's mouth in the gully (the way
      * in) on the ring 1 side of both the boundary and the arena, the nearest the view arch can stand (the way out) on the
-     * ring 2 side of both, each by {@link #LEAN}. The front only follows the boundary to the nearest quarter turn, so the
-     * gully may cross it at up to 45 degrees (and the boundary's noise bends it more); the cloister is not symmetric,
-     * so a gully leaning the wrong way cannot be turned round: on about half the boundary the way in would lie in ring 2.
+     * ring 2 side of both, each by {@link #LEAN} (asked at z 0; the arch may stand up to 4 to either side, which the
+     * margin covers). The front only follows the boundary to the nearest quarter turn, so the gully may cross it at up
+     * to 45 degrees (and the boundary's noise bends it more); the cloister is not symmetric, so a gully leaning the
+     * wrong way cannot be turned round: on about half the boundary the way in would lie in ring 2.
      */
     static boolean runsOutward(SpotContext context, int x, int z) {
         WardenSite site = new WardenSite(new BlockPos(x, 0, z), front(context, x, z));
