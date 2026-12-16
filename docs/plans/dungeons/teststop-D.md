@@ -140,3 +140,47 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   en lampen zonder uitleg te vinden? Zo niet: hints/zichtlijnen als teststop-punt.
 - **Mist-trap 17 per slag (voorlopig, stairs-agent):** 16 per slag laat het bordes niet naar de mistpoort en de uitgang niet
   naar de brondeur wijzen; bevestigen of liever een deur verplaatsen.
+
+## Ronde 2 (voorbereid 2026-12-16)
+
+Routegids met screenshots per stap: **`onderkerk-routegids.md`** (leg §3 naast je; `shots/teststop-d2/contactvel.jpg`).
+
+### Wat er sinds ronde 1 veranderd is
+- **Looprichting:** de plekzoeker neemt alleen plekken die van ring 1 naar ring 2 lopen (96 hoeken). Nieuwe wereld, seed
+  20260930: klooster op **316 93 −1445**, voorkant west. Gemeten met `/ca ring`: geul −38 (ring 1), arena −18 (ring 1),
+  boog +24 (ring 2).
+- **Trappen** opnieuw gebouwd (`D5.md` "Teststop: trappen"): wenteltrappen van slabs, borstwering op een eigen rand,
+  torenvoet komt uit op een bordes + 3 rechte treden, twee treden bij de verhogingen.
+- **Vredig:** de Lantaarndrager telt op Vredig niet als verslagen; hij wacht en de mistpoort blijft dicht.
+- **Plannen buiten de serverthread:** de dungeons worden bij het laden van de wereld vooraf gepland; de eerste aankomst bij
+  de tempel hoort niet meer te haperen.
+- **De mantel van de Sluierwachter animeert** sinds `f6d506d3` (mcmeta-fix): hij ziet er anders uit dan in ronde 1.
+- **Nog niet op main** (`f4/stair-headroom`): de duikermond hangt in deze wereld 3 blokken boven de geulbodem, en in de
+  deuropening van de mistbron staat een stomp van een verhoging. Komt die fix op main, dan wordt de testwereld opnieuw gemaakt.
+
+### Start
+- Wereld **`teststop-d2-prep`** (seed 20260930, moeilijkheid Makkelijk), nu in `P:/Projecten/Java/wt/f4-d5/run/`; een nieuwe
+  wereld met dezelfde seed op dezelfde main geeft dezelfde plek. `syncRange` staat op 128.
+- Hele route: `/ca dungeon tp the_veil_warden geul`, dan **`/gamemode survival`**. Tot de fix van de duikermond: vanaf het
+  valhek over het dak van de duiker omhoog en van bovenaf de trap in, of `/ca dungeon tp the_veil_warden duiker`.
+- Alleen de miniboss: `/tp @s 324 73 -1427` (vóór de kapitteldeur), `/ca dungeon flag the_veil_warden kapittel.open on true`,
+  `/gamemode survival`, en naar binnen lopen. In creative verschijnt hij niet.
+- De wachter zonder kristallen: `/ca warden wake the_veil_warden`.
+
+### Opnieuw bekijken
+| # | Check | Uitkomst |
+|---|---|---|
+| R2.1 | Looprichting (1.5): geul in ring 1, boog in ring 2. | |
+| R2.2 | Trappen: torenvoet (slabs, bordes + 3 treden), mist-trap, oevertrap, boogramp, duikertrap, platformtreden, torenklim, put in het knekelhuis. | |
+| R2.3 | De Lantaarndrager in survival (4.1–4.3): flits, zuilen als dekking, het licht naar de middenzuil, de mistpoort lost op. | |
+| R2.4 | De mantel van de Sluierwachter (animatie). | |
+| R2.5 | Eerste aankomst bij de tempel zonder hapering. | |
+
+### Open vragen
+| # | Vraag | Antwoord |
+|---|---|---|
+| V1 | Waren **duiker** en **lampen** zonder uitleg te vinden? (Mijn inschatting na de fotowandeling: nee, zie de gids §4 en §5 B1–B3.) | |
+| V2 | **Mist-trap 17 in plaats van 16 slabs per slag** (zodat het bordes naar de mistpoort en de uitgang naar de brondeur wijst): akkoord, of liever een deur verplaatsen? | |
+| V3 | **De dungeon is over te slaan** via de aardverschuiving aan de ring 2-kant (gids §6, shots 47–49): dichtmaken, of laten als sluiproute? | |
+| V4 | **Geen lamp in de duiker** (het concept had er één om "licht maakt vast" te leren): toevoegen? En lampen in de mistbron, of blijft dat een vluchtkamer? | |
+| V5 | De voorstellen B1–B6 in de gids: welke nemen we mee in een sparring? | |
