@@ -1694,7 +1694,7 @@ Plan `docs/plans/fase-4/MOTION.md` §5.0 Q8 + werkwijze `docs/plans/fase-4/MOTIO
 ### Fase 4 — Zegeldungeons: engine + De Onderkerk (D1–D8)
 Plannen `docs/plans/dungeons/` (`D-overzicht.md`: contract §4, eigendom §5; per stap `D<n>.md`; voorlopige keuzes
 `voorlopig-dungeons.md`; integratie `INT-E.md` (golf 1) en `D8.md` + `D8-uitkomst.md` (golf 2, formele checks);
-teststop `teststop-D.md`). Besluiten 26–38 in `docs/design/fase-4-zegelwachters-concept.md` §"Zegeldungeons".
+teststop `teststop-D.md`, spelersroute en vindbaarheid per stap `onderkerk-routegids.md`). Besluiten 26–38 in `docs/design/fase-4-zegelwachters-concept.md` §"Zegeldungeons".
 Aanmelding: één regel per stroom onder het kopje "dungeons" in `CorruptedAdventure` (D1 `ModDungeons` + `DungeonPlans`, D4
 `Dungeons`, D5b `ModDungeonBlocks`, D7 `DungeonEncounters`), D5 in `registry/ModVeilWarden` (`VeilDungeon.register()`), D6 in
 `client/CorruptedAdventureClient` (`ClientDungeons.register`). `PROTOCOL_VERSION` "16" (D4, de enige bump).
