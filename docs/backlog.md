@@ -813,3 +813,16 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   `boundaryNoise` + 8, voor de sluier ± halve zone) laat chunks ver van elke grens zonder plek antwoorden. (bron: preplan)
 - [infra] `DungeonPlans.awaitNear` gebruikt `TempleLayout.MAX_REACH` + schil als bereik; `PlanChecks` waarschuwt alleen als een
   plan verder reikt. Een blueprint die dat breekt, krijgt aan zijn rand geen wachtende guard. (bron: preplan)
+- [structures] Eerste aankomst per teleport hapert nog 4–6 s, los van het plan: de eerste `Dungeons.resolve` (via
+  `resolveNear`, o.a. `DungeonPresence.isGenerated` met een synchrone `getChunk(…, STRUCTURE_STARTS)`) op de serverthread in
+  nog niet gegenereerd terrein. Gemeten: `dungeon controller … max` 6,1 s (preplan-rooktest 2026-12-16), 5,1 s (2026-12-10) en
+  3,7 / 4,6 / 4,9 s op main zonder preplan (D8, trappen). Oorzaak niet uitgezocht (geen stackdump); onbekend of een speler die
+  erheen loopt het ook merkt. Meten met een thread-dump tijdens de piek. (bron: preplan)
+- [structures] Het wachtpad van de preplan (`DungeonPlans.claim`/`make`/`awaitNear`, `WardenSites.search`) heeft geen unit test en
+  geen GameTest (de GameTest-wereld heeft geen `RingChunkGenerator`); bewezen is het alleen op de dedicated server (kunstmatig laat
+  plan, byte-gelijke plannen). Een test vraagt een naad om `WardenSites.world` zonder server te zetten. (bron: preplan-review)
+- [structures] Wereldwissel in dezelfde JVM (singleplayer) terwijl een zoektocht of plan van de vorige wereld nog loopt: die
+  threads lezen statische wereldstaat (`IslandFields.current` via `SpotContext.islands()`) van de nieuwe wereld. Het resultaat gaat naar het record van
+  de oude wereld en wordt nergens meer gelezen; alleen `WardenSiteStore.put` zou bij een nieuwe wereld met hetzelfde zaad maar een
+  andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
+  (bron: preplan-review)
