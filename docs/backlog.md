@@ -678,15 +678,15 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   verhaalscène per ruimte en botten/schedels (D5 M3): de ruimtes zijn kaal (alleen het stijlverval per blok). (bron: D5)
 - [structures] De rug onder de uitgangsboog toont zijn metselkern waar de blend hem niet bedekt (seed 20260930: rode kloofsteen
   onder de boog); de steilrandlogica (boog aan de voet van een klif binnen ~70) is niet gebouwd. (bron: D5)
-- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5)
+- [structures] Zoektijd Sluierklooster na het grover maken 4,5 s (doel ~3 s); de vaste kosten domineren (48 kandidaten 6,4 s). (bron: D5) — *deels opgelost (preplan, 2026-12-10): de eerste 5 monsters van elke kandidaat tegelijk (`SpotContext.prefetchSurfaces`), 1,8–2,0 s (was 2,7–2,9 s met de vflip-zoeker), zelfde plek; de zoektocht loopt nu in `DungeonPreparation`, maar de eerste chunk van een nieuwe wereld wacht er nog op (zie dungeons (preplan))*
 
 ### dungeons (D7)
 - [mobs] Echte gesluierde broeder en De Eerste Lantaarndrager na de sparring over de ringmonsters: eigen entity-types, model, textures en animaties in plaats van de vanilla zombie en wither skeleton (placeholders `VeilBrotherRoster`, `LanternBearerRoster`). (bron: D7)
 - [mobs] Op peaceful haalt vanilla de dungeonmobs meteen weg, dus encounters ruimen zichzelf op en poorten openen zonder gevecht. Eventueel encounters op peaceful overslaan of de poorten laten wachten. (bron: D7) — **Deels afgehandeld (D8, 2026-12-10):** de eenmalige miniboss wacht op Vredig (besluit gebruiker); gewone encounters nog niet.
 
 ### dungeons (INT-E-review, 2026-12-10)
-- [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik).
-- [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen.
+- [worldgen] De feature-guard kent alleen dungeons waarvan het plan al bestaat; de opwarming draait op `ServerStartedEvent`, ná `prepareLevels`. Bij het laden van een bestaande wereld kunnen spawn-/forceload-chunks naast een al gebouwde dungeon features (meer, geode) zonder guard plaatsen. Plannen in `LevelEvent.Load` of in `DungeonFeatureGuard.blocks` zelf. Klein (alleen binnen spawnbereik). — *opgelost (preplan, 2026-12-10): plannen bij `LevelEvent.Load`, en de guard wacht via `DungeonPlans.awaitNear` op een plan in de maak binnen bereik*
+- [worldgen] `WardenSites.SURFACE/FLOOR` (en `SPOTS`) zijn niet op zaad gesleuteld: een worldgen-worker die na `ServerStoppedEvent` nog in `embed` zit, vult ze met de hoogtes van wereld A; wereld B (ander zaad, zelfde JVM) leest die. Eén record (zaad, maps) atomair wisselen. — *opgelost (preplan, 2026-12-10): `WardenSites.Known` per draaiende wereld (zaad bij `ServerAboutToStartEvent`), een ander zaad ongecachet; `GeneratorProbe.of` deelt alleen voor de draaiende wereld*
 - [infra] `ChunkIndex.LAST` (één index per soort) wordt door de dev-commando's (`map`, studio, `build here`) overschreven en nooit geleegd bij server-stop: alleen kosten (worldgen bouwt de index opnieuw) en het plan van een gesloten wereld blijft in het geheugen.
 - [structures] `PlanChecks` negeert sloten bij het lopen van de graaf: een op slot gezette tweerichtings-shortcut laat de hoofdpad-randen als "shortcut zonder slot" melden, en een soft-lock door een slot (val in X vóór de hendel, X–doel op slot) wordt niet gezien. De checks waarschuwen alleen; de sample voldoet.
 - [structures] Latente validatie: `Rooms` met `bay < 1` (deling door 0 in worldgen) en `Weighted` met gewicht ≤ 0 (`nextInt(0)`). Niets gebruikt dat nu.
@@ -725,7 +725,8 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   niet). Op een af chunk (`/ca dungeon build`, studio, GameTests) is de vloer onbekend en hangt de oude plaat rots weer tegen de
   torengevel; daardoor test ook geen GameTest het nieuwe pad. (bron: review D8)
 - [structures] Eerste plan van De Onderkerk 1,1–1,25 s op de serverthread (budget 250 ms; gemeten in D8 op 3 werelden): vooraf
-  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5)
+  plannen buiten de serverthread vóór D9–D11 er drie dungeons bij zetten. (bron: D8, was D5) — *opgelost (preplan, 2026-12-10):
+  `DungeonPreparation`; het plan is klaar vóór de spawnchunks (bestaande wereld ~1,6 s na het laden, op de achtergrond)*
 - [structures] `VeilDungeonWalkTest` loopt de uitgang alleen op vlak land; de fallback-boog tegen een klif (rug −8 gezien) is
   niet op begaanbaarheid getest. Op `cliff`/`slope` draaien of in de teststop meenemen. (bron: review D8)
 - [structures] `lamp.<id>` is transient (D5 §2), dus na de miniboss zijn er altijd vijf vlaggen aan en geeft `needsReset()` altijd
@@ -804,3 +805,24 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Sluier: de schaduw (`shadowRadius` 2,2) blijft zichtbaar als hij gesluierd is; `getShadowRadius` × alpha in de renderer. Bestond al. (bron: INT-M review)
 - [mobs] Asgezworene: besluipen zonder padvinding (`WardenMoveControl` recht op de wantedPosition, vroeger `navigation.moveTo`). Een prooi ver achter een van de acht zuilen terwijl de greep afkoelt: hij drukt tegen de zuil. Twijfel: vanilla-botsing laat hem meestal langs de zijkant glijden; bekijken bij de teststop. (bron: INT-M review)
 - [infra] Flaky GameTest `SealWardenGameTests.whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (batch `warden_give_up`): één keer in INT-M `warden` null direct na `arena.wake` (de nieuw gespawnde wachter nog niet te vinden via `level.getEntity`, vermoedelijk een entity-sectie die nog niet zichtbaar is), de run erna groen. Wachten tot `arena.warden(level)` er is, of de wachter uit `spawnWarden` teruggeven. (bron: INT-M)
+
+### dungeons (preplan, 2026-12-10)
+- [structures] Een nieuwe wereld wacht nog op de tempelplekken: elke chunk vraagt in `WardenSitePlacement.isPlacementChunk` (en bomen
+  in `keptClear`) alle vier de plekken, dus de eerste spawnchunk wacht ~3,5 s op de zoektocht van het Sluierklooster (Done 12–13 s
+  i.p.v. ~9–10). Een zuiver geometrische voorcheck per ontwerp (de plek ligt altijd in een band rond de grens: `onBoundary` ±
+  `boundaryNoise` + 8, voor de sluier ± halve zone) laat chunks ver van elke grens zonder plek antwoorden. (bron: preplan)
+- [infra] `DungeonPlans.awaitNear` gebruikt `TempleLayout.MAX_REACH` + schil als bereik; `PlanChecks` waarschuwt alleen als een
+  plan verder reikt. Een blueprint die dat breekt, krijgt aan zijn rand geen wachtende guard. (bron: preplan)
+- [structures] Eerste aankomst per teleport hapert nog 4–6 s, los van het plan: de eerste `Dungeons.resolve` (via
+  `resolveNear`, o.a. `DungeonPresence.isGenerated` met een synchrone `getChunk(…, STRUCTURE_STARTS)`) op de serverthread in
+  nog niet gegenereerd terrein. Gemeten: `dungeon controller … max` 6,1 s (preplan-rooktest 2026-12-16), 5,1 s (2026-12-10) en
+  3,7 / 4,6 / 4,9 s op main zonder preplan (D8, trappen). Oorzaak niet uitgezocht (geen stackdump); onbekend of een speler die
+  erheen loopt het ook merkt. Meten met een thread-dump tijdens de piek. (bron: preplan)
+- [structures] Het wachtpad van de preplan (`DungeonPlans.claim`/`make`/`awaitNear`, `WardenSites.search`) heeft geen unit test en
+  geen GameTest (de GameTest-wereld heeft geen `RingChunkGenerator`); bewezen is het alleen op de dedicated server (kunstmatig laat
+  plan, byte-gelijke plannen). Een test vraagt een naad om `WardenSites.world` zonder server te zetten. (bron: preplan-review)
+- [structures] Wereldwissel in dezelfde JVM (singleplayer) terwijl een zoektocht of plan van de vorige wereld nog loopt: die
+  threads lezen statische wereldstaat (`IslandFields.current` via `SpotContext.islands()`) van de nieuwe wereld. Het resultaat gaat naar het record van
+  de oude wereld en wordt nergens meer gelezen; alleen `WardenSiteStore.put` zou bij een nieuwe wereld met hetzelfde zaad maar een
+  andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
+  (bron: preplan-review)
