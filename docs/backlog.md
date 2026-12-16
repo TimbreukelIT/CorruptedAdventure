@@ -855,3 +855,25 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   de oude wereld en wordt nergens meer gelezen; alleen `WardenSiteStore.put` zou bij een nieuwe wereld met hetzelfde zaad maar een
   andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
   (bron: preplan-review)
+
+### dungeons (teststop-D ronde 2, fotowandeling 2026-12-16)
+Details, plekken en shots: `docs/plans/dungeons/onderkerk-routegids.md` §5–§6.
+- [structures] De Onderkerk is over te slaan: de aardverschuiving aan de ring 2-kant loopt als helling tot op de bovengalerij
+  van het klooster (lokaal y +6), vandaar 6 omlaag het hof in; de binnenpoort staat open naar het poorthuis met hendel en haard.
+  Seed 20260930: 334 99 −1491 → 334 99 −1465. Uit hoogteprofiel en beeld, niet fysiek gelopen. Ontwerpkeuze (dicht of
+  sluiproute). (bron: teststop-d2)
+- [structures] Geen sluierlamp in de duiker, anders dan concept A6 ("leren: één lamp in een bocht"): de broeder in de duiker is
+  nooit te raken en de regel "licht maakt vast" wordt niet geleerd vóór de onderkerk. Ook mistbron en torenvoet hebben geen
+  lamp. Ontwerpkeuze. (bron: teststop-d2)
+- [structures] Vindbaarheid van De Onderkerk: de duiker leest niet als ingang, lampen die uit zijn vallen niet op, twee lampen
+  en de kapitteldeur hebben geen zichtbaar verband, na de miniboss wijst niets naar de mistpoort, de voet van de torentrap ligt
+  in de mistbron aan de overkant van de deur. Voorstellen B1–B6 in de routegids, voor een sparring. (bron: teststop-d2)
+- [structures] Op seed 20260930 hangt de duikermond 3 blokken boven de geulbodem en loopt de brondeur door de noordoostelijke
+  verhoging van de mistbron. Fix onderweg op `f4/stair-headroom`; hier alleen genoteerd omdat de shots van ronde 2 het nog tonen.
+  (bron: headroom, teststop-d2)
+- [progression] Niets in de dungeon of het hof vertelt dat de vier sokkels een zielkristal uit de Nether van ring 1 vragen; wie
+  zonder kristallen het hof bereikt, loopt vast. Fase 5 (quests, lore). (bron: teststop-d2)
+- [infra] `tools/test/py/walk.py` zet de speler in spectator, en spectators krijgen geen dungeonmist: een fotowandeling door een
+  dungeon vraagt een creative-modus (teleport op voethoogte, één F2 per pose; een bewegende mist wordt nooit "stabiel"). Bij het
+  valhek van het Sluierklooster bleven twee F2-screenshots 3 minuten uit terwijl de client doorrenderde; oorzaak onbekend.
+  (bron: teststop-d2)
