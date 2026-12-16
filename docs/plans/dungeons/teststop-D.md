@@ -144,6 +144,8 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
 ## Ronde 2 (voorbereid 2026-12-16)
 
 Routegids met screenshots per stap: **`onderkerk-routegids.md`** (leg §3 naast je; `shots/teststop-d2/contactvel.jpg`).
+**Let op bij de shots:** 06–08 en 30 tonen de stand vóór de trap- en duikerfixes (`f4/stair-headroom`), en de leerlamp in de
+duiker (`f4/culvert-lamp`) is pas ná de shots gebouwd; shots 10 en 11 tonen het bordes dus nog zonder lamp.
 
 ### Wat er sinds ronde 1 veranderd is
 - **Looprichting:** de plekzoeker neemt alleen plekken die van ring 1 naar ring 2 lopen (96 hoeken). Nieuwe wereld, seed
