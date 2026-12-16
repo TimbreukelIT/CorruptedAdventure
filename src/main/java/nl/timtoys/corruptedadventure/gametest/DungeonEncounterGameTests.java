@@ -69,8 +69,6 @@ public final class DungeonEncounterGameTests {
     private static final String BATCH = "dungeon_d7";
     /** The hall inside: x and z -6..6, y 0..4. */
     private static final BoundingBox TRIGGER = new BoundingBox(-6, 0, -6, 6, 3, 6);
-    /** Rigs per forced chunk (GameTests run on the server thread). */
-    private static final Map<Long, Integer> FORCED = new HashMap<>();
     /** What the Peaceful test changed, for {@link #afterPeace} (also after a failure or a timeout). */
     @Nullable
     private static Difficulty difficultyBefore;
@@ -578,17 +576,10 @@ public final class DungeonEncounterGameTests {
          */
         static void force(ServerLevel level, WardenSite site, boolean forced) {
             ChunkPos middle = new ChunkPos(site.origin());
-            for (int x = -1; x <= 1; x++) {
-                for (int z = -1; z <= 1; z++) {
-                    long chunk = ChunkPos.asLong(middle.x + x, middle.z + z);
-                    int users = FORCED.merge(chunk, forced ? 1 : -1, Integer::sum);
-                    if (users <= 0) {
-                        FORCED.remove(chunk);
-                    }
-                    if (forced ? users == 1 : users <= 0) {
-                        level.setChunkForced(middle.x + x, middle.z + z, forced);
-                    }
-                }
+            if (forced) {
+                ForcedChunks.hold(level, middle, 1);
+            } else {
+                ForcedChunks.release(level, middle, 1);
             }
         }
 

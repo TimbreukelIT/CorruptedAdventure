@@ -670,7 +670,7 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
 - [mobs] Items van een speler die in een gesloten arena of diep in de dungeon sterft, liggen er vanilla (5 min); bij een gevecht > 5 min kunnen ze despawnen voordat de eigenaar via de haard terug is. Eventueel: items in beschermd gebied niet laten despawnen zolang er spelers in de dungeon zijn (VRAAG D4-5 b). (bron: D4)
 - [infra] Respawn bij de zegelhaard: vanilla rekent het respawnpunt vóór `PlayerRespawnPositionEvent` uit, dus een ankerlading in de Nether wordt ook verbruikt als de speler bij de haard opstaat. Zelden (anker + dood in de dungeon); eventueel de lading teruggeven. (bron: D4)
 - [infra] `/ca dungeon state` zonder naam kiest de dichtstbijzijnde draaiende dungeon; een natuurlijke dungeon die nog niet is opgezocht (niemand in de buurt geweest) verschijnt pas na `state <kind>`. (bron: D4)
-- [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10)
+- [infra] GameTest `aCrumblingFloorWarnsFallsAndIsBackAfterTheReset` (batch `dungeon_d4`) is flaky: 1 van 2 volle `runGameTestServer`-runs faalde op `it falls` (time-out, de vloer viel nooit), de herhaling was groen. Oorzaak niet gevonden; verdenking: de vijf tests van de batch delen `Dungeons`/`Hearths` en elkaars `near`-lijsten (32 blokken), en de respawntest doodt een speler. Eigen batch geven of de trigger loggen. (bron: INT-E 2026-12-10) — *opgelost (first-resolve, 2026-12-16): `Rig.done` liet de geforceerde chunks los onder de andere tests van de batch (zelfde chunks, plek per run anders), waarna het mechanisme werd overgeslagen; nu geteld via `gametest/ForcedChunks`. 4 volle runs groen.*
 - [infra] `/ca dungeon sweep <kind> <n>` klopt alleen voor het zaad van de draaiende wereld: `SpotContext.surface/floor` lezen de hoogtes van de draaiende overworld (`WardenSites.sampled`) en `RingLayout.current()` is die van de wereld, dus de plek (x/z) is voor elk geveegd zaad dezelfde en de oorsprong-Y een mengsel. Gemeten 2026-12-10: sweep zei 20260936 → [1174, 52, −991], de echte wereld van 20260936 heeft [1295, 74, 781]. Ook de ring-afhankelijke dichtheidsfuncties lezen `RingLayout.current()`. Een echte sweep vraagt een `SpotContext` met eigen hoogtebron + eigen `RingLayout` per zaad, of per zaad een wereld (`dungeon-scan.sh` doet dat al). (bron: INT-E)
 
 ### dungeons (D5)
@@ -817,7 +817,9 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   `resolveNear`, o.a. `DungeonPresence.isGenerated` met een synchrone `getChunk(…, STRUCTURE_STARTS)`) op de serverthread in
   nog niet gegenereerd terrein. Gemeten: `dungeon controller … max` 6,1 s (preplan-rooktest 2026-12-16), 5,1 s (2026-12-10) en
   3,7 / 4,6 / 4,9 s op main zonder preplan (D8, trappen). Oorzaak niet uitgezocht (geen stackdump); onbekend of een speler die
-  erheen loopt het ook merkt. Meten met een thread-dump tijdens de piek. (bron: preplan)
+  erheen loopt het ook merkt. Meten met een thread-dump tijdens de piek. (bron: preplan) — *opgelost (first-resolve, 2026-12-16): het was niet
+  `resolve`/`isGenerated` maar `applyMechanisms` achter een `hasChunksAt`-wachter; zie §dungeons (first-resolve) en
+  `D8-uitkomst.md` §5 punt 11*
 - [structures] Het wachtpad van de preplan (`DungeonPlans.claim`/`make`/`awaitNear`, `WardenSites.search`) heeft geen unit test en
   geen GameTest (de GameTest-wereld heeft geen `RingChunkGenerator`); bewezen is het alleen op de dedicated server (kunstmatig laat
   plan, byte-gelijke plannen). Een test vraagt een naad om `WardenSites.world` zonder server te zetten. (bron: preplan-review)
@@ -826,3 +828,27 @@ Zaken die buiten de scope van een change vielen. Format: `- [categorie] omschrij
   de oude wereld en wordt nergens meer gelezen; alleen `WardenSiteStore.put` zou bij een nieuwe wereld met hetzelfde zaad maar een
   andere ringindeling een verkeerde plek kunnen wegschrijven (venster ~3 s, bestond in andere vorm ook vóór de preplan).
   (bron: preplan-review)
+
+### dungeons (first-resolve, 2026-12-16)
+- [structures] `SectionSnapshot.capture` (`ArenaSnapshot.capture` over de restore-boxen van een sectie) en `SwapMechanism` bij het
+  einde van een sluit-animatie lezen nog blokken zonder te vragen of de chunks in het geheugen zijn. Bewust (een sectie moet
+  vastgelegd zijn vóór er iets verandert; een poort mag niet open blijven staan), en alleen met een speler in of naast de
+  sectie, dus hooguit het lezen van schijf. Niet gemeten als hapering. (bron: first-resolve)
+- [structures] Het uitgestelde toepassen van mechanismen (`DungeonInstance.awaitingChunks`, `LoadedChunks`) heeft geen GameTest:
+  een chunk met een ticket die nog niet geladen is, laat zich in een GameTest niet maken. Bewezen op de dedicated server
+  (tp, vliegen, lopen, herstart) en met de blokvergelijking vóór/na. (bron: first-resolve)
+- [structures] Een mechanisme waarvan de box tegen de rand van het geladen gebied ligt (buurchunk zonder FULL-ticket) wordt pas
+  toegepast als de speler één chunk dichterbij is; vroeger laadde het die buurchunk synchroon. Op ≥ 160 blokken, niet te
+  zien; bekijken als een dungeon ooit groter wordt dan de kijkafstand. (bron: first-resolve)
+- [mobs] De GameTest-rigs van de wachters (`AshswornGameTests`, `SunWardenGameTests`, `SealWardenGameTests`,
+  `UnboundWardenGameTests`, `VeilWardenGameTests`, `WardenMotionGameTests`, `RisenArrivalGameTests`) en `VeilDungeonGameTests`
+  laten hun geforceerde chunks nog ongeteld los (`setChunkForced(false)` in `done`): tests in dezelfde batch kunnen elkaars
+  chunks ontladen. Overzetten op `gametest/ForcedChunks`; mogelijk de oorzaak van de zeldzame flake
+  `whenItsFightersDieTheArenaIsRestoredAndItSleepsHealed` (niet onderzocht). (bron: first-resolve)
+- [infra] Teleport naar nieuw terrein blokkeert de server 4–6 s: `Entity.setPosRaw` laadt de doelchunk synchroon (NeoForge),
+  ook bij `/ca warden tp`, `/ca dungeon tp` en `/tp`. Voor dev-commando's kan een ticket + wachten tot de chunk er is; een
+  haardteleport gaat naar al gegenereerd terrein. (bron: first-resolve)
+- [worldgen] Vanilla `VaultBlockEntity` (trial chamber; de mod plaatst geen vault) wacht bij zijn eerste tick ~1,2 s op een
+  buurchunk in de maak (`setChanged` → `updateNeighbourForOutputSignal` → `getBlockState`), gemeten lopend en vliegend ~167
+  blokken vóór het Sluierklooster op 20260930 (vóór en na de fix). Vanilla-gedrag; nagaan of trial chambers in deze wereld
+  horen. Welke structure het is, is niet met `/locate` bevestigd. (bron: first-resolve)

@@ -415,13 +415,16 @@ public final class DungeonRuntimeGameTests {
                     .forEach(pos -> level.setBlock(pos, state, 2));
         }
 
-        /** Entities tick only with the chunks round them loaded; forced chunks are loaded at once. */
+        /**
+         * Entities tick only with the chunks round them loaded; forced chunks are loaded at once. Counted
+         * ({@link ForcedChunks}): the halls of the batch stand in the same chunks.
+         */
         static void force(ServerLevel level, WardenSite site, boolean forced) {
             ChunkPos middle = new ChunkPos(site.origin());
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    level.setChunkForced(middle.x + x, middle.z + z, forced);
-                }
+            if (forced) {
+                ForcedChunks.hold(level, middle, 2);
+            } else {
+                ForcedChunks.release(level, middle, 2);
             }
         }
 

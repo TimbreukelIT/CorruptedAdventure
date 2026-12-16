@@ -20,6 +20,7 @@ import nl.timtoys.corruptedadventure.dungeon.plan.MechanismSpec;
 import nl.timtoys.corruptedadventure.dungeon.plan.RegionSpec;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonContext;
 import nl.timtoys.corruptedadventure.dungeon.runtime.DungeonSystem;
+import nl.timtoys.corruptedadventure.dungeon.runtime.LoadedChunks;
 import nl.timtoys.corruptedadventure.registry.ModDungeonBlocks;
 import org.jetbrains.annotations.Nullable;
 
@@ -117,7 +118,7 @@ public final class VeilDungeonSystem implements DungeonSystem {
                 continue;
             }
             BlockPos pos = plan.site().world(mark.getValue());
-            if (level.isLoaded(pos)) {
+            if (LoadedChunks.has(level, pos)) {
                 boolean lit = VeilLampBlock.isLit(level.getBlockState(pos));
                 if (c.flag(mark.getKey()) != lit) {
                     c.setFlag(mark.getKey(), lit, false);
@@ -169,7 +170,7 @@ public final class VeilDungeonSystem implements DungeonSystem {
         DungeonPlan plan = c.plan();
         ServerLevel level = c.level();
         BlockPos home = plan.site().world(plan.marks().getOrDefault(MIDDLE, VeilDungeonLayout.MIDDLE_LAMP));
-        if (!level.isLoaded(home) || isFixedLamp(level.getBlockState(home))) {
+        if (!LoadedChunks.has(level, home) || isFixedLamp(level.getBlockState(home))) {
             flight = -1;
             return;
         }
