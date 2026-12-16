@@ -2,7 +2,9 @@ package nl.timtoys.corruptedadventure.dungeon.veil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
 import nl.timtoys.corruptedadventure.dungeon.SamplePlans;
 import nl.timtoys.corruptedadventure.dungeon.dev.PlanMap;
 import nl.timtoys.corruptedadventure.dungeon.gen.RoleBuffer;
@@ -15,6 +17,7 @@ import nl.timtoys.corruptedadventure.dungeon.plan.PlanChecks;
 import nl.timtoys.corruptedadventure.dungeon.plan.TerrainProbe;
 import nl.timtoys.corruptedadventure.dungeon.runtime.anim.Motion;
 import nl.timtoys.corruptedadventure.dungeon.style.Role;
+import nl.timtoys.corruptedadventure.dungeon.style.Voxel;
 import nl.timtoys.corruptedadventure.entity.dungeon.veil.LanternBearerRoster;
 import nl.timtoys.corruptedadventure.entity.dungeon.veil.VeilBrotherRoster;
 import nl.timtoys.corruptedadventure.entity.warden.WardenKind;
@@ -33,6 +36,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VeilDungeonBlueprintTest {
@@ -135,6 +139,53 @@ class VeilDungeonBlueprintTest {
             assertEquals(List.of(room), inside, mark + " at " + pos);
         });
         assertEquals(2, VeilDungeonLayout.CHAPTER_LAMPS.size());
+    }
+
+    /**
+     * The lesson of the culvert (31 A6): one lamp in the bend, in a niche of the landing's wall and so out of the way of
+     * feet, its circle (radius 5, the fight's {@code sightCircleRadius}) over the spot where the one brother rises, and
+     * in plain sight of whoever comes down the tunnel's steps.
+     */
+    @Test
+    void theCulvertLampTeachesInTheBend() {
+        DungeonPlan plan = VeilPlans.plan();
+        Map<Long, RoleBuffer> roles = SamplePlans.roles(plan);
+        BlockPos lamp = plan.marks().get(VeilDungeonBlueprint.CULVERT_LAMP_MARK);
+        assertEquals(VeilDungeonLayout.CULVERT_LAMP, lamp);
+        // It thins no room's mist and opens nothing: the lamps that do are the "lamp." marks.
+        assertFalse(VeilDungeonBlueprint.CULVERT_LAMP_MARK.startsWith(VeilDungeonSystem.LAMP));
+        assertTrue(plan.mechanisms().stream().noneMatch(m -> m.box().isInside(lamp)), "in no mechanism's box");
+
+        EncounterSpec lesson = plan.encounters().stream().filter(e -> e.id().equals("duiker")).findFirst().orElseThrow();
+        assertEquals(List.of(VeilDungeonLayout.CULVERT_BROTHER), lesson.spawns());
+        BlockPos brother = VeilDungeonLayout.CULVERT_BROTHER;
+        assertTrue(Math.hypot(lamp.getX() - brother.getX(), lamp.getZ() - brother.getZ()) <= 5.0, "the brother's spot");
+        assertTrue(Math.abs(lamp.getY() - brother.getY()) <= 5, "the brother's level");
+
+        // A niche in the wall: free with the lamp's arch over it, masonry under and behind it, the landing in front.
+        BoundingBox landing = VeilDungeonLayout.LANDING;
+        assertFalse(landing.isInside(lamp), "the lamp stands in nobody's way");
+        assertTrue(landing.isInside(lamp.south()), "the niche opens on the landing");
+        assertEquals(Voxel.AIR, SamplePlans.at(plan, roles, lamp.getX(), lamp.getY(), lamp.getZ()));
+        assertEquals(Voxel.AIR, SamplePlans.at(plan, roles, lamp.getX(), lamp.getY() + 1, lamp.getZ()));
+        assertEquals(Role.ARCH, SamplePlans.at(plan, roles, lamp.getX(), lamp.getY() + 2, lamp.getZ()).role());
+        for (BlockPos solid : List.of(lamp.below(), lamp.north(), lamp.east(), lamp.west())) {
+            assertEquals(Role.WALL, SamplePlans.at(plan, roles, solid.getX(), solid.getY(), solid.getZ()).role(), solid.toString());
+        }
+
+        // Eyes on each of the tunnel's lower steps (the middle of the five across) see the lamp: nothing in between.
+        Culvert culvert = (Culvert) plan.elements().stream().filter(e -> e.id().equals("culvert")).findFirst().orElseThrow()
+                .module();
+        Vec3 flame = Vec3.atCenterOf(lamp);
+        for (int z = culvert.lastZ(); z <= culvert.lastZ() + 3; z++) {
+            Vec3 eye = new Vec3(culvert.middleX() + 0.5, culvert.step(z) + 1 + 1.62, z + 0.5);
+            double length = eye.distanceTo(flame);
+            for (double d = 0.0; d < length - 0.6; d += 0.1) {
+                Vec3 at = eye.lerp(flame, d / length);
+                Voxel v = SamplePlans.at(plan, roles, Mth.floor(at.x), Mth.floor(at.y), Mth.floor(at.z));
+                assertEquals(Voxel.AIR, v, "from the step at z " + z + ", at " + at);
+            }
+        }
     }
 
     /** Nothing of higher priority (the Veil Gate's cut through the buttress) takes a tread, its bed or its walls. */

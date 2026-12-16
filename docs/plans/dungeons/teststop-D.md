@@ -140,3 +140,12 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   en lampen zonder uitleg te vinden? Zo niet: hints/zichtlijnen als teststop-punt.
 - **Mist-trap 17 per slag (voorlopig, stairs-agent):** 16 per slag laat het bordes niet naar de mistpoort en de uitgang niet
   naar de brondeur wijzen; bevestigen of liever een deur verplaatsen.
+- **De les in de duiker (2026-12-16, `f4/culvert-lamp`):** de leerlamp uit concept A6 ontbrak en is gebouwd: een sluierlamp
+  in de achterwand van het bordes, recht voor je als je de duikertrap afkomt. Aansteken (rechtsklik) maakt de broeder daar
+  raakbaar. Bekijken in een **nieuwe wereld**: zie je de lamp op tijd, en snap je de regel daarna in de onderkerk?
+  Voorlopig: de lamp dooft na 30 s zoals de andere (A6: "zonder tijdsdruk"); moet hij blijven branden?
+- **Vraag (sparring): mistbron en torenvoet zonder lamp.** De twee broeders in de bron en het beeld op de torentrap zijn
+  niet te raken: er hangt geen lamp binnen 5. Opties: a. *(aanbevolen)* lampen op de verhogingen van de bron en één bij de
+  nis op de torentrap (klein, volgt "je vecht op verhogingen"); b. zo laten en doorlopen (geen werk, maar vijanden zonder
+  antwoord); c. het licht van de Lantaarndrager gaat mee (nieuwe mechaniek). Uitwerking: `D5.md` "Teststop: de les in de
+  duiker".
