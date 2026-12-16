@@ -140,6 +140,15 @@ Volledig in `voorlopig-dungeons.md`; hier de punten die je tijdens het spelen me
   en lampen zonder uitleg te vinden? Zo niet: hints/zichtlijnen als teststop-punt.
 - **Mist-trap 17 per slag (voorlopig, stairs-agent):** 16 per slag laat het bordes niet naar de mistpoort en de uitgang niet
   naar de brondeur wijzen; bevestigen of liever een deur verplaatsen.
+- **De les in de duiker (2026-12-16, `f4/culvert-lamp`):** de leerlamp uit concept A6 ontbrak en is gebouwd: een sluierlamp
+  in de achterwand van het bordes, recht voor je als je de duikertrap afkomt. Aansteken (rechtsklik) maakt de broeder daar
+  raakbaar. Bekijken in een **nieuwe wereld**: zie je de lamp op tijd, en snap je de regel daarna in de onderkerk?
+  Voorlopig: de lamp dooft na 30 s zoals de andere (A6: "zonder tijdsdruk"); moet hij blijven branden?
+- **Vraag (sparring): mistbron en torenvoet zonder lamp.** De twee broeders in de bron en het beeld op de torentrap zijn
+  niet te raken: er hangt geen lamp binnen 5. Opties: a. *(aanbevolen)* lampen op de verhogingen van de bron en één bij de
+  nis op de torentrap (klein, volgt "je vecht op verhogingen"); b. zo laten en doorlopen (geen werk, maar vijanden zonder
+  antwoord); c. het licht van de Lantaarndrager gaat mee (nieuwe mechaniek). Uitwerking: `D5.md` "Teststop: de les in de
+  duiker".
 
 ## Ronde 2 (voorbereid 2026-12-16)
 
@@ -184,5 +193,5 @@ duiker (`f4/culvert-lamp`) is pas ná de shots gebouwd; shots 10 en 11 tonen het
 | V1 | Waren **duiker** en **lampen** zonder uitleg te vinden? (Mijn inschatting na de fotowandeling: nee, zie de gids §4 en §5 B1–B3.) | |
 | V2 | **Mist-trap 17 in plaats van 16 slabs per slag** (zodat het bordes naar de mistpoort en de uitgang naar de brondeur wijst): akkoord, of liever een deur verplaatsen? | |
 | V3 | **De dungeon is over te slaan** via de aardverschuiving aan de ring 2-kant (gids §6, shots 47–49): dichtmaken, of laten als sluiproute? | |
-| V4 | **Geen lamp in de duiker** (het concept had er één om "licht maakt vast" te leren): toevoegen? En lampen in de mistbron, of blijft dat een vluchtkamer? | |
+| V4 | **Lamp in de duiker:** de leerlamp uit het concept is inmiddels gebouwd (zie "Algemene opmerkingen"); moet hij blijven branden in plaats van na 30 s doven? En lampen in de mistbron en bij de torennis (opties a/b/c hierboven), of blijft dat een vluchtkamer? | |
 | V5 | De voorstellen B1–B6 in de gids: welke nemen we mee in een sparring? | |

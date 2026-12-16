@@ -1820,7 +1820,7 @@ Plan `docs/plans/dungeons/D5.md` ("Voorlopig") + `voorlopig-dungeons.md` §D5. C
   de poorthuisvloer; alleen daarboven gaten in die vloer, plus de kopruimte boven de voet van de trap), rooster over de put, nis
   met beeld), mist-trap (`MIST_STAIR`: slabs om een spil, 17 per slag, bordes naar de mistpoort, uitgang west), `GateHouse`, `TowerClimb`
   (smalle wenteltrap naar het torenvenster, bordes op voet +20 gelijk met de laatste tree; treden kijken in de looprichting waarin
-  je de cel binnenkomt), `Peephole`, `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
+  je de cel binnenkomt), `Peephole`, `LampNiche` (lampnis in een muur van een ander element; `culvert_lamp`: de leerlamp van A6 op `VeilDungeonLayout.CULVERT_LAMP` in de achterwand van het duikerbordes, broederplek `CULVERT_BROTHER` binnen straal 5; mark `culvert.lamp`, bewust geen `lamp.`-mark: geen vlag, geen mistverdunning; lamp zelf via `furnish`), `BonePit` (knekelvloer + valkuil), `VeilGateCut` (Sluierpoort in de
   westmuur; de steunbeer-snede laat de box van de oevertrap aan de trap), `BankStair`, `ViewArch` (boog 7 × 10 op een rug van +6, `SurfaceModule`: de rug is de blend), `BackGate` (achterpoort
   dicht: tralies + puin), `TempleShield` (expliciete `KEEP` over tempelruimtes naast de dungeon: geen schil erin).
 - **runtime:** `VeilDungeonSystem` (`id` "veil": lampvlaggen `lamp.<id>` (transient) uit de blokken, ≥ `needed` tegelijk in de box
