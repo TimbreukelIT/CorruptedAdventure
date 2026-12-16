@@ -84,10 +84,11 @@ public final class DungeonBlockGameTests {
     /**
      * The lamp's clock is a scheduled tick, and a chunk runs none until its entities are read from disk. A test starts
      * without waiting for that, so a lamp lit at once could burn longer than its 20 game ticks: the read takes wall
-     * time, and a server catching up runs 20 ticks in a few milliseconds. Hence the wait before the lamp is lit, and
-     * a timeout longer than the 80 ticks the lamp needs.
+     * time, and a server catching up runs 20 ticks in a few milliseconds. Hence the wait before the lamp is lit. The
+     * timeout covers the longest such run (some 340 ticks: every 15 s of ticks the server drops a backlog over 2 s)
+     * and the 80 ticks of the lamp.
      */
-    @GameTest(template = "gametest/hollow_arena", batch = BATCH, timeoutTicks = 400)
+    @GameTest(template = "gametest/hollow_arena", batch = BATCH, timeoutTicks = 600)
     public static void aVeilLampGoesOutOnItsOwnClock(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockPos pos = helper.absolutePos(LAMP);
